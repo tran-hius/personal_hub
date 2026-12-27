@@ -1,0 +1,192 @@
+/*
+ * Hiệu ứng của Staggered Menu. Thứ tự, thời lượng và độ trễ lấy từ bản gốc (vốn chạy bằng GSAP):
+ * các lớp màu trượt vào cách nhau 0,07 giây, rồi tới tấm menu, rồi từng mục trồi lên.
+ */
+.sm-toggle,
+.sm-menu {
+  --sm-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --sm-in: cubic-bezier(0.5, 0, 0.75, 0);
+  /* Chữ Close cuộn về Menu là phần xong sau cùng khi đóng. */
+  --sm-closing: 0.5s;
+}
+
+.sm-menu {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  /* Đang đóng thì vẫn hiện cho tới khi trượt ra hết, nhưng không cản việc bấm vào trang. */
+  pointer-events: none;
+  transition:
+    display var(--sm-closing) allow-discrete,
+    overlay var(--sm-closing) allow-discrete;
+}
+.sm-menu:popover-open {
+  pointer-events: auto;
+}
+
+.sm-layer,
+.sm-panel {
+  position: absolute;
+  inset: 0;
+  transform: translateX(100%);
+  transition: transform 0.32s var(--sm-in);
+}
+.sm-panel {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sm-menu:popover-open .sm-layer {
+  transform: none;
+  transition: transform 0.5s var(--sm-out) calc(var(--sm-index) * 0.07s);
+}
+.sm-menu:popover-open .sm-panel {
+  transform: none;
+  transition: transform 0.65s var(--sm-out) 0.15s;
+}
+
+.sm-item {
+  overflow: hidden;
+}
+.sm-label {
+  display: inline-block;
+  transform: translateY(140%) rotate(10deg);
+  transform-origin: 50% 100%;
+  /* Lúc đóng thì chữ đứng yên trên tấm menu, trượt ra hết rồi mới về chỗ cũ. */
+  transition: transform 0s var(--sm-closing);
+}
+.sm-menu:popover-open .sm-label {
+  transform: none;
+  transition: transform 1s var(--sm-out) calc(0.25s + var(--sm-index) * 0.1s);
+}
+.sm-number {
+  opacity: 0;
+  transition: opacity 0s var(--sm-closing);
+}
+.sm-menu:popover-open .sm-number {
+  opacity: 1;
+  transition: opacity 0.6s ease-out calc(0.35s + var(--sm-index) * 0.08s);
+}
+
+/* Nút: chữ cuộn từ Menu sang Close, dấu cộng xoay thành dấu nhân. */
+.sm-words {
+  display: block;
+  /* Đủ cho cả hai chữ, để nút trên trang và nút trong menu rộng bằng nhau. */
+  width: 3em;
+  text-align: right;
+  height: 1.25em;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.sm-words > span {
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--sm-closing) var(--sm-out);
+}
+.sm-menu:popover-open .sm-words > span {
+  transform: translateY(-75%);
+  transition-duration: 0.85s;
+}
+.sm-plus {
+  position: relative;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.sm-plus::before,
+.sm-plus::after {
+  position: absolute;
+  inset: calc(50% - 1px) 0 auto;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  content: '';
+  transition: rotate 0.35s ease-in-out;
+}
+.sm-plus::after {
+  rotate: 90deg;
+}
+.sm-menu:popover-open .sm-plus::before {
+  rotate: 45deg;
+  transition: rotate 0.5s var(--sm-out);
+}
+.sm-menu:popover-open .sm-plus::after {
+  rotate: -45deg;
+  transition: rotate 0.5s var(--sm-out);
+}
+
+/* Nút trên trang nằm đúng dưới nút trong menu. Ẩn đi cho tới khi menu đóng hẳn, để chữ không chồng lên nhau. */
+.sm-toggle {
+  transition: opacity 0s var(--sm-closing);
+}
+.sm-toggle:has(+ .sm-menu:popover-open) {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+@starting-style {
+  .sm-menu:popover-open .sm-layer,
+  .sm-menu:popover-open .sm-panel {
+    transform: translateX(100%);
+  }
+  .sm-menu:popover-open .sm-label {
+    transform: translateY(140%) rotate(10deg);
+  }
+  .sm-menu:popover-open .sm-number {
+    opacity: 0;
+  }
+  .sm-menu:popover-open .sm-words > span {
+    transform: none;
+  }
+  .sm-menu:popover-open .sm-plus::before {
+    rotate: 0deg;
+  }
+  .sm-menu:popover-open .sm-plus::after {
+    rotate: 90deg;
+  }
+}
+
+/* Khớp với `md:` của Tailwind: từ cỡ đó trở lên thì menu này không hiện. */
+@media (max-width: 47.99rem) {
+  html:has(.sm-menu:popover-open) {
+    overflow: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-toggle,
+  .sm-menu,
+  .sm-menu *,
+  .sm-menu *::before,
+  .sm-menu *::after {
+    transition: none !important;
+  }
+}
+
+/* Trình duyệt cũ chưa có popover: không có nút, các mục xếp thành hàng ngay dưới logo. */
+@supports not selector(:popover-open) {
+  .sm-toggle,
+  .sm-layer,
+  .sm-bar,
+  .sm-number {
+    display: none !important;
+  }
+  .sm-menu,
+  .sm-panel {
+    position: static;
+    height: auto;
+    pointer-events: auto;
+    transform: none;
+  }
+  .sm-label {
+    transform: none;
+    font-size: 1rem;
+  }
+}

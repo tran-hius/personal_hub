@@ -1,4 +1,5 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { StrictMode, type ReactNode } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -36,9 +37,25 @@ test('mỗi bài trong danh sách có tiêu đề, ngày, thời gian đọc và
   ]);
 });
 
-test('menu luôn đủ mục', () => {
+test('menu luôn đủ mục, trên thanh ngang và sau nút Menu của màn hình hẹp', async () => {
   show(<SiteHeader />);
-  expect(hrefs()).toEqual(['/', '/posts', '/projects', '/topics', '/series', '/about']);
+  const pages = ['/posts', '/projects', '/topics', '/series', '/about'];
+  expect(hrefs()).toEqual(['/', ...pages]);
+
+  // jsdom chưa có popover. Trình duyệt thật tự mở, đóng theo `popovertarget`.
+  const menu = document.querySelector<HTMLElement>('#site-menu');
+  if (!menu) throw new Error('thiếu menu');
+  const inMenu = within(menu).getAllByRole('link', { hidden: true });
+  expect(inMenu.map((link) => link.getAttribute('href'))).toEqual(pages);
+  const hidePopover = vi.fn();
+  menu.hidePopover = hidePopover;
+  const open = screen.getByRole('button', { name: 'Open menu' });
+  expect([open.getAttribute('popovertarget'), menu.getAttribute('popover')]).toEqual([
+    'site-menu',
+    'auto',
+  ]);
+  await userEvent.click(within(menu).getByText('Topics'));
+  expect(hidePopover).toHaveBeenCalledOnce();
 });
 
 test('bài giữa chuỗi có link bài trước và bài sau', () => {

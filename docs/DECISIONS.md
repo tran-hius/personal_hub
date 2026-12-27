@@ -60,6 +60,7 @@
 | ADR-049 | Mức suy nghĩ của model là thiết lập thật | FINAL |
 | ADR-050 | Câu hỏi gửi trợ lý gọi thẳng API | PROPOSED |
 | ADR-051 | CI bằng GitHub Actions, CD bằng Render, không dùng nginx | FINAL |
+| ADR-052 | Menu điện thoại theo Staggered Menu | PROPOSED |
 
 ---
 
@@ -535,3 +536,13 @@
 - **Final Decision:** chỉ `POST /api/admin/assistant/messages` gọi thẳng. API trả header cho phép đúng một địa chỉ website, không nhận cookie, vẫn đòi access token. Địa chỉ API lấy từ `SNAPSHOT_URL` lúc tạo trang, nên không thêm biến nào. Không thêm thư viện.
 - **Reasoning:** sửa ít nhất và giữ nguyên việc trang công khai không phụ thuộc vào API. Chưa đo được trên Render thật.
 - **Approval Status:** PROPOSED, 27/12/2026, đã làm trong code, chờ bạn xác nhận khi thử trên mạng
+
+### ADR-052: Menu điện thoại theo Staggered Menu
+- **Context:** trên điện thoại menu là một hàng cuộn ngang. Bạn yêu cầu nút menu, dùng [Staggered Menu](https://reactbits.dev/components/staggered-menu).
+- **Available Options:** cài bản gốc kèm GSAP; giữ hiệu ứng của bản gốc nhưng chạy bằng CSS.
+- **Pros and Cons:**
+  - Bản gốc: đúng từng dòng; thêm một thư viện chưa duyệt, và mọi người đọc phải tải nó.
+  - CSS: không thêm thư viện, chạy cả khi trang không có JavaScript; muốn đổi hiệu ứng thì tự sửa.
+- **Final Decision:** CSS và `popover` của trình duyệt, thứ tự và thời lượng lấy từ bản gốc. Màu theo bộ màu của web. Nằm ở `components/react-bits/staggered-menu.tsx`.
+- **Reasoning:** GSAP chưa được duyệt và trang công khai cần nhẹ. Bạn muốn bản GSAP thì đổi được.
+- **Approval Status:** PROPOSED, 28/12/2026, đã làm trong code, chờ bạn xem trên điện thoại

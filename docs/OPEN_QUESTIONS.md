@@ -8,6 +8,7 @@ Cập nhật: 27/12/2026. Tám câu hỏi đợt đầu đã có câu trả lờ
 |---|---|---|
 | Cloudinary | Tạo tài khoản miễn phí rồi thử tải một ảnh thật. Phần ảnh mới chạy với bản giả | Khi đưa lên mạng |
 | Tài khoản | Tạo GitHub, Render, Atlas theo [OPERATIONS](OPERATIONS.md), rồi đo số lớp chuyển tiếp trên Render | Khi đưa lên mạng |
+| ADR-052 | Menu điện thoại theo Staggered Menu, chạy bằng CSS thay cho GSAP | Khi xem trên điện thoại |
 | ADR-050 | Câu hỏi gửi trợ lý gọi thẳng API thay vì đi qua website. Đã làm và thử trên máy, cần xác nhận trên Render thật | Khi đưa lên mạng |
 
 ## 2. Đã trả lời ngày 27/12/2026

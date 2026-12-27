@@ -1,4 +1,5 @@
-<!-- Hai component trong thư mục này chép từ React Bits (https://reactbits.dev), đã chỉnh để nối với dữ liệu của trang.
+<!-- Các component trong thư mục này lấy từ React Bits (https://reactbits.dev), đã chỉnh để nối với dữ liệu của trang.
+     Staggered Menu viết lại phần chuyển động bằng CSS, vì bản gốc cần GSAP.
      Giấy phép dưới đây áp dụng cho riêng thư mục này: dùng trong website thì được, đem riêng component đi bán hay phát lại thì không. -->
 
 MIT + Commons Clause License Condition v1.0
