@@ -1,0 +1,7 @@
+<!-- Ánh đèn hắt lên tường, nằm sau cây đèn. Vẽ bằng mã, cùng bộ hình với căn phòng ở trang đăng nhập. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <radialGradient id="wash" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(600 150) scale(430 250)"><stop stop-color="#ffc065" stop-opacity=".55"/><stop offset=".35" stop-color="#e8944a" stop-opacity=".28"/><stop offset="1" stop-color="#b8643a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#wash)" d="M0 0H1200V244H0Z"/>
+</svg>

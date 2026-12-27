@@ -1,0 +1,17 @@
+<!-- Ánh đèn của bàn viết, hiện lên khi trợ lý đã có khóa. Vẽ bằng mã, cùng bộ hình với căn phòng ở trang đăng nhập. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
+  <defs>
+    <radialGradient id="pool" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(545 268) scale(330 46)"><stop stop-color="#ffe0a0" stop-opacity=".75"/><stop offset=".45" stop-color="#ffb65c" stop-opacity=".32"/><stop offset="1" stop-color="#e8944a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="cone" gradientUnits="userSpaceOnUse" x1="600" y1="136" x2="535" y2="292"><stop stop-color="#ffe3a8" stop-opacity=".15"/><stop offset=".6" stop-color="#ffd58c" stop-opacity=".06"/><stop offset="1" stop-color="#ffcf7c" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path fill="url(#pool)" d="M0 240C400 236 800 236 1200 240V300C800 305 400 305 0 300Z"/>
+  <path fill="url(#cone)" d="M564 116L637 162L720 300H372Z"/>
+  <path fill="url(#cone)" d="M569 119L632 159L702 300H394Z"/>
+  <path fill="url(#cone)" d="M574 122L627 156L684 300H416Z"/>
+  <path fill="url(#cone)" d="M579 125L622 153L666 300H438Z"/>
+  <path fill="url(#cone)" d="M584 128L617 150L648 300H460Z"/>
+  <g id="bulb" transform="translate(212 -239) scale(.75)">
+    <path fill="#ffdf9c" d="M470 470C466 476 474 490 494 506C520 526 552 542 566 536C572 530 560 514 536 497C508 477 478 462 470 470Z"/>
+    <path fill="#fff6dc" d="M482 476C500 474 530 494 546 512C552 520 552 526 546 526C532 524 508 510 494 497C484 488 480 480 482 476Z"/>
+  </g>
+</svg>

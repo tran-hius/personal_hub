@@ -1,0 +1,13 @@
+# Không đưa vào image: thư viện đã cài trên máy, kết quả build, khóa bí mật, tài liệu.
+**/node_modules
+**/tests
+**/dist
+**/build
+**/.turbo
+**/.react-router
+**/.env
+**/*.jsonl.gz
+**/.env.*
+.git
+docs
+apps/web

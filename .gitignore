@@ -1,0 +1,22 @@
+# Thư viện và kết quả build
+node_modules/
+dist/
+build/
+.turbo/
+.react-router/
+*.tsbuildinfo
+coverage/
+
+# Biến môi trường: không bao giờ đưa lên Git, trừ file mẫu
+.env
+.env.*
+!.env.example
+
+# Bản sao lưu: có cả bài nháp, không bao giờ đưa lên Git
+*.jsonl.gz
+*.dang-ghi
+
+# File tạm
+*.log
+.DS_Store
+Thumbs.db

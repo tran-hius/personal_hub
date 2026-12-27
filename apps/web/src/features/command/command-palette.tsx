@@ -1,0 +1,129 @@
+import type { ArticleListItem } from '@personal-hub/shared';
+import { useEffect, useId, useState, type KeyboardEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { Notice } from '../../components/notice.tsx';
+import { Modal } from '../../components/modal.tsx';
+import { Input } from '../../components/ui/input.tsx';
+import { cn } from '../../components/ui/cn.ts';
+import { messageOf } from '../../services/api-error.ts';
+import { useArticles } from '../articles/article-lists.ts';
+import { titleOf } from '../articles/title-of.ts';
+import { unsavedWork } from '../auth/unsaved-work.ts';
+import { useCreateArticle } from '../articles/use-create-article.ts';
+import { matches } from './match-command.ts';
+
+type Command = { id: string; label: string; hint: string; run: () => void };
+
+const PAGES = [
+  { to: '/admin', label: 'Overview' },
+  { to: '/admin/articles', label: 'Posts' },
+  { to: '/admin/topics', label: 'Topics' },
+  { to: '/admin/series', label: 'Series' },
+  { to: '/admin/media', label: 'Images' },
+  { to: '/admin/activity', label: 'Activity' },
+  { to: '/admin/trash', label: 'Trash' },
+  { to: '/admin/writer', label: 'AI writer' },
+  { to: '/admin/settings', label: 'Settings' },
+];
+const MAX_ARTICLES = 100;
+const MAX_VISIBLE = 9;
+const NO_ARTICLES: ArticleListItem[] = [];
+
+function useCommands(close: () => void) {
+  const navigate = useNavigate();
+  const { mutate, isPending, error } = useCreateArticle();
+  const [isBlocked, setIsBlocked] = useState(false);
+  const { data } = useArticles({ page: 1, pageSize: MAX_ARTICLES });
+  const go = (to: string) => () => {
+    close();
+    void navigate(to);
+  };
+  const create = (type: 'post' | 'project') => () => {
+    // Tạo trước rồi mới hỏi rời trang thì bấm Ở lại sẽ để sót một bài nháp trống.
+    const hasUnsaved = unsavedWork.get();
+    setIsBlocked(hasUnsaved);
+    if (hasUnsaved || isPending) return;
+    // Đóng sau khi tạo xong, để lỗi còn chỗ hiện ra.
+    mutate(type, { onSuccess: close });
+  };
+  const commands: Command[] = [
+    { id: 'post', label: 'New post', hint: 'Create', run: create('post') },
+    { id: 'project', label: 'New project', hint: 'Create', run: create('project') },
+    ...PAGES.map(({ to, label }) => ({ id: to, label, hint: 'Page', run: go(to) })),
+    ...(data?.data ?? NO_ARTICLES).map((article) => ({
+      id: article.id,
+      label: titleOf(article),
+      hint: article.status === 'published' ? 'Published' : 'Draft',
+      run: go(`/admin/articles/${article.id}`),
+    })),
+  ];
+  const problem = isBlocked ? 'Save the current post before creating a new one.' : null;
+  return { commands, problem: problem ?? (error && messageOf(error)) };
+}
+
+/** Gõ để mở nhanh một bài hay một trang. Tìm trong 100 bài sửa gần nhất. */
+export function CommandPalette({ onClose }: { onClose: () => void }) {
+  const [typed, setTyped] = useState('');
+  const [active, setActive] = useState(0);
+  const listId = useId();
+  const { commands, problem } = useCommands(onClose);
+  const found = commands.filter(({ label }) => matches(label, typed)).slice(0, MAX_VISIBLE);
+  const optionId = (index: number) => `${listId}-${index}`;
+  const activeId = optionId(active);
+  useEffect(() => {
+    document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === 'Enter' && !event.repeat) found[active]?.run();
+    else if (step && found.length > 0) setActive((active + step + found.length) % found.length);
+    else return;
+    event.preventDefault();
+  };
+
+  return (
+    <Modal open onClose={onClose} title="Quick open">
+      <Input
+        role="combobox"
+        aria-label="Post or page name"
+        aria-expanded="true"
+        aria-controls={listId}
+        aria-activedescendant={found.length > 0 ? activeId : undefined}
+        placeholder="Type a post or page name..."
+        value={typed}
+        onKeyDown={onKeyDown}
+        onChange={({ target }) => {
+          setTyped(target.value);
+          setActive(0);
+        }}
+      />
+      <ul id={listId} role="listbox" aria-label="Results" className="grid grid-cols-1 gap-0.5">
+        {found.map(({ id, label, hint, run }, index) => (
+          <li
+            key={id}
+            id={optionId(index)}
+            role="option"
+            aria-selected={index === active}
+            onPointerMove={() => {
+              setActive(index);
+            }}
+            onClick={run}
+            className={cn(
+              'flex min-h-10 cursor-pointer items-center gap-4 rounded-md px-3 text-sm',
+              index === active && 'bg-foreground text-background',
+            )}
+          >
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <span className={cn('text-xs', index !== active && 'text-muted-foreground')}>
+              {hint}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {problem && <Notice tone="error">{problem}</Notice>}
+      {found.length === 0 && <p role="status">Nothing found.</p>}
+    </Modal>
+  );
+}

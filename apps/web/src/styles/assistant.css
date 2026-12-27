@@ -1,0 +1,146 @@
+/* Nút nổi và khung chat của trợ lý. Nằm dưới hộp thoại (z-50) và trên màn hình soạn bài (z-30). */
+.assistant-launcher,
+.assistant-panel {
+  position: fixed;
+  z-index: 40;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.assistant-launcher {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid color-mix(in srgb, var(--warning) 38%, var(--border));
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--warning);
+  box-shadow:
+    0 6px 20px rgb(0 5 15 / 45%),
+    0 0 18px color-mix(in srgb, var(--warning) 12%, transparent);
+  transition:
+    opacity 180ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+.assistant-launcher:hover {
+  box-shadow:
+    0 6px 20px rgb(0 5 15 / 45%),
+    0 0 26px color-mix(in srgb, var(--warning) 26%, transparent);
+  transform: translateY(-2px);
+}
+.assistant-launcher[data-open='true'] {
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.8);
+  /* Chỉ hoãn lúc ẩn. Hoãn cả lúc hiện thì nút chưa nhận được bàn phím ngay khi khung vừa đóng. */
+  transition:
+    opacity 180ms ease,
+    transform 220ms ease,
+    visibility 0s 220ms;
+}
+.assistant-launcher-busy::after {
+  position: absolute;
+  inset: -4px;
+  border: 1.5px solid var(--primary);
+  border-radius: 999px;
+  content: '';
+  animation: assistant-breathe 1.8s ease-in-out infinite;
+}
+
+.assistant-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Chừa phần trên màn hình, để không che thanh Save và Publish của trình soạn. */
+  width: min(25rem, 100vw - 2.5rem);
+  height: min(40rem, 100dvh - 9rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: 0 24px 60px rgb(0 5 15 / 60%);
+  transform-origin: calc(100% - 1.5rem) calc(100% - 1.5rem);
+  transition:
+    opacity 200ms ease,
+    transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.assistant-panel[data-expanded='true'] {
+  width: min(76rem, 100vw - 2.5rem);
+  height: calc(100dvh - 2.5rem);
+}
+.assistant-panel[data-open='false'] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(0.75rem) scale(0.94);
+  transition:
+    opacity 200ms ease,
+    transform 280ms ease,
+    visibility 0s 280ms;
+}
+@starting-style {
+  .assistant-panel[data-open='true'] {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.94);
+  }
+}
+
+/* Phải khớp với `useIsPhone`. Chiều cao theo phần màn hình còn thấy được khi bàn phím ảo mở. */
+@media (max-width: 40rem) {
+  .assistant-panel,
+  .assistant-panel[data-expanded='true'] {
+    inset: var(--viewport-top, 0) 0 auto;
+    width: 100%;
+    height: var(--viewport-height, 100dvh);
+    border: 0;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+.assistant-message {
+  animation: assistant-rise 260ms ease-out;
+}
+.assistant-text .article-body {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+.assistant-text .article-body :is(h1, h2, h3) {
+  font-size: 1.0625rem;
+}
+.assistant-working i {
+  animation: assistant-breathe 1.2s ease-in-out infinite;
+}
+.assistant-working i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.assistant-working i:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes assistant-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+@keyframes assistant-breathe {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-launcher,
+  .assistant-launcher[data-open='true'],
+  .assistant-panel,
+  .assistant-panel[data-open='false'],
+  .assistant-message,
+  .assistant-launcher-busy::after,
+  .assistant-working i {
+    animation: none;
+    transition: none;
+  }
+}

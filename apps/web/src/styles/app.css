@@ -1,0 +1,220 @@
+@import 'tailwindcss';
+
+/* Website chỉ có một bộ màu tối, nên phần `dark:` trong component của shadcn luôn có hiệu lực. */
+@custom-variant dark (&);
+
+/* Một bộ màu xanh đêm cho cả website. Thành phần chỉ dùng tên biến, không ghi màu trực tiếp. */
+:root {
+  color-scheme: dark;
+  --background: #011126;
+  --foreground: #f4efe4;
+  --card: #092440;
+  --card-foreground: var(--foreground);
+  --popover: #0c2c4d;
+  --popover-foreground: var(--foreground);
+  --secondary: #143353;
+  --secondary-foreground: var(--foreground);
+  --accent: #1c4266;
+  --accent-foreground: var(--foreground);
+  --muted: #143353;
+  --muted-foreground: #a3b5c9;
+  --border: #1a3856;
+  --input: #6b86a5;
+  --primary: #3bc698;
+  --primary-foreground: #011126;
+  --link: #5edbb1;
+  --ring: #5edbb1;
+  --destructive: #ff9a8f;
+  --warning: #ffc65c;
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-link: var(--link);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-serif: 'Source Serif 4 Variable', Georgia, serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: balance;
+    /* Một từ rất dài vẫn phải xuống dòng, không đẩy rộng cả trang. */
+    overflow-wrap: anywhere;
+  }
+  button:not(:disabled),
+  [role='menuitem'],
+  [role='option'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Chỗ này chỉ nhận bàn phím từ code, không phải thứ để bấm. */
+  [tabindex='-1']:focus-visible {
+    outline: none;
+  }
+  /* Thanh dính ở đầu trình soạn không được che ô đang nhập. */
+  :root:has([data-sticky-bar]) {
+    scroll-padding-top: 10rem;
+  }
+}
+
+/* Vạch cho biết đã đọc tới đâu. Trình duyệt chưa hỗ trợ thì không có vạch. */
+.reading-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .reading-progress {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 40;
+    height: 2px;
+    background: var(--primary);
+    transform-origin: left;
+    animation: progress-read linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes progress-read {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Chờ tải. Chỉ hiện sau một nhịp ngắn, để tải nhanh thì không bị nháy. */
+.loading-block {
+  animation: appear 0.2s 0.12s both;
+}
+.shimmer {
+  display: block;
+  background-color: var(--muted);
+}
+.orbit {
+  position: relative;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--input);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--foreground) 0 0.45rem, transparent 0.5rem);
+}
+.orbit::after {
+  content: '';
+  position: absolute;
+  top: -0.3rem;
+  left: calc(50% - 0.3rem);
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--primary);
+  transform-origin: 50% calc(1.75rem + 0.3rem - 1px);
+}
+.progress-running {
+  animation: progress-run 6s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+.progress-finished {
+  animation: progress-finish 0.45s ease-in both;
+}
+
+/* Hiệu ứng gắn với thanh cuộn. Trình duyệt chưa hỗ trợ thì nội dung hiện sẵn, không mất gì. */
+@media (prefers-reduced-motion: no-preference) {
+  .orbit::after {
+    animation: orbit 1.4s linear infinite;
+  }
+  .shimmer {
+    background-image: linear-gradient(
+      100deg,
+      transparent 35%,
+      color-mix(in srgb, var(--input) 45%, transparent) 50%,
+      transparent 65%
+    );
+    background-size: 250% 100%;
+    animation: shimmer 1.5s linear infinite;
+  }
+  @supports (animation-timeline: view()) {
+    .scroll-reveal {
+      animation: scroll-reveal ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0 entry 10rem;
+    }
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+@keyframes orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes progress-run {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+@keyframes progress-finish {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes scroll-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}

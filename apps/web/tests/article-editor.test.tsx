@@ -1,0 +1,471 @@
+import type { AdminArticle, UpdateArticleInput } from '@personal-hub/shared';
+import { act as inReact, cleanup, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { MarkdownInput } from '../src/features/editor/markdown-input.tsx';
+import { ArticleEditor } from '../src/features/editor/article-editor.tsx';
+import { localBackup } from '../src/features/editor/local-backup.ts';
+import { unsavedWork } from '../src/features/auth/unsaved-work.ts';
+import type { ArticleFields } from '../src/features/editor/article-fields.ts';
+import { ARTICLE_ID, articleOf } from './support/article.ts';
+import { failure, fakeApi, ok } from './support/fake-api.ts';
+import { renderAdmin } from './support/render-admin.tsx';
+
+// CodeMirror cần đo kích thước thật mà jsdom không có. Ô soạn thật được thử trên trình duyệt.
+vi.mock('../src/features/editor/markdown-input.tsx', () => ({
+  MarkdownInput: ({ value, onChange, onPasteText, label }: Parameters<typeof MarkdownInput>[0]) => (
+    <textarea
+      aria-label={label}
+      value={value}
+      onPaste={(event) => {
+        if (value === '' && onPasteText?.(event.clipboardData.getData('text/plain')))
+          event.preventDefault();
+      }}
+      onChange={({ target }) => {
+        onChange(target.value);
+      }}
+    />
+  ),
+}));
+
+const PATH = `/api/admin/articles/${ARTICLE_ID}`;
+const SAVE = `PATCH ${PATH}`;
+const OLD_REVISION = {
+  id: 'b'.repeat(24),
+  title: 'Tên cũ',
+  savedAt: '2026-12-26T02:00:00.000Z',
+};
+const user = userEvent.setup();
+
+/** Máy chủ giả giữ một bài, tăng phiên bản và báo xung đột như máy chủ thật. */
+function serve(initial: AdminArticle) {
+  let stored = initial;
+  const conflict = () => failure(409, 'VERSION_CONFLICT', { currentVersion: stored.version });
+  const act = (body: unknown, change: Partial<AdminArticle>) => {
+    if ((body as UpdateArticleInput).version !== stored.version) return conflict();
+    stored = { ...stored, ...change, version: stored.version + 1 };
+    return ok(stored);
+  };
+  const api = fakeApi({
+    'GET /api/admin/topics': () => ok([]),
+    [`GET ${PATH}`]: () => ok(stored),
+    [`GET ${PATH}/revisions`]: () => ok([OLD_REVISION]),
+    [`GET ${PATH}/revisions/${OLD_REVISION.id}`]: () =>
+      ok({ ...OLD_REVISION, excerpt: 'Mô tả', content: 'Nội dung cũ', references: [] }),
+    [SAVE]: ({ body }) => {
+      const { version, ...input } = body as UpdateArticleInput;
+      if (version !== stored.version) return conflict();
+      stored = { ...stored, ...(input as Partial<AdminArticle>), version: version + 1 };
+      return ok(stored);
+    },
+    [`POST ${PATH}/publish`]: ({ body }) => act(body, { status: 'published' }),
+    [`POST ${PATH}/unpublish`]: ({ body }) => act(body, { status: 'draft' }),
+    [`POST ${PATH}/pin`]: ({ body }) => act(body, { pinned: true }),
+  });
+  return {
+    ...api,
+    stored: () => stored,
+    /** Lưu từ một cửa sổ khác. */
+    editElsewhere: (change: Partial<AdminArticle>) => {
+      stored = { ...stored, ...change, version: stored.version + 1 };
+    },
+  };
+}
+
+const openEditor = (article: AdminArticle) =>
+  renderAdmin(`/admin/articles/${ARTICLE_ID}`, <ArticleEditor initial={article} />);
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+const excerpt = () => screen.getByLabelText<HTMLTextAreaElement>('Excerpt');
+const content = () => screen.getByLabelText<HTMLTextAreaElement>('Post content');
+const saved = () => screen.findByText(/, saved /);
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('dán nguyên một file .md', () => {
+  const FILE = [
+    '---',
+    'title: "Tên trong file"',
+    'excerpt: "Mô tả trong file"',
+    'references: [{"key":"nguon","type":"web","title":"Nguồn"}]',
+    '---',
+    '',
+    '# Tên trong file',
+    '',
+    'Mở bài [@nguon].',
+  ].join('\n');
+  const title = () => screen.getByLabelText<HTMLTextAreaElement>('Title');
+  const paste = async (text: string) => {
+    await user.click(content());
+    await user.paste(text);
+  };
+
+  test('tiêu đề, mô tả và nguồn về đúng ô của nó, nội dung không còn phần đầu', async () => {
+    openEditor(articleOf({ title: '', excerpt: '', content: '' }));
+    await paste(FILE);
+    expect([title().value, excerpt().value, content().value]).toEqual([
+      'Tên trong file',
+      'Mô tả trong file',
+      'Mở bài [@nguon].',
+    ]);
+    expect(screen.getByRole('tab', { name: 'Sources (1)' })).toBeTruthy();
+    expect(screen.getByText('Read from the pasted file: title, excerpt, 1 source.')).toBeTruthy();
+  });
+
+  test('giữ tiêu đề đã gõ, và chữ thường thì dán như bình thường', async () => {
+    openEditor(articleOf({ title: 'Tên đã gõ', excerpt: '', content: '' }));
+    await paste('## Chỉ là một đoạn');
+    expect(content().value).toBe('## Chỉ là một đoạn');
+    await user.clear(content());
+    await paste('# Tên khác\n\nNội dung');
+    expect([title().value, content().value]).toEqual(['Tên đã gõ', 'Nội dung']);
+  });
+});
+
+describe('lưu', () => {
+  test('Ctrl+S gửi đúng phần đã sửa và phiên bản đang thấy', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    expect(button('Save')).toHaveProperty('ariaDisabled', 'true');
+    await user.type(excerpt(), ' mới');
+    screen.getByText('Draft, unsaved changes');
+    await user.keyboard('{Control>}s{/Control}');
+    await saved();
+    expect(api.sent(SAVE).map(({ body }) => body)).toEqual([{ version: 1, excerpt: 'Mô tả mới' }]);
+    await user.keyboard('{Control>}s{/Control}');
+    expect(api.sent(SAVE)).toHaveLength(1);
+  });
+
+  test('hai lần lưu sát nhau chỉ gửi một request', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    await user.type(content(), '!');
+    inReact(() => {
+      const press = () =>
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
+      press();
+      press();
+    });
+    await saved();
+    expect(api.sent(SAVE)).toHaveLength(1);
+  });
+
+  test('mất mạng thì báo ngay, có mạng lại cũng không tự gửi', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    await user.type(content(), '!');
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    window.dispatchEvent(new Event('offline'));
+    const online = globalThis.fetch;
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('mất mạng')));
+    await user.click(button('Publish'));
+    await screen.findByRole('alert');
+    vi.stubGlobal('fetch', online);
+    vi.restoreAllMocks();
+    window.dispatchEvent(new Event('online'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(api.stored()).toMatchObject({ status: 'draft', version: 1 });
+    screen.getByText('Draft, unsaved changes');
+  });
+
+  test('chủ đề đã bị xóa thì hiện ra để bỏ chọn', async () => {
+    const topic = { id: 'a'.repeat(24), name: 'AI', slug: 'ai' };
+    serve(articleOf({ topics: [topic] }));
+    openEditor(articleOf({ topics: [topic] }));
+    await user.click(screen.getByRole('tab', { name: 'Details' }));
+    await user.click(await screen.findByLabelText('Deleted topic'));
+    expect(screen.queryByLabelText('Deleted topic')).toBeNull();
+  });
+
+  test('đăng bài khi còn phần chưa lưu thì lưu trước rồi mới đăng', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    await user.type(content(), '!');
+    await user.click(button('Publish'));
+    await screen.findByText(/^Published, saved/);
+    expect(api.calls.map(({ method, path }) => `${method} ${path}`).slice(-2)).toEqual([
+      SAVE,
+      `POST ${PATH}/publish`,
+    ]);
+    expect(api.stored()).toMatchObject({ status: 'published', content: 'Content!' });
+  });
+
+  test('chưa đủ điều kiện đăng thì chỉ rõ từng chỗ', async () => {
+    fakeApi({
+      'GET /api/admin/topics': () => ok([]),
+      [`POST ${PATH}/publish`]: () =>
+        failure(422, 'ARTICLE_NOT_PUBLISHABLE', [
+          { field: 'excerpt', issue: 'REQUIRED', line: null },
+          { field: 'content', issue: 'CITATION_UNKNOWN', line: 7 },
+        ]),
+    });
+    openEditor(articleOf());
+    await user.click(button('Publish'));
+    await screen.findByText('The post is missing its excerpt.');
+    screen.getByText(/Line 7: this citation has no/);
+    button('Go to line 7');
+  });
+});
+
+describe('gỡ và ghim', () => {
+  const published = (change: Partial<AdminArticle> = {}) =>
+    articleOf({ status: 'published', slugLocked: true, ...change });
+  const choose = async (name: string) => {
+    await user.click(button('More actions'));
+    await user.click(await screen.findByRole('menuitem', { name }));
+  };
+
+  test('không đưa phần đang viết dở ra công khai, và phần đó vẫn còn để lưu sau', async () => {
+    const api = serve(published());
+    openEditor(published());
+    await user.type(content(), ' viết dở');
+    await choose('Pin to top');
+    await waitFor(() => {
+      expect(api.stored().pinned).toBe(true);
+    });
+    expect(api.stored().content).toBe('Content');
+    await screen.findByText('Published, unsaved changes');
+    await user.click(button('Save'));
+    await saved();
+    expect(api.stored().content).toBe('Content viết dở');
+  });
+
+  test('bài đã sửa ở nơi khác: vẫn gỡ được, nhưng lưu phần viết dở thì vẫn hỏi', async () => {
+    const api = serve(published());
+    openEditor(published());
+    api.editElsewhere({ content: 'người kia' });
+    await user.type(content(), ' của mình');
+    await choose('Unpublish');
+    await screen.findByText('Draft, unsaved changes');
+    expect(api.stored()).toMatchObject({ status: 'draft', content: 'người kia' });
+    await user.click(button('Save'));
+    await screen.findByText('This post was edited somewhere else');
+  });
+});
+
+describe('hai cửa sổ cùng sửa', () => {
+  const setup = async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    api.editElsewhere({ excerpt: 'từ cửa sổ khác' });
+    await user.type(content(), ' của mình');
+    await user.click(button('Save'));
+    await screen.findByText('This post was edited somewhere else');
+    expect(api.stored()).toMatchObject({ content: 'Content', version: 2 });
+    return api;
+  };
+
+  test('lưu đè: chỉ đè phần mình sửa, phần người kia sửa còn nguyên', async () => {
+    const api = await setup();
+    await user.click(button('Overwrite with this version'));
+    await saved();
+    expect(api.stored()).toMatchObject({
+      content: 'Content của mình',
+      excerpt: 'từ cửa sổ khác',
+      version: 3,
+    });
+    expect(excerpt().value).toBe('từ cửa sổ khác');
+  });
+
+  test('đang đăng bài mà gặp xung đột: lưu đè xong thì đăng luôn', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    api.editElsewhere({ excerpt: 'từ cửa sổ khác' });
+    await user.type(content(), '!');
+    await user.click(button('Publish'));
+    await user.click(await screen.findByRole('button', { name: 'Overwrite with this version' }));
+    await screen.findByText(/^Published, saved/);
+    expect(api.stored()).toMatchObject({ status: 'published', content: 'Content!' });
+  });
+
+  test('lấy bản trên máy chủ', async () => {
+    await setup();
+    await user.click(button('Use the server version'));
+    await waitFor(() => {
+      expect(content().value).toBe('Content');
+    });
+    expect(excerpt().value).toBe('từ cửa sổ khác');
+  });
+
+  test('đóng hộp thoại thì phần đang viết còn nguyên và chưa có gì bị ghi đè', async () => {
+    const api = await setup();
+    await user.click(button('Close'));
+    expect(content().value).toBe('Content của mình');
+    expect(api.stored().version).toBe(2);
+  });
+});
+
+describe('lịch sử và file', () => {
+  const openHistory = async (article = articleOf()) => {
+    const api = serve(article);
+    openEditor(article);
+    await user.click(screen.getByRole('tab', { name: 'History' }));
+    await user.click(await screen.findByRole('button', { name: 'Compare' }));
+    await screen.findByLabelText('Differences from the current post');
+    screen.getByText('Title then: Tên cũ');
+    return api;
+  };
+
+  test('mở lại bản cũ thì chưa lưu gì cho tới khi bấm lưu', async () => {
+    const api = await openHistory();
+    await user.click(button('Reopen this version'));
+    expect(content().value).toBe('Nội dung cũ');
+    expect(api.stored().content).toBe('Content');
+    await user.click(button('Save'));
+    await saved();
+    expect(api.sent(SAVE)[0]?.body).toEqual({
+      version: 1,
+      title: 'Tên cũ',
+      content: 'Nội dung cũ',
+    });
+  });
+
+  test('còn phần chưa lưu thì không cho mở bản cũ đè lên', async () => {
+    serve(articleOf());
+    openEditor(articleOf());
+    await user.type(content(), ' viết dở');
+    await user.click(screen.getByRole('tab', { name: 'History' }));
+    await user.click(await screen.findByRole('button', { name: 'Compare' }));
+    await user.click(await screen.findByRole('button', { name: 'Reopen this version' }));
+    screen.getByText(/Save your current work first/);
+    expect(content().value).toBe('Content viết dở');
+  });
+
+  test('nhập từ file .md', async () => {
+    serve(articleOf());
+    openEditor(articleOf());
+    await user.click(button('More actions'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Import from .md' }));
+    const image = new File(['\u0089PNG\0\0'], 'anh.md', { type: 'text/markdown' });
+    await user.upload(await screen.findByLabelText('File Markdown'), image);
+    await screen.findByText("This isn't a text file.");
+    expect(content().value).toBe('Content');
+    const file = new File(['# Tên trong file\n\nChữ trong file'], 'a.md', {
+      type: 'text/markdown',
+    });
+    await user.upload(await screen.findByLabelText('File Markdown'), file);
+    await waitFor(() => {
+      expect(content().value).toBe('Chữ trong file');
+    });
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Title').value).toBe('Tên trong file');
+  });
+});
+
+describe('phần chưa lưu trong trình duyệt', () => {
+  /** Phần viết dở do một cửa sổ khác để lại. */
+  const leave = (
+    changes: Partial<ArticleFields>,
+    version = 1,
+    savedAt = '2026-12-27T03:00:00Z',
+  ) => {
+    localBackup.write(localBackup.newKey(ARTICLE_ID), { version, savedAt, changes });
+  };
+  const kept = () => localBackup.list(ARTICLE_ID).map(({ changes }) => changes);
+
+  test('gõ xong thì được giữ lại, lưu xong thì được xóa', async () => {
+    serve(articleOf());
+    openEditor(articleOf());
+    await user.type(content(), ' thêm');
+    await waitFor(() => {
+      expect(kept()).toEqual([{ content: 'Content thêm' }]);
+    });
+    await user.click(button('Save'));
+    await saved();
+    expect(kept()).toEqual([]);
+  });
+
+  test('mở lại thì hỏi, và chưa trả lời thì bản lưu tạm không bị đụng tới', async () => {
+    serve(articleOf());
+    leave({ content: 'viết dở' });
+    openEditor(articleOf());
+    await screen.findByText('Unsaved changes');
+    expect(kept()).toEqual([{ content: 'viết dở' }]);
+    await user.click(button('Restore'));
+    expect(content().value).toBe('viết dở');
+    expect(kept()).toEqual([{ content: 'viết dở' }]);
+  });
+
+  test('giống hệt bản trên máy chủ thì không hỏi', () => {
+    serve(articleOf());
+    leave({ content: 'Content' });
+    openEditor(articleOf());
+    expect(screen.queryByText('Unsaved changes')).toBeNull();
+    expect(kept()).toEqual([]);
+  });
+
+  test('bản tạm cũ hơn máy chủ: lưu thì báo xung đột, và lưu đè không kéo lùi phần mình không sửa', async () => {
+    const current = articleOf({ content: 'bản mới', title: 'Tên mới', version: 5 });
+    const api = serve(current);
+    leave({ content: 'bản cũ viết dở' }, 4);
+    openEditor(current);
+    await screen.findByText(/on the server has been edited since/);
+    await user.click(button('Restore'));
+    await user.click(button('Save'));
+    await screen.findByText('This post was edited somewhere else');
+    expect(api.stored().content).toBe('bản mới');
+    await user.click(button('Overwrite with this version'));
+    await saved();
+    expect(api.stored()).toMatchObject({ content: 'bản cũ viết dở', title: 'Tên mới' });
+  });
+
+  test('cửa sổ này lưu xong không xóa phần viết dở của cửa sổ khác', async () => {
+    serve(articleOf());
+    openEditor(articleOf());
+    leave({ content: 'cửa sổ kia' });
+    await user.type(excerpt(), '!');
+    await user.click(button('Save'));
+    await saved();
+    expect(kept()).toEqual([{ content: 'cửa sổ kia' }]);
+  });
+
+  test('có nhiều bản thì hỏi từng bản, mới nhất trước', async () => {
+    serve(articleOf());
+    leave({ content: 'cũ hơn' }, 1, '2026-12-27T01:00:00Z');
+    leave({ content: 'mới hơn' }, 1, '2026-12-27T02:00:00Z');
+    openEditor(articleOf());
+    await user.click(await screen.findByRole('button', { name: 'Discard unsaved changes' }));
+    expect(kept()).toEqual([{ content: 'cũ hơn' }]);
+    await user.click(button('Restore'));
+    expect(content().value).toBe('cũ hơn');
+  });
+
+  test('trình duyệt chặn lưu tạm thì nói cho người viết biết', async () => {
+    serve(articleOf());
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      removeItem: () => undefined,
+      setItem: () => {
+        throw new Error('hết chỗ');
+      },
+    });
+    const router = openEditor(articleOf());
+    await user.type(content(), '!');
+    await screen.findByText(/browser blocks local backups/);
+    await inReact(() => router.navigate('/admin/topics'));
+    await screen.findByText(
+      'This browser blocks local backups, so your unsaved changes will be lost.',
+    );
+  });
+});
+
+test('rời trang khi chưa lưu thì hỏi lại', async () => {
+  serve(articleOf());
+  const router = openEditor(articleOf());
+  await user.type(content(), '!');
+  await inReact(() => router.navigate('/admin/topics'));
+  await user.click(button('Stay'));
+  expect(content().value).toBe('Content!');
+  await inReact(() => router.navigate('/admin/topics'));
+  expect(unsavedWork.get()).toBe(true);
+  await user.click(button('Leave'));
+  await screen.findByText('trang khác');
+  expect(unsavedWork.get()).toBe(false);
+  // Rời đi ngay sau khi gõ thì chữ vừa gõ vẫn được giữ.
+  expect(localBackup.list(ARTICLE_ID)[0]?.changes).toEqual({ content: 'Content!' });
+});

@@ -1,0 +1,321 @@
+/*
+ * Trang chủ. `--p` là tiến độ cuộn của từng đoạn, do `useActProgress` ghi vào.
+ * Mặc định ở đây là trạng thái cuối, dùng khi máy bật giảm chuyển động hoặc không chạy JavaScript.
+ * Phần chuyển động nằm hết trong khối `@media` ở cuối file.
+ */
+.stage {
+  position: relative;
+  display: grid;
+  min-height: calc(100svh - 7rem);
+  overflow: clip;
+}
+/* Chữ luôn nằm trên cảnh, kể cả khi màn hình nhỏ làm ngọn cây lên cao. */
+.stage-frame,
+.homecoming-copy {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+@media (width >= 40rem) {
+  .stage-frame,
+  .homecoming-copy {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* Cảnh đồi núi: ba lớp tối dần về phía người xem, sau lưng là quầng sáng ở chân trời. */
+.landscape {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(15rem, 25vw, 32rem);
+  pointer-events: none;
+}
+.ridge {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 60rem);
+  max-width: none;
+  translate: -50% 0;
+}
+/* Điện thoại chỉ thấy phần giữa của cảnh, nên dời cảnh sang trái để thấy cậu bé và gốc cây. */
+@media (width < 60rem) {
+  .ridge {
+    left: auto;
+    right: min(0px, calc((100% - 60rem) * 0.27));
+    translate: none;
+  }
+}
+/* Núi xa pha giữa màu trời đêm và màu quầng sáng, chân núi sáng hơn đỉnh. */
+.ridge-mountain {
+  bottom: 22%;
+}
+.peak-back .peak-summit {
+  stop-color: #0e3052;
+}
+.peak-back .peak-haze {
+  stop-color: #174268;
+}
+.peak-front .peak-summit {
+  stop-color: #07203a;
+}
+.peak-front .peak-haze {
+  stop-color: #113457;
+}
+.ridge-far {
+  bottom: 22%;
+  fill: #0d2947;
+}
+.ridge-pine {
+  bottom: 6%;
+  fill: #061b34;
+}
+.ridge-near {
+  fill: #010b1a;
+}
+/* Đom đóm: một đốm vàng và quầng sáng quanh nó. */
+.fireflies {
+  aspect-ratio: 4;
+}
+.fireflies span {
+  position: absolute;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: -0.8rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff1c2 0 1px,
+    var(--warning) 2px,
+    color-mix(in srgb, var(--warning) 28%, transparent) 3px,
+    transparent 70%
+  );
+  opacity: 0.75;
+}
+[data-moving] .fireflies span {
+  animation:
+    firefly-fly var(--fly) ease-in-out infinite alternate,
+    firefly-blink var(--blink) ease-in-out infinite alternate;
+}
+@keyframes firefly-fly {
+  35% {
+    transform: translate(calc(var(--dx) * 0.7), calc(var(--dy) * -0.4));
+  }
+  70% {
+    transform: translate(calc(var(--dx) * 0.2), var(--dy));
+  }
+  to {
+    transform: translate(var(--dx), calc(var(--dy) * 0.5));
+  }
+}
+@keyframes firefly-blink {
+  from {
+    opacity: 0.12;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.horizon-glow {
+  position: absolute;
+  inset: -85% 0 0;
+  background: radial-gradient(52% 66% at 73% 74%, #21537f 0, transparent 100%);
+  opacity: 0.8;
+}
+/* Cậu bé ngắm sao bên gốc cây. */
+.stargazer {
+  aspect-ratio: 4;
+}
+.stargazer svg {
+  position: absolute;
+  top: -25%;
+  left: 67.5%;
+  width: 16.875%;
+  max-width: none;
+  overflow: visible;
+}
+.tree-trunk,
+.tree-branches,
+.foliage-near {
+  fill: #020e1d;
+}
+.tree-bark {
+  fill: #0b2745;
+}
+.foliage-far {
+  fill: #07203a;
+}
+.foliage-middle {
+  fill: #041629;
+}
+.foliage-lit {
+  fill: #0a2a49;
+}
+.boy-silhouette,
+.environment {
+  fill: #010b1a;
+}
+.boy-limb {
+  fill: none;
+  stroke: #010b1a;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.boy-rim {
+  fill: #1d4669;
+}
+.scarf-base {
+  fill: #d0402f;
+}
+.scarf-low {
+  fill: #b4322a;
+}
+.scarf-back {
+  fill: #a52d26;
+}
+.scarf-fold {
+  fill: #8b2320;
+}
+.scarf-light {
+  fill: #ea6a55;
+}
+/* Gió: cả cây nghiêng nhẹ quanh gốc, từng lớp lá lay lệch nhịp nhau. Khăn tự đổi dáng trong `scarf.tsx`. */
+.tree,
+.tree-size,
+.foliage {
+  transform-box: view-box;
+}
+/* Cây lớn lên quanh gốc, chỗ sát lưng cậu bé. Điện thoại nhỏ thì cây thấp hơn để không che chữ. */
+.tree-size {
+  transform: scale(1.85);
+  transform-origin: 1199px 124px;
+}
+@media (width < 60rem) and (height < 50rem) {
+  .tree-size {
+    transform: scale(1.2);
+  }
+}
+.tree {
+  transform-origin: 1218px 124px;
+}
+.foliage {
+  transform-origin: 1220px 30px;
+}
+[data-moving] .tree {
+  animation: wind 5.5s ease-in-out infinite alternate;
+}
+[data-moving] .foliage {
+  animation: wind 3.7s ease-in-out infinite alternate;
+}
+[data-moving] .foliage-near {
+  animation-duration: 3.1s;
+  animation-delay: -1.2s;
+}
+[data-moving] .foliage-far {
+  animation-duration: 4.6s;
+  animation-delay: -2s;
+}
+@keyframes wind {
+  from {
+    transform: rotate(-0.7deg);
+  }
+  to {
+    transform: rotate(1.9deg);
+  }
+}
+
+/* Khi cảnh đứng yên, chân đồi tan vào nền trang thay vì đứt ngang. */
+.ascent .stage::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 6rem;
+  background: linear-gradient(transparent, var(--background));
+}
+.ascent-copy {
+  padding-block: clamp(2rem, 9svh, 6rem) clamp(16rem, 27vw, 30rem);
+}
+
+/* Kết trang */
+.homecoming {
+  position: relative;
+  display: grid;
+  min-height: 100svh;
+  overflow: clip;
+}
+.homecoming-copy {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 2rem;
+  padding-block: clamp(3rem, 16svh, 9rem) clamp(18rem, 30vw, 34rem);
+}
+
+/* Màn hình quá thấp, như điện thoại xoay ngang, thì giữ khung sẽ cắt mất chữ, nên cũng để yên. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (height >= 36rem) {
+  .act,
+  .homecoming {
+    --p: 0;
+  }
+  .act {
+    height: calc(var(--span) * 100svh);
+  }
+  .act .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    min-height: 0;
+  }
+
+  /* Mở đầu: rời mặt đất. Lớp gần rơi nhanh hơn lớp xa. */
+  .ascent {
+    --span: 1.9;
+    /* Bài viết ló ra ngay khi đồi núi vừa khuất, để không có quãng cuộn nào trống trơn. */
+    margin-bottom: -55svh;
+    --rise: calc(var(--p) * var(--p));
+  }
+  .ascent .ridge,
+  .ascent .horizon-glow {
+    will-change: transform;
+  }
+  .ascent .horizon-glow {
+    transform: translateY(calc(var(--rise) * 130svh));
+  }
+  .ascent .ridge-mountain {
+    transform: translateY(calc(var(--rise) * 140svh));
+  }
+  .ascent .ridge-far {
+    transform: translateY(calc(var(--rise) * 150svh));
+  }
+  .ascent .ridge-pine {
+    transform: translateY(calc(var(--rise) * 230svh));
+  }
+  .ascent .ridge-near {
+    transform: translateY(calc(var(--rise) * 380svh));
+  }
+  .ascent .stage::after {
+    display: none;
+  }
+  .ascent-copy {
+    --gone: clamp(0, calc((var(--p) - 0.1) / 0.28), 1);
+    opacity: calc(1 - var(--gone));
+    transform: translateY(calc(var(--gone) * -6svh));
+  }
+
+  /* Kết trang: đồi núi dâng lên, lớp gần dâng nhiều hơn. */
+  .homecoming .ridge-mountain {
+    transform: translateY(calc((1 - var(--p)) * 8svh));
+  }
+  .homecoming .ridge-far {
+    transform: translateY(calc((1 - var(--p)) * 14svh));
+  }
+  .homecoming .ridge-pine {
+    transform: translateY(calc((1 - var(--p)) * 30svh));
+  }
+  .homecoming .ridge-near {
+    transform: translateY(calc((1 - var(--p)) * 55svh));
+  }
+}

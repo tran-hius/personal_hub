@@ -1,0 +1,207 @@
+# OPERATIONS: Đưa lên mạng và vận hành
+
+- Phiên bản: 1.1, ngày 27/12/2026
+- Mọi bước ở đây **chưa chạy trên mạng thật**. Bốn tài khoản bên dưới do bạn tự tạo, khóa bí mật bạn tự điền.
+
+## 1. Thử bản đóng gói trên máy
+
+Làm bước này trước, vì nó chạy đúng thứ sẽ lên mạng. Tắt `pnpm dev` rồi mở PowerShell tại `D:\personal-hub`:
+
+```powershell
+pnpm check
+pnpm test:db
+pnpm packaged:up
+pnpm preview
+```
+
+Mở <http://localhost:5173>. Đây là website đã tạo sẵn, có chính sách bảo mật như trên mạng. Bài đăng thêm chưa hiện ngay, phải dừng `pnpm preview` rồi chạy lại. Xong thì chạy `pnpm packaged:down`.
+
+## 2. Tạo tài khoản và lấy khóa
+
+| Nơi | Việc cần làm | Lấy về |
+|---|---|---|
+| [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register) | Tạo cụm miễn phí ở Singapore. Tạo một người dùng database chỉ có quyền đọc ghi. Network Access tạm cho phép `0.0.0.0/0` | Địa chỉ kết nối. Thêm `personal_hub` vào sau dấu `/` |
+| [Cloudinary](https://cloudinary.com/users/register_free) | Mở trang API Keys. Đã dùng một tài khoản cho bản trên máy thì dùng lại đúng tài khoản đó, nếu không ảnh trong bài cũ sẽ không hợp lệ | Dòng `cloudinary://...` |
+| [GitHub](https://github.com/signup) | Tạo repo, xem mục 3 | |
+| [Render](https://dashboard.render.com/register) | Đăng nhập bằng GitHub, xem mục 4 | |
+
+`0.0.0.0/0` nghĩa là máy nào cũng gọi tới database được, chỉ còn mật khẩu bảo vệ. Chỉ để vậy tới khi API chạy. Sau đó thay bằng các dải địa chỉ Render hiện ở tab **Outbound** của `hieutran-api` ([nguồn](https://render.com/docs/outbound-ip-addresses)), cùng địa chỉ mạng nhà bạn để chạy sao lưu. Dải của Render dùng chung cho nhiều khách, nên mật khẩu database vẫn phải là mật khẩu ngẫu nhiên do Atlas tạo.
+
+Tạo hai khóa khác nhau cho máy chủ, chạy lệnh này hai lần:
+
+```powershell
+node -p "require('node:crypto').randomBytes(48).toString('base64url')"
+```
+
+Khóa thứ nhất là `ACCESS_TOKEN_SECRET`, khóa thứ hai là `CLEANUP_KEY`. Không dùng lại khóa trong file `.env` trên máy.
+
+## 3. Đưa mã nguồn lên GitHub
+
+Trên GitHub tạo repo mới, chọn **Private**, và không tích thêm README hay file nào. Repo riêng tư vẫn không được chứa khóa, vì sau này có thể mở cho người khác xem.
+
+```powershell
+git init --initial-branch=main
+git add .
+git status
+```
+
+Đọc danh sách của `git status`. **Không được có `.env`, `.env.online` hay file sao lưu.** Đúng rồi thì chạy tiếp, thay địa chỉ bằng repo của bạn:
+
+```powershell
+git commit -m "HieuTran.in"
+git remote add origin https://github.com/TEN-CUA-BAN/personal-hub.git
+git push -u origin main
+```
+
+### Kiểm tra tự động
+
+Đẩy code lên là GitHub tự chạy file `.github/workflows/ci.yml`: định dạng, lint, kiểu, toàn bộ test, test với MongoDB thật, rồi đóng gói API và chạy thử. Xem ở tab **Actions** của repo, mục **Kiểm tra**.
+
+- **Dấu xanh:** Render tự đưa bản mới lên.
+- **Dấu đỏ:** Render không đưa lên, bản đang chạy giữ nguyên. Bấm vào bước màu đỏ để xem lý do.
+
+Đợi lần đầu xanh rồi hãy làm mục 4. Mỗi lần chạy ước khoảng 5 đến 10 phút, trong 2.000 phút miễn phí mỗi tháng của repo riêng tư.
+
+Không cần nginx: Render đã lo HTTPS, nén, phát trang tĩnh và chuyển `/api` tới API. Các quy tắc đó nằm trong `render.yaml`.
+
+## 4. Tạo hai dịch vụ trên Render
+
+File `render.yaml` đã khai báo sẵn. Hai dịch vụ tên `hieutran-api` và `hieutran-web`. Tạo xong thì so địa chỉ thật ở đầu trang của từng dịch vụ với file này. Khác nhau, ví dụ vì tên đã có người dùng, thì sửa cả năm dòng có đuôi `onrender.com` rồi đẩy lên lại.
+
+1. Trên Render chọn **New > Blueprint**, chọn repo. Không thấy repo riêng tư thì bấm liên kết GitHub và cho Render quyền xem đúng repo này.
+2. Render hỏi sáu biến: `ACCESS_TOKEN_SECRET`, `CLEANUP_KEY`, `MONGODB_URI`, `CLOUDINARY_URL`, `DEPLOY_HOOK_URL`, `GEMINI_API_KEY`. Tạm để trống `DEPLOY_HOOK_URL`. `GEMINI_API_KEY` cũng để trống, vì khóa AI nhập ở trang quản trị. Render chỉ hỏi một lần này, sau đó muốn thêm hay sửa thì vào tab **Environment** của dịch vụ.
+3. Đợi `hieutran-api` chạy. Mở `https://hieutran-api.onrender.com/api/health`, thấy `"database":"up"` là đúng.
+4. Lần tạo đầu tiên của `hieutran-web` thường lỗi vì API chưa chạy. Vào dịch vụ này, bấm **Manual Deploy**.
+5. Trong `hieutran-web`, mở **Settings > Deploy Hook**, chép địa chỉ. Dán vào biến `DEPLOY_HOOK_URL` của `hieutran-api`. Từ lúc này, đăng bài thì trang công khai tự cập nhật.
+
+## 5. Tạo tài khoản chủ trang
+
+Máy chủ miễn phí không có chỗ gõ lệnh, nên chạy từ máy bạn. Tạo file `D:\personal-hub\.env.online` có hai dòng:
+
+```text
+MONGODB_URI=địa chỉ kết nối của Atlas
+BACKUP_DIR=D:\personal-hub-backup
+```
+
+```powershell
+pnpm account:create:online
+```
+
+File này bị chặn khỏi Git. Nó mở được toàn bộ database, nên không gửi cho ai.
+
+### Mang bài đã viết trên máy lên
+
+Database trên mạng lúc đầu trống. Muốn đưa bài, chủ đề và chuỗi bài đang có trên máy lên, chạy hai lệnh, thay tên file bằng tên mà lệnh đầu in ra:
+
+```powershell
+pnpm db:backup
+pnpm db:restore:online D:\personal-hub-backup\ten-file.jsonl.gz
+```
+
+Lệnh thứ hai hiện nơi sắp ghi và bắt gõ lại tên database. Hãy nhìn kỹ rằng đó là địa chỉ Atlas. Xong thì bấm **Restart service** cho `hieutran-api`. Khóa AI và kỹ năng không đi theo, phải nhập lại ở trang **AI writer** trên mạng.
+
+## 6. Đo số lớp proxy
+
+Render đứng trước API vài lớp máy chủ trung gian. API phải biết đúng số lớp để nhận ra địa chỉ thật của người gọi. `render.yaml` tạm để là 1, và con số này **sai theo cả hai chiều đều có hại**:
+
+- Thấp quá: mọi người bị coi là một. Người lạ nhập sai 5 lần là bạn cũng bị chặn 15 phút.
+- Cao quá: người lạ khai giả được địa chỉ để thử mật khẩu nhiều hơn 5 lần, hoặc mạo địa chỉ của bạn để khóa bạn.
+
+Cách đo:
+
+1. Trên Render, thêm biến `LOG_LEVEL` là `debug` cho `hieutran-api`.
+2. Mở <https://test-ipv6.com> để biết địa chỉ mạng của bạn. Có hai địa chỉ IPv4 và IPv6 thì ghi lại cả hai.
+3. Mở `https://hieutran-web.onrender.com/api/health`, rồi xem log của API, dòng `đường đi của request`.
+4. Trong `forwardedFor`, đếm **từ phải sang trái** xem địa chỉ của bạn đứng thứ mấy. Đó là số cần điền.
+5. Mở `https://hieutran-api.onrender.com/api/health` và đếm lại như trên. Đây là đường gọi thẳng, có thể ít lớp hơn.
+6. Hai số bằng nhau thì điền vào `TRUST_PROXY_HOPS`, trên Render và trong `render.yaml`. Mở lại hai trang, `countedAs` phải là địa chỉ của bạn.
+7. Xóa biến `LOG_LEVEL`, vì mức này ghi địa chỉ mạng của người đọc vào log.
+
+**Dừng lại, đừng đoán số,** nếu địa chỉ của bạn không có trong `forwardedFor`, hoặc hai số khác nhau. Có người dùng Render từng báo chuyển tiếp từ trang tĩnh không kèm địa chỉ người đọc ([nguồn](https://community.render.com/t/missing-x-forwarded-for-header-on-api-rewrites-to-backend/24481)). Khi đó gửi mình dòng log ấy sau khi che địa chỉ của bạn, mình sẽ sửa cách nhận địa chỉ. Dòng log có sẵn `cloudflareIp` để dùng cho trường hợp này.
+
+Dù đo đúng hay chưa, lớp bảo vệ chính vẫn là mật khẩu. Hãy dùng mật khẩu ngẫu nhiên do trình quản lý mật khẩu tạo.
+
+## 7. Lịch dọn thùng rác
+
+Trong repo GitHub, mở **Settings > Secrets and variables > Actions**:
+
+- Tab Variables: thêm `API_URL` là `https://hieutran-api.onrender.com`.
+- Tab Secrets: thêm `CLEANUP_KEY`, giống khóa trên Render.
+
+Vào tab **Actions**, chọn **Dọn thùng rác**, bấm **Run workflow** để thử. Repo riêng tư có 2.000 phút chạy miễn phí mỗi tháng ([nguồn](https://docs.github.com/en/billing/concepts/product-billing/github-actions)), lịch này thường chỉ cần khoảng 30 phút.
+
+## 8. Kiểm tra trên link thật
+
+Chạy lệnh này trước. Nó tự kiểm tra chín điều, không cần khóa hay mật khẩu nào:
+
+```powershell
+pnpm check:online
+```
+
+Đạt hết thì tự tay thử tiếp:
+
+- [ ] Đăng một bài. Trong vài phút trang công khai có bài, trang quản trị báo đã cập nhật
+- [ ] Hỏi trợ lý viết bài một câu: các bước hiện dần, không phải đợi xong mới hiện
+- [ ] Đang ở `/admin/articles`, bấm tải lại: vẫn ở trang quản trị
+- [ ] Bài có công thức, sơ đồ, code, video đều hiện đúng
+- [ ] Tải một ảnh lên, đặt làm ảnh bìa, gửi link vào Zalo và Facebook: có tiêu đề và ảnh
+- [ ] Nhập sai mật khẩu 5 lần: bị chặn 15 phút. Điện thoại dùng mạng 4G vẫn đăng nhập được
+- [ ] Đưa bài vào thùng rác, khôi phục, rồi xóa hẳn
+
+## 9. Sao lưu và khôi phục
+
+```powershell
+pnpm db:backup:online
+```
+
+Lệnh lấy mọi bài, lịch sử, chủ đề, chuỗi bài, lượt xem và nhật ký, ghi vào `BACKUP_DIR`, rồi đọc lại để chắc rằng file dùng được. Nên chạy sau mỗi lần viết bài đáng kể. Bản sao lưu **không có** ảnh và tài khoản đăng nhập, nhưng **có bài nháp và lịch sử**, nên đừng để trong thư mục chia sẻ hay thư mục tự đồng bộ.
+
+Khôi phục thì thay toàn bộ nội dung đang có:
+
+1. Trên Render, bấm **Suspend** cho `hieutran-api`, để không ai ghi vào database lúc đang thay.
+2. Chạy lệnh dưới, gõ lại tên database khi được hỏi. Lệnh tự sao lưu bản hiện tại trước khi thay.
+3. Bấm **Resume** cho `hieutran-api`.
+
+```powershell
+pnpm db:restore:online D:\personal-hub-backup\ten-file.jsonl.gz
+```
+
+Bài mà bạn đã gỡ, bỏ thùng rác hay xóa hẳn sau lần sao lưu sẽ về nháp, không tự hiện ra. Riêng khi khôi phục vào một database trống thì mọi bài về đúng trạng thái lúc sao lưu, nên hãy xem lại danh sách bài đã đăng. Ảnh đã bị xóa trên Cloudinary thì không lấy lại được.
+
+**Hãy thử khôi phục trên máy trước khi viết bài thật**, bằng `pnpm db:backup` và `pnpm db:restore`. Hai lệnh này dùng file `.env` và MongoDB trong Docker.
+
+## 10. Việc thường gặp
+
+| Tình huống | Cách xử lý |
+|---|---|
+| Quên mật khẩu | `pnpm account:reset-password:online`. Mọi thiết bị phải đăng nhập lại |
+| Trang quản trị mở lâu | Máy chủ miễn phí ngủ sau 15 phút không ai dùng, cần khoảng một phút để thức. Người đọc không bị ảnh hưởng |
+| Trang quản trị báo trang công khai không cập nhật được | Xem log của `hieutran-web` trên Render. Bản cũ vẫn chạy. Sửa xong thì bấm "Cập nhật ngay" |
+| Lỡ đăng thông tin nhạy cảm | Gỡ bài, rồi đợi trang quản trị báo đã cập nhật. Trước lúc đó bài vẫn đọc được |
+| Lộ một khóa | Tạo khóa mới, thay trên Render. Lộ `DEPLOY_HOOK_URL` thì tạo lại trong phần cài đặt của `hieutran-web`. Lộ mật khẩu Atlas thì đổi trong Atlas rồi sửa `MONGODB_URI` ở Render và `.env.online` |
+| Mua tên miền | Thêm tên miền vào `hieutran-web`, rồi sửa `WEB_ORIGIN` và `SITE_ORIGIN` trong `render.yaml`. Địa chỉ của API giữ nguyên |
+| Database tự tạm dừng | Atlas dừng cụm miễn phí khi 30 ngày không ai kết nối ([nguồn](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/)). Lịch dọn ở mục 7 kết nối mỗi ngày nên tránh được. Bị dừng thì bấm **Resume** trong Atlas |
+| Trợ lý báo mất kết nối, trang khác vẫn chạy | Địa chỉ API trong `render.yaml` không khớp. Chạy `pnpm check:online` |
+
+## 11. Trợ lý viết bài
+
+1. Tạo khóa ở một trong hai nơi. Gemini: [Google AI Studio](https://aistudio.google.com/api-keys), miễn phí, có giới hạn lượt. Claude: [Claude Console](https://platform.claude.com/keys/api-keys), trả tiền theo lượng dùng.
+2. Vào trang quản trị, mở **AI writer**, chọn dịch vụ, dán khóa rồi bấm **Save key**. Dùng được ngay, không cần khởi động lại.
+3. Chọn model ở đó, hoặc ngay dưới ô chat. Danh sách lấy từ chính khóa của bạn.
+
+Claude API không có gói miễn phí và không nằm trong gói Claude Pro. Trước khi dùng, nạp một khoản nhỏ (tối thiểu 5 USD) ở [trang Billing](https://platform.claude.com/spending/billing) và đặt mức chi tiêu tối đa. Mỗi bài viết thường gọi model nhiều lần để tìm tin và đọc nguồn.
+
+- Thanh kéo dưới ô chat chỉnh mức suy nghĩ của model. Mức cao thì kỹ hơn nhưng chậm và tốn hơn. Viết bài thường thì để Medium.
+- Khóa được mã hóa bằng một khóa sinh từ `ACCESS_TOKEN_SECRET` rồi mới ghi vào database. Đổi `ACCESS_TOKEN_SECRET` thì phải nhập lại khóa của cả hai dịch vụ.
+- Cũng có thể đặt `GEMINI_API_KEY` và `GEMINI_MODEL` trong `.env`. Khóa nhập ở trang quản trị được ưu tiên hơn.
+- Ở gói miễn phí, Google được dùng nội dung bạn gửi để cải thiện sản phẩm. Đừng gửi thông tin riêng.
+- Model lớn của Gemini như Neon hay Pro thường không có trong gói miễn phí. Trang sẽ báo rõ, lúc đó chọn một model Flash.
+- Bị từ chối vì quá tải thì trang tự thử lại ba lần trong khoảng 20 giây trước khi báo.
+- Model đang quá tải có khi nhận câu hỏi rồi im luôn. Quá 20 giây trang sẽ nhắc, và quá 90 giây thì tự dừng (180 giây với mức suy nghĩ High trở lên). Lúc đó đổi sang model khác, ví dụ Gemini 3.6 Flash.
+- Mỗi bước tìm tin hay đọc trang là một lượt hỏi, nên một bài có thể tốn năm tới mười lượt. Hết lượt trong ngày thì chọn model khác, vì mỗi model đếm riêng. Hết lượt trong phút thì đợi một chút. Báo hết tiền thì nạp thêm, hoặc chuyển sang dịch vụ kia. Báo sai khóa thì nhập lại khóa.
+- Nghi khóa bị lộ thì xóa nó ở nơi đã tạo, rồi tạo và nhập khóa khác.
+- Khóa và kỹ năng không nằm trong bản sao lưu. Hãy giữ lại file `SKILL.md` và thư mục plugin gốc.
+- Thêm plugin: tải về, giải nén, bấm **Add plugin** rồi chọn thư mục của nó. Trình duyệt hỏi có tải các file lên không, nhưng trang chỉ gửi chữ của các file `SKILL.md`. Chọn lại thư mục mới là cập nhật.
+- Mỗi kỹ năng đang bật làm mỗi câu hỏi dài thêm một chút. Tắt những cái không dùng để viết bài.
+- Hình của hai dịch vụ là hình tự vẽ. Muốn dùng hình chính thức thì đặt file `claude.png` và `gemini.png` (hoặc `.webp`) vào `apps/web/src/features/assistant-settings/service-icons/`. File đó được dùng trước, ở cả trang AI writer lẫn khung chat.
+- Chỉ thêm kỹ năng và plugin từ người bạn tin. Kỹ năng không làm trợ lý lưu hay đăng bài được, nhưng có thể làm nó viết sai ý bạn.

@@ -1,0 +1,37 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": ["packages/config/typescript/*.json"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", "build/**"]
+    },
+    "@personal-hub/shared#build": {
+      "cache": false
+    },
+    "@personal-hub/web#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["build/sample/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "@personal-hub/shared#dev": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "persistent": true
+    },
+    "//#lint:eslint": {
+      "dependsOn": ["@personal-hub/shared#build"],
+      "cache": false
+    }
+  }
+}

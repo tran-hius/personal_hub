@@ -1,0 +1,43 @@
+{
+  "name": "@personal-hub/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch --env-file=../../.env src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc",
+    "account:create": "node --env-file=../../.env src/account-cli.ts create",
+    "account:reset-password": "node --env-file=../../.env src/account-cli.ts reset-password",
+    "account:create:online": "node --env-file=../../.env.online src/account-cli.ts create",
+    "account:reset-password:online": "node --env-file=../../.env.online src/account-cli.ts reset-password",
+    "db:backup": "node --env-file=../../.env src/backup-cli.ts backup",
+    "db:restore": "node --env-file=../../.env src/backup-cli.ts restore",
+    "db:backup:online": "node --env-file=../../.env.online src/backup-cli.ts backup",
+    "db:restore:online": "node --env-file=../../.env.online src/backup-cli.ts restore",
+    "test": "vitest run",
+    "test:db": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@personal-hub/shared": "workspace:*",
+    "cookie-parser": "1.4.7",
+    "express": "5.3.0",
+    "helmet": "9.0.0",
+    "jose": "6.3.1",
+    "mongodb": "7.10.0",
+    "pino": "10.4.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@personal-hub/config": "workspace:*",
+    "@types/cookie-parser": "1.4.10",
+    "@types/express": "5.0.6",
+    "@types/node": "catalog:",
+    "@types/supertest": "7.2.1",
+    "supertest": "7.3.2",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,20 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Phiên bản dùng chung cho nhiều gói, chỉ sửa ở đây.
+catalog:
+  '@types/node': 24.19.5
+  typescript: 6.0.3
+  vite: 8.4.2
+  vitest: 5.1.2
+  zod: 4.6.7
+
+# Chỉ cài phiên bản đã phát hành ít nhất 14 ngày (tính bằng phút), kể cả thư viện gián tiếp.
+minimumReleaseAge: 20160
+
+# Luôn ghi đúng một phiên bản vào package.json, không dùng ^ hay ~.
+savePrefix: ''
+
+# Dừng cài đặt nếu Node.js cũ hơn phiên bản dự án cần.
+engineStrict: true

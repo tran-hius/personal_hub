@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+.turbo/
+.react-router/
+coverage/
+pnpm-lock.yaml
+
+# Tài liệu dự án có bảng căn tay, không định dạng tự động
+docs/

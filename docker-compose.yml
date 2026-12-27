@@ -1,0 +1,68 @@
+# Chỉ dùng trên máy bạn. MongoDB không có mật khẩu, nên cổng chỉ mở ở 127.0.0.1.
+name: personal-hub
+
+services:
+  mongodb:
+    image: mongo:8.0
+    # Transaction chỉ chạy được khi MongoDB là replica set, dù chỉ có một node.
+    command: ['mongod', '--replSet', 'rs0', '--bind_ip_all']
+    ports:
+      - '127.0.0.1:27017:27017'
+    volumes:
+      - mongodb-data:/data/db
+      - mongodb-config:/data/configdb
+    healthcheck:
+      # Lần đầu thì khởi tạo replica set, các lần sau chỉ kiểm tra. Khỏe khi node đã nhận ghi dữ liệu.
+      # Địa chỉ 127.0.0.1:27017 phải khớp với cổng ở trên để ứng dụng ngoài Docker kết nối được.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - |
+          try {
+            rs.status();
+          } catch (error) {
+            if (error.codeName !== 'NotYetInitialized') throw error;
+            rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27017' }] });
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1);
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 10s
+
+  # API đã đóng gói, giống hệt bản chạy trên mạng. Chỉ chạy khi gọi `pnpm packaged:up`, để thử trước khi đăng.
+  api:
+    profiles: [packaged]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      # Từ trong Docker phải gọi MongoDB bằng tên dịch vụ. `directConnection` để không bị chuyển về 127.0.0.1.
+      MONGODB_URI: mongodb://mongodb:27017/personal_hub?directConnection=true
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:5173}
+      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:-}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  mongodb-data:
+  mongodb-config:

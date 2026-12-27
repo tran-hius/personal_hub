@@ -1,0 +1,80 @@
+/*
+ * Chuyển trang, như lật sang chương khác của cùng một câu chuyện. Trời sao và menu đứng yên, chỉ nội dung
+ * lùi đi rồi trang mới hiện ra: tiêu đề trước, các khối sau nối tiếp. `--turn-exit` do `page-turn.ts` đặt.
+ */
+:root {
+  --turn-enter: 420ms;
+  --turn-step: 55ms;
+  --turn-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Trang cũ. Bấm sang chỗ khác giữa chừng thì sáng lại từ chỗ đang mờ, không giật. */
+.page {
+  transition: opacity var(--turn-exit) ease-out;
+}
+[data-leaving] .page {
+  opacity: 0;
+}
+[data-leaving] .page > * > * {
+  translate: 0 -0.5rem;
+  transition: translate var(--turn-exit) ease-out;
+}
+
+/* Chân trang đổi chỗ theo độ dài trang, còn đầu trang có thể đang khuất. Hai thứ này sáng lại tại chỗ mới. */
+.site-chrome {
+  transition: opacity var(--turn-enter) var(--turn-ease);
+}
+[data-leaving] > footer.site-chrome,
+[data-leaving='scrolled'] > .site-chrome {
+  opacity: 0;
+  transition-duration: var(--turn-exit);
+}
+
+/* Trang mới. Bài viết và cảnh mở đầu trang chủ được chia nhỏ thêm một bậc, để tiêu đề luôn hiện trước. */
+[data-arriving] > * > :not(article, .stage, .scroll-reveal, .reading-progress),
+[data-arriving] > * > article > *,
+[data-arriving] .ascent-copy > * {
+  animation: page-arrive var(--turn-enter) var(--turn-ease) var(--turn-delay, 0ms) backwards;
+}
+[data-arriving] > * > .stage {
+  animation: page-dawn calc(var(--turn-enter) * 1.4) ease-out backwards;
+}
+[data-arriving] > * > :nth-child(2),
+[data-arriving] > * > article > :nth-child(2),
+[data-arriving] .ascent-copy > :nth-child(2) {
+  --turn-delay: var(--turn-step);
+}
+[data-arriving] > * > :nth-child(3),
+[data-arriving] > * > article > :nth-child(3),
+[data-arriving] .ascent-copy > :nth-child(3) {
+  --turn-delay: calc(var(--turn-step) * 2);
+}
+[data-arriving] > * > :nth-child(n + 4),
+[data-arriving] > * > article > :nth-child(n + 4),
+[data-arriving] .ascent-copy > :nth-child(n + 4) {
+  --turn-delay: calc(var(--turn-step) * 3);
+}
+@keyframes page-arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+@keyframes page-dawn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Máy bật giảm chuyển động: trang mới chỉ hiện lên rất nhanh, không dịch chuyển, không nối tiếp. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --turn-enter: 120ms;
+    --turn-step: 0ms;
+  }
+  @keyframes page-arrive {
+    from {
+      opacity: 0;
+    }
+  }
+}

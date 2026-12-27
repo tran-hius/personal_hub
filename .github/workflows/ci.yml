@@ -1,0 +1,45 @@
+# Kiểm tra mỗi lần đẩy code lên. Render đợi mọi bước ở đây đạt rồi mới đưa bản mới lên mạng
+# (`autoDeployTrigger: checksPass` trong render.yaml). Hỏng một bước thì bản đang chạy giữ nguyên.
+name: Kiểm tra
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Đẩy liên tiếp thì chỉ kiểm tra lần mới nhất, để đỡ tốn phút chạy miễn phí.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Ghi mã commit thay cho tên phiên bản, vì tên phiên bản có thể bị trỏ sang code khác.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.12.0
+          package-manager-cache: false
+      - name: Cài thư viện
+        run: npm install --global pnpm@11.1.3 && pnpm install --frozen-lockfile
+      - name: Định dạng, lint, kiểu, test và build
+        run: pnpm check
+      - name: Test với MongoDB thật
+        run: pnpm db:up && pnpm test:db
+      - name: Đóng gói API và chạy thử
+        run: |
+          export ACCESS_TOKEN_SECRET="$(openssl rand -hex 32)"
+          pnpm packaged:up
+          curl --fail --silent --show-error http://127.0.0.1:3000/api/health
+      - name: Log của Docker khi hỏng
+        if: failure()
+        run: docker compose --profile packaged logs --tail 100

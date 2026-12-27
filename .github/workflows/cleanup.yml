@@ -1,0 +1,30 @@
+# Mỗi ngày đánh thức API một lần để dọn thùng rác, kể cả khi không ai vào trang quản trị (ADR-031).
+# Cần hai giá trị trong Settings > Secrets and variables > Actions của repo:
+# - biến `API_URL`, ví dụ https://hieutran-api.onrender.com
+# - khóa bí mật `CLEANUP_KEY`, giống khóa đã đặt trên Render
+name: Dọn thùng rác
+
+on:
+  schedule:
+    - cron: '23 19 * * *' # 02:23 sáng giờ Việt Nam
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Chưa đặt địa chỉ thì bỏ qua, để không có email báo lỗi mỗi ngày trước khi website lên mạng.
+    if: vars.API_URL != ''
+    steps:
+      - name: Gọi API dọn
+        env:
+          API_URL: ${{ vars.API_URL }}
+          CLEANUP_KEY: ${{ secrets.CLEANUP_KEY }}
+        # API miễn phí có thể đang ngủ, nên đợi lâu và thử lại.
+        run: >-
+          curl --fail --silent --show-error --output /dev/null --proto '=https' --request POST
+          --header "X-Cleanup-Key: $CLEANUP_KEY"
+          --max-time 120 --retry 4 --retry-delay 20 --retry-all-errors
+          "$API_URL/api/internal/cleanup"

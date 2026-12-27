@@ -1,0 +1,140 @@
+/* Bàn viết ở đầu trang AI writer. Các lớp chồng khít nhau, lớp trước và lớp sau cuộn lệch nhau một chút. */
+.writing-desk {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(13rem, 24vw, 20rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: #1a1118;
+}
+.desk-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 100% 50%;
+}
+.desk-glow,
+.desk-light {
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.desk-front {
+  filter: brightness(0.45);
+  transition: filter 900ms ease;
+}
+.desk-books {
+  filter: brightness(0.55);
+  transition: filter 900ms ease;
+}
+.writing-desk[data-lit='true'] :is(.desk-glow, .desk-light) {
+  opacity: 1;
+}
+.writing-desk[data-lit='true'] .desk-front {
+  filter: none;
+}
+.writing-desk[data-lit='true'] .desk-books {
+  filter: brightness(0.92);
+}
+.skill-book {
+  transition:
+    opacity 400ms ease,
+    transform 400ms ease;
+}
+.skill-book[data-on='false'] {
+  opacity: 0.32;
+  transform: translateY(5px);
+}
+
+/* Chữ nằm trên phần tường trống bên trái. Chỉ làm tối đúng chỗ có chữ. */
+.desk-words {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 0.4rem;
+  min-height: inherit;
+  /* Dừng trước cuốn sổ, để chữ không đè lên hình. */
+  max-width: 34%;
+  padding: 1.5rem;
+  background: linear-gradient(90deg, rgb(1 17 38 / 88%), rgb(1 17 38 / 62%) 60%, transparent);
+}
+@media (max-width: 64rem) {
+  .desk-words {
+    align-content: end;
+    max-width: 20rem;
+  }
+}
+@media (max-width: 48rem) {
+  .writing-desk {
+    min-height: 19rem;
+  }
+  /* Dịch cảnh để thấy cả đèn lẫn kệ sách, thay vì chỉ thấy cửa sổ ở mép phải. */
+  .desk-layer {
+    right: -8rem;
+    left: auto;
+    width: 48.75rem;
+    max-width: none;
+    height: 13rem;
+  }
+  .desk-words {
+    max-width: none;
+    background: linear-gradient(0deg, #011126 34%, transparent 62%);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .desk-back,
+    .desk-glow,
+    .desk-books {
+      animation: desk-far linear both;
+      animation-timeline: scroll();
+      animation-range: 0 24rem;
+    }
+  }
+}
+@keyframes desk-far {
+  to {
+    transform: translateY(1.75rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-layer,
+  .skill-book {
+    transition: none;
+  }
+}
+
+.skill-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 1.25rem;
+  appearance: none;
+  border: 1px solid var(--input);
+  border-radius: 999px;
+  background: var(--secondary);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.skill-switch::before {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  background: var(--foreground);
+  content: '';
+  transition: transform 160ms ease;
+}
+.skill-switch:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+.skill-switch:checked::before {
+  background: var(--primary-foreground);
+  transform: translateX(1rem);
+}

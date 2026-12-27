@@ -1,0 +1,327 @@
+/*
+ * Khu rừng phía sau các trang. Mỗi trang là một địa điểm, mọi địa điểm dùng chung cây, đèn và bộ màu dưới đây.
+ * Chuyển trang: cảnh cũ lướt đi và mờ dần, cảnh mới lướt vào, lớp gần đi xa hơn lớp xa.
+ */
+.forest {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -10;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+  fill: currentColor;
+}
+@media print {
+  .forest {
+    display: none;
+  }
+}
+.forest-scene {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 650ms ease-out,
+    visibility 0s 650ms;
+}
+.forest-scene[data-active] {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.scene-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: translateX(calc(var(--side) * var(--travel)));
+  transition: transform 900ms var(--turn-ease);
+}
+.scene-far {
+  --travel: 1rem;
+}
+.scene-middle {
+  --travel: 2.75rem;
+}
+.scene-near {
+  --travel: 6rem;
+}
+
+/*
+ * Hình nằm trong `<use>` không thấy phần tử bên ngoài nó, nên các luật tô màu dưới đây chỉ dùng một lớp.
+ * Màu theo độ xa. Cây lá rộng có thêm ba sắc cho tán lá.
+ */
+.tone-mist {
+  color: #10365a;
+  --leaf-back: #123a5e;
+  --leaf-front: #10365a;
+  --leaf-lit: #143e63;
+}
+.tone-haze {
+  color: #0b2947;
+  --leaf-back: #0d2d4d;
+  --leaf-front: #0b2947;
+  --leaf-lit: #0f3354;
+}
+.tone-far {
+  color: #08213c;
+  --leaf-back: #0b2947;
+  --leaf-front: #08213c;
+  --leaf-lit: #0c2c4b;
+}
+.tone-middle {
+  color: #041629;
+  --leaf-back: #07203a;
+  --leaf-front: #051a30;
+  --leaf-lit: #082341;
+}
+.tone-near {
+  color: #010b1a;
+  --leaf-back: #051a30;
+  --leaf-front: #03101f;
+  --leaf-lit: #07203a;
+}
+.trail-far {
+  stop-color: #174268;
+  stop-opacity: 0;
+}
+.trail-middle {
+  stop-color: #1b4a72;
+  stop-opacity: 0.55;
+}
+.trail-close {
+  stop-color: #103455;
+}
+.leaf-back {
+  fill: var(--leaf-back);
+}
+.leaf-front {
+  fill: var(--leaf-front);
+}
+.leaf-lit {
+  fill: var(--leaf-lit);
+}
+.trunk-rim {
+  fill: var(--leaf-lit);
+}
+.peak-far {
+  fill: #0e3052;
+}
+.peak-close {
+  fill: #0a2542;
+}
+
+/* Ánh sáng: xanh của trời đêm và vàng của đèn, cùng màu với trang chủ và cuốn sách ở trang About. */
+.glow-cool-core {
+  stop-color: #1d4b74;
+  stop-opacity: 0.85;
+}
+.glow-cool-body {
+  stop-color: #123a5e;
+  stop-opacity: 0.42;
+}
+.glow-cool-edge {
+  stop-color: #011126;
+  stop-opacity: 0;
+}
+.mist-core {
+  stop-color: #1d4b74;
+  stop-opacity: 0.55;
+}
+.mist-edge {
+  stop-color: #1d4b74;
+  stop-opacity: 0;
+}
+.glow-warm-core {
+  stop-color: #ffc65c;
+  stop-opacity: 0.5;
+}
+.glow-warm-body {
+  stop-color: #d9813a;
+  stop-opacity: 0.16;
+}
+.glow-warm-edge {
+  stop-color: #d9813a;
+  stop-opacity: 0;
+}
+.lamp-pane {
+  fill: #e09a48;
+}
+.lamp-flame {
+  fill: #ffe9b8;
+}
+
+/* Xưởng gỗ */
+.wood-dark {
+  fill: #14202f;
+}
+.wood-seam {
+  fill: #0a1626;
+}
+.wood-warm {
+  fill: #5d382f;
+}
+.wood-lit {
+  fill: #c47f4c;
+}
+.map-paper {
+  fill: #b98f62;
+}
+.page-lit {
+  fill: #fbe3b4;
+}
+.map-ink,
+.map-cross {
+  fill: none;
+  stroke: #4a2f2c;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.map-cross {
+  stroke: #d0402f;
+  stroke-width: 3;
+}
+.roof-rim {
+  fill: #1d4669;
+}
+.book-navy {
+  fill: #12385a;
+}
+.book-red,
+.scarf-crease {
+  fill: #8b2320;
+}
+.scarf-cloth {
+  fill: #d0402f;
+}
+
+/* Đom đóm, cùng kiểu với trang chủ. */
+.forest-firefly {
+  position: absolute;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: -0.7rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #fff1c2 0 1px,
+    var(--warning) 2px,
+    color-mix(in srgb, var(--warning) 26%, transparent) 3px,
+    transparent 70%
+  );
+  opacity: 0.6;
+}
+[data-moving] [data-active] .forest-firefly {
+  animation: forest-firefly 4s ease-in-out infinite alternate;
+}
+@keyframes forest-firefly {
+  from {
+    opacity: 0.1;
+    transform: translate(0, 0.3rem);
+  }
+  to {
+    opacity: 0.8;
+    transform: translate(0.6rem, -0.7rem);
+  }
+}
+
+/* Màn tối nhẹ ở vùng chữ. Trang đọc dài thì tối hơn và không còn đom đóm. */
+.forest-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--background) 74%, transparent) 35%,
+    color-mix(in srgb, var(--background) 38%, transparent) 66%,
+    transparent 88%
+  );
+  opacity: 0;
+  transition: opacity 650ms ease-out;
+}
+.forest-veil[data-shown] {
+  opacity: 1;
+}
+/*
+ * Màn tối thứ hai, chỉ cho cảnh có đèn và giấy sáng. Danh sách ngắn thì không cần; trang dài thì cảnh tối đi
+ * theo thanh cuộn; bài viết thì tối hẳn. Trang không cuộn được thì `scroll()` không chạy, màn này tắt.
+ */
+.forest-dim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+  opacity: 0;
+  transition: opacity 650ms ease-out;
+}
+[data-quiet] .forest-dim {
+  opacity: 1;
+}
+.forest-dusk {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+}
+@supports (animation-timeline: scroll()) {
+  .forest-dusk[data-shown] {
+    animation: forest-dusk linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 14rem;
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  .forest-dusk[data-shown] {
+    opacity: 0.8;
+  }
+}
+@keyframes forest-dusk {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+[data-quiet] .forest-firefly {
+  display: none;
+}
+/* Màn hình hẹp: bỏ hàng cây bên trái cho thoáng, và dời cảnh để thấy phần chính của địa điểm. */
+@media (width < 60rem) {
+  .scene-layer {
+    left: var(--pan, 0);
+  }
+  .anchor-left {
+    display: none;
+  }
+  [data-scene='posts'] {
+    --pan: 2rem;
+  }
+  [data-scene='projects'],
+  [data-scene='topics'] {
+    --pan: 8rem;
+  }
+  [data-scene='series'] {
+    --pan: 11rem;
+  }
+  [data-scene='about'] .anchor-right {
+    --pan: 7rem;
+  }
+  .forest-veil {
+    background: color-mix(in srgb, var(--background) 60%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .forest-scene,
+  .forest-dim,
+  .forest-veil {
+    transition-duration: 120ms, 0s;
+    transition-delay: 0s, 120ms;
+  }
+  .scene-layer {
+    transform: none;
+    transition: none;
+  }
+}

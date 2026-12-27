@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HieuTran.in">
+  <rect width="64" height="64" rx="14" fill="#011126"/>
+  <g transform="translate(8 8) scale(.75)">
+    <path fill="#f4efe4" d="M2 54L20.5 26L32 43L43.5 26L62 54C51 48 38.5 49 32 57.5C25.5 49 13 48 2 54Z"/>
+    <path fill="#ffc65c" d="M32 2C34.3 11.9 35.91 14.7 43.5 17C35.91 19.3 34.3 22.44 32 33C29.7 22.44 28.09 19.3 20.5 17C28.09 14.7 29.7 11.9 32 2Z"/>
+  </g>
+</svg>

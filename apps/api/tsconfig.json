@@ -1,0 +1,7 @@
+{
+  "extends": "@personal-hub/config/typescript/node.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "tests", "*.config.ts"]
+}

@@ -1,0 +1,7 @@
+{
+  "extends": "@personal-hub/config/typescript/node.json",
+  "include": ["src", "tests"],
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM"]
+  }
+}

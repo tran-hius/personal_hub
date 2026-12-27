@@ -1,0 +1,95 @@
+# Khai báo hai dịch vụ miễn phí trên Render: website tĩnh và API. Hướng dẫn ở docs/OPERATIONS.md.
+# File này nằm trong mã nguồn, nên không ghi khóa bí mật. Biến có `sync: false` thì Render hỏi bạn lúc tạo dịch vụ.
+#
+# Tên dịch vụ quyết định địa chỉ. Tên bị người khác dùng rồi thì đổi, và sửa cả năm dòng có đuôi onrender.com.
+services:
+  - type: web
+    name: hieutran-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    # Đợi mọi bước trong .github/workflows/ci.yml đạt rồi mới đưa lên.
+    autoDeployTrigger: checksPass
+    # Sửa giao diện hay tài liệu thì API không cần chạy lại.
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: '10000'
+      - key: WEB_ORIGIN
+        value: https://hieutran-web.onrender.com
+      # Phải đo lại sau khi lên mạng, xem docs/OPERATIONS.md. Đặt sai thì người lạ giả được địa chỉ mạng.
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      - key: ACCESS_TOKEN_SECRET
+        sync: false
+      - key: CLEANUP_KEY
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: DEPLOY_HOOK_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: web
+    name: hieutran-web
+    runtime: static
+    # Đọc nội dung từ API rồi tạo sẵn mọi trang. Lỗi thì Render giữ nguyên bản đang chạy.
+    buildCommand: >-
+      npm install --global pnpm@11.1.3 &&
+      pnpm install --frozen-lockfile --filter "@personal-hub/web..." &&
+      pnpm run build:site
+    staticPublishPath: ./apps/web/build/site
+    # Đợi mọi bước trong .github/workflows/ci.yml đạt rồi mới đưa lên.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: 24.12.0
+      # Tự cài bằng đúng bản pnpm ở lệnh trên, không để Render cài trước.
+      - key: SKIP_INSTALL_DEPS
+        value: 'true'
+      - key: SITE_ORIGIN
+        value: https://hieutran-web.onrender.com
+      - key: SNAPSHOT_URL
+        value: https://hieutran-api.onrender.com/api/public/snapshot
+    routes:
+      # Web và API phải chung một địa chỉ, để cookie đăng nhập không bị trình duyệt chặn.
+      - type: rewrite
+        source: /api/*
+        destination: https://hieutran-api.onrender.com/api/*
+      - type: rewrite
+        source: /admin
+        destination: /__spa-fallback.html
+      - type: rewrite
+        source: /admin/*
+        destination: /__spa-fallback.html
+    # Phải giống apps/web/scripts/site-hosting.ts, có test so hai nơi.
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://res.cloudinary.com data:; font-src 'self'; connect-src 'self' https://api.cloudinary.com https://hieutran-api.onrender.com; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
