@@ -48,6 +48,8 @@ M5 (trang công khai) và phần chuẩn bị của M6 đã làm xong trên máy
 | T-36 | Ba luồng chính chạy trên bản tạo sẵn, có bật chính sách bảo mật như trên mạng |
 | Trợ lý khi lên mạng | Câu hỏi gọi thẳng API, vì đường chuyển tiếp của Render giữ câu trả lời tới khi xong ([một dự án khác đã gặp](https://github.com/17thedevv/Giga/pull/37)). Đã thử với máy chủ trung gian giả làm đúng như vậy: các bước vẫn hiện dần. Xem ADR-050 |
 | Menu điện thoại | Dưới 768 px, các mục nằm sau nút Menu theo hiệu ứng Staggered Menu của React Bits. Chạy cả ở trang 404 không có JavaScript. Xem ADR-052 |
+| Ánh sáng theo chuột | Quầng sáng vàng ấm đi theo chuột, chín con đom đóm bay quanh. Trang đọc bài chỉ có quầng sáng mờ. Đã thử trên Chrome giả lập: bấm link, đổi trang, vào khung video, điện thoại, giảm chuyển động. Chưa có âm thanh. Xem ADR-053 |
+| Tên miền | Web chạy ở `https://hieutrann.id.vn`, `www` tự chuyển về đó. `render.yaml` đã dùng địa chỉ này |
 | CI/CD | GitHub kiểm tra mỗi lần đẩy code, đạt hết thì Render mới đưa lên. Phần `pnpm check` đã chạy đạt trong một bản sao sạch. Phần MongoDB thật và image Docker chờ lần chạy đầu trên GitHub. Xem ADR-051 |
 | T-37 | `render.yaml`, lịch dọn, lệnh `pnpm check:online`, lệnh sao lưu và khôi phục, hướng dẫn vận hành. **Phần đưa lên mạng chờ bạn** |
 

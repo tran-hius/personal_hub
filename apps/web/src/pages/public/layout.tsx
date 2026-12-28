@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation, useMatches } from 'react-router';
 import { focusHeading } from '../../components/focus.ts';
 import { SkipLink } from '../../components/skip-link.tsx';
 import { cn } from '../../components/ui/cn.ts';
+import { FireflyLight } from '../../features/firefly-light/firefly-light.tsx';
 import { ForestEnvironment } from '../../features/forest/forest-environment.tsx';
 import { sceneOf } from '../../features/forest/scene-of.ts';
 import { PageTransition } from '../../features/site/page-transition.tsx';
@@ -57,6 +58,7 @@ export default function PublicLayout() {
         isQuiet={articleType !== null}
         isMoving={isMoving}
       />
+      <FireflyLight isMoving={isMoving} isQuiet={articleType !== null} />
       <SkipLink />
       <SiteHeader />
       <main

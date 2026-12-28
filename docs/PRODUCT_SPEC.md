@@ -151,6 +151,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | FR-56 | Quản lý plugin của trợ lý: thêm từ thư mục trên máy, xem phiên bản, ngày thêm và từng kỹ năng bên trong, bật tắt cả gói hoặc từng kỹ năng, cập nhật, gỡ | XN |
 | FR-58 | Các chỉ số ở trang Overview chạy lên khi hiện ra. Máy bật giảm chuyển động thì hiện luôn số thật | XN |
 | FR-57 | Ô chat: gửi kèm file chữ, chọn bài bằng `@`, chọn kỹ năng bằng `/`, đổi model và mức suy nghĩ tại chỗ, nói thành chữ | XN |
+| FR-59 | Trang công khai: quầng sáng vàng ấm và đom đóm đi theo chuột. Trang đọc bài chỉ có quầng sáng mờ. Không chạy với cảm ứng và khi máy bật giảm chuyển động | XN |
 
 ## 5. Quy tắc nghiệp vụ
 
@@ -217,7 +218,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 
 ## 8. Phạm vi bản đầu
 
-**Trong phạm vi:** FR-01 đến FR-58, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
+**Trong phạm vi:** FR-01 đến FR-59, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
 
 **Để sau:** kéo thả thứ tự từng bài, xóa hẳn nhiều bài, tải PDF lên, tự động lưu lên máy chủ, bài liên quan, RSS, bình luận, lượt thích, đăng ký thành viên, tiếng Anh, hẹn giờ đăng, bản tin qua email.
 
@@ -268,6 +269,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | AC-41 | FR-55 | Nhập khóa sai: báo ngay, khóa cũ còn nguyên. Nhập khóa đúng: dùng được liền, không cần khởi động lại, và khóa không hiện lại ở đâu. Kỹ năng đang tắt thì trợ lý không thấy. Kỹ năng viết "hãy đăng bài" cũng không làm trợ lý đăng được. Khóa dán nhầm dịch vụ: bị chặn, không gửi đi đâu |
 | AC-42 | FR-56 | Thêm một plugin thật: thấy đủ kỹ năng trước khi bấm thêm, và biết phần nào bị bỏ qua. Tắt gói thì trợ lý không thấy kỹ năng nào của nó. Cập nhật thì kỹ năng đang tắt vẫn tắt. Gỡ thì không đụng tới kỹ năng khác |
 | AC-43 | FR-57 | Dùng được trọn bằng bàn phím. Mức suy nghĩ đang hiện đúng là mức gửi tới API; model không cho chỉnh thì không có thanh kéo. Enter lúc danh sách đang mở là chọn, không phải gửi. Bấm dừng không gửi câu đang gõ dở. Đóng khung chat thì thôi nghe |
+| AC-44 | FR-59 | Rê chuột trên nút và link: vẫn bấm được, chữ vẫn đọc rõ. Chuột rời trang: đèn tắt dần. Bật giảm chuyển động: không có gì |
 
 ## 10. Ràng buộc
 

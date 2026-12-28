@@ -1,0 +1,55 @@
+/* Đèn đi theo con trỏ. Nằm trên cảnh và chữ nhưng không chắn chuột, nên phải đủ nhạt để chữ vẫn dễ đọc. */
+.firefly-light {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+.firefly-light > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  will-change: transform;
+}
+.lamp-glow {
+  width: 38rem;
+  height: 38rem;
+  margin: -19rem;
+  /*
+   * Ngả cam hơn màu vàng của đom đóm: vàng trộn với nền xanh đêm thành xám. Nhiều nấc giảm dần theo đường
+   * cong để mép quầng sáng tan vào nền mà không thành vệt.
+   */
+  background: radial-gradient(
+    circle,
+    rgb(255 188 96 / 0.22) 0,
+    rgb(255 172 76 / 0.18) 9%,
+    rgb(255 158 60 / 0.125) 22%,
+    rgb(255 146 50 / 0.07) 37%,
+    rgb(255 138 44 / 0.03) 52%,
+    transparent 70%
+  );
+}
+.lamp-firefly {
+  width: 1.8rem;
+  height: 1.8rem;
+  margin: -0.9rem;
+  background: radial-gradient(
+    circle,
+    #fff6d8 0 1.2px,
+    var(--warning) 2.4px,
+    color-mix(in srgb, var(--warning) 34%, transparent) 4px,
+    color-mix(in srgb, var(--warning) 11%, transparent) 38%,
+    transparent 70%
+  );
+}
+.firefly-light[data-quiet] .lamp-glow {
+  opacity: 0.45;
+}
+@media print {
+  .firefly-light {
+    display: none;
+  }
+}

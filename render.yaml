@@ -1,7 +1,8 @@
 # Khai báo hai dịch vụ miễn phí trên Render: website tĩnh và API. Hướng dẫn ở docs/OPERATIONS.md.
 # File này nằm trong mã nguồn, nên không ghi khóa bí mật. Biến có `sync: false` thì Render hỏi bạn lúc tạo dịch vụ.
 #
-# Tên dịch vụ quyết định địa chỉ. Tên bị người khác dùng rồi thì đổi, và sửa cả năm dòng có đuôi onrender.com.
+# Người đọc vào web qua hieutrann.id.vn, tên miền thêm ở hieutran-web > Settings > Custom Domains.
+# API vẫn dùng địa chỉ onrender.com. Đổi tên dịch vụ API thì sửa cả ba dòng có đuôi onrender.com.
 services:
   - type: web
     name: hieutran-api
@@ -27,7 +28,7 @@ services:
       - key: PORT
         value: '10000'
       - key: WEB_ORIGIN
-        value: https://hieutran-web.onrender.com
+        value: https://hieutrann.id.vn
       # Phải đo lại sau khi lên mạng, xem docs/OPERATIONS.md. Đặt sai thì người lạ giả được địa chỉ mạng.
       - key: TRUST_PROXY_HOPS
         value: '1'
@@ -62,7 +63,7 @@ services:
       - key: SKIP_INSTALL_DEPS
         value: 'true'
       - key: SITE_ORIGIN
-        value: https://hieutran-web.onrender.com
+        value: https://hieutrann.id.vn
       - key: SNAPSHOT_URL
         value: https://hieutran-api.onrender.com/api/public/snapshot
     routes:

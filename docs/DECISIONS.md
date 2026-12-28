@@ -1,6 +1,6 @@
 # DECISIONS: Nhật ký quyết định
 
-- Phiên bản: 1.6, ngày 27/12/2026
+- Phiên bản: 1.7, ngày 28/12/2026
 - **FINAL:** bạn đã xác nhận. **PROPOSED:** đề xuất, chưa có hiệu lực. Không quyết định nào được chuyển sang FINAL khi bạn chưa trả lời.
 
 ## Bảng tổng hợp
@@ -61,6 +61,7 @@
 | ADR-050 | Câu hỏi gửi trợ lý gọi thẳng API | PROPOSED |
 | ADR-051 | CI bằng GitHub Actions, CD bằng Render, không dùng nginx | FINAL |
 | ADR-052 | Menu điện thoại theo Staggered Menu | PROPOSED |
+| ADR-053 | Ánh sáng ấm và đom đóm đi theo chuột | PROPOSED |
 
 ---
 
@@ -546,3 +547,13 @@
 - **Final Decision:** CSS và `popover` của trình duyệt, thứ tự và thời lượng lấy từ bản gốc. Màu theo bộ màu của web. Nằm ở `components/react-bits/staggered-menu.tsx`.
 - **Reasoning:** GSAP chưa được duyệt và trang công khai cần nhẹ. Bạn muốn bản GSAP thì đổi được.
 - **Approval Status:** PROPOSED, 28/12/2026, đã làm trong code, chờ bạn xem trên điện thoại
+
+### ADR-053: Ánh sáng ấm và đom đóm đi theo chuột
+- **Context:** bạn yêu cầu chuột di tới đâu sáng nhẹ màu vàng ấm tới đó, có đom đóm bay quanh, cho phép dùng thư viện, chưa thêm âm thanh.
+- **Available Options:** dùng một thư viện hiệu ứng hạt; tự viết trên vòng vẽ đang có của nền sao.
+- **Pros and Cons:**
+  - Thư viện hạt: nhiều kiểu có sẵn; người đọc phải tải thêm, và khó cho đom đóm bay có hồn.
+  - Tự viết: không tải thêm thư viện; muốn đổi cách bay thì tự sửa.
+- **Final Decision:** tự viết, nằm ở `features/firefly-light`. Chín con đom đóm. Trang đọc bài chỉ giữ quầng sáng mờ, không có đom đóm bay qua chữ. Tắt với cảm ứng, với máy bật giảm chuyển động, và ở trang quản trị. Chuột rời trang hoặc vào khung video thì đèn tắt và máy ngừng vẽ.
+- **Reasoning:** Phần khó là cách bay, không thư viện nào làm sẵn đúng ý này. Chữ vẫn phải đọc được khi đèn chiếu lên.
+- **Approval Status:** PROPOSED, 28/12/2026, đã làm trong code, chờ bạn xem trên máy của bạn

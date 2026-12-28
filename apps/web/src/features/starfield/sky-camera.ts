@@ -1,3 +1,5 @@
+import { eased } from './eased.ts';
+
 /** Lúc đứng yên, trời trôi chậm: hơn hai phút mới hết một vòng. */
 const DRIFT_PER_SECOND = 0.007;
 /** Cuộn hết một màn hình thì bay qua chừng này bầu trời. */
@@ -6,9 +8,6 @@ const CATCH_UP_PER_SECOND = 7;
 /** Chuyển trang thì trời lướt tới một quãng ngắn, chậm và êm hơn lúc cuộn. */
 const GLIDE_DEPTH = 0.035;
 const GLIDE_PER_SECOND = 3;
-
-/** Phần đi được trong `seconds` giây của một chuyển động chậm dần. */
-const eased = (seconds: number, rate: number) => 1 - Math.exp(-seconds * rate);
 
 /** Vị trí của người xem trong bầu trời. Bay đuổi theo thanh cuộn nên vẫn êm khi lăn chuột từng nấc. */
 export class SkyCamera {

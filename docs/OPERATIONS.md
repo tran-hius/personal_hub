@@ -66,7 +66,7 @@ Không cần nginx: Render đã lo HTTPS, nén, phát trang tĩnh và chuyển `
 
 ## 4. Tạo hai dịch vụ trên Render
 
-File `render.yaml` đã khai báo sẵn. Hai dịch vụ tên `hieutran-api` và `hieutran-web`. Tạo xong thì so địa chỉ thật ở đầu trang của từng dịch vụ với file này. Khác nhau, ví dụ vì tên đã có người dùng, thì sửa cả năm dòng có đuôi `onrender.com` rồi đẩy lên lại.
+File `render.yaml` đã khai báo sẵn. Hai dịch vụ tên `hieutran-api` và `hieutran-web`. Tạo xong thì so địa chỉ thật ở đầu trang của từng dịch vụ với file này. Khác nhau, ví dụ vì tên đã có người dùng, thì sửa cả ba dòng có đuôi `onrender.com` rồi đẩy lên lại.
 
 1. Trên Render chọn **New > Blueprint**, chọn repo. Không thấy repo riêng tư thì bấm liên kết GitHub và cho Render quyền xem đúng repo này.
 2. Render hỏi sáu biến: `ACCESS_TOKEN_SECRET`, `CLEANUP_KEY`, `MONGODB_URI`, `CLOUDINARY_URL`, `DEPLOY_HOOK_URL`, `GEMINI_API_KEY`. Tạm để trống `DEPLOY_HOOK_URL`. `GEMINI_API_KEY` cũng để trống, vì khóa AI nhập ở trang quản trị. Render chỉ hỏi một lần này, sau đó muốn thêm hay sửa thì vào tab **Environment** của dịch vụ.
@@ -111,7 +111,7 @@ Cách đo:
 
 1. Trên Render, thêm biến `LOG_LEVEL` là `debug` cho `hieutran-api`.
 2. Mở <https://test-ipv6.com> để biết địa chỉ mạng của bạn. Có hai địa chỉ IPv4 và IPv6 thì ghi lại cả hai.
-3. Mở `https://hieutran-web.onrender.com/api/health`, rồi xem log của API, dòng `đường đi của request`.
+3. Mở `https://hieutrann.id.vn/api/health`, rồi xem log của API, dòng `đường đi của request`.
 4. Trong `forwardedFor`, đếm **từ phải sang trái** xem địa chỉ của bạn đứng thứ mấy. Đó là số cần điền.
 5. Mở `https://hieutran-api.onrender.com/api/health` và đếm lại như trên. Đây là đường gọi thẳng, có thể ít lớp hơn.
 6. Hai số bằng nhau thì điền vào `TRUST_PROXY_HOPS`, trên Render và trong `render.yaml`. Mở lại hai trang, `countedAs` phải là địa chỉ của bạn.
