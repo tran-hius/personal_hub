@@ -65,6 +65,7 @@
 | ADR-054 | Nhận địa chỉ từ Cloudflare và ba lớp chống dò mật khẩu | PROPOSED |
 | ADR-055 | Trang web gọi thẳng API dưới cùng tên miền | PROPOSED |
 | ADR-056 | Tự giám sát trong API, báo qua trang quản trị và email | PROPOSED |
+| ADR-057 | Đăng nhập 2 lớp bằng mã 6 số, tự viết, mặc định tắt | PROPOSED |
 
 ---
 
@@ -594,3 +595,14 @@
 - **Final Decision:** đếm trong bộ nhớ, đủ ngưỡng mới ghi database. Cùng loại trong một giờ gộp làm một, riêng đăng nhập từ máy mới thì mỗi lần một thông báo. Chỉ gộp vào thông báo chưa đọc, để chuyện mới không bị giấu. Email qua Resend cho mức Critical và High, mỗi loại tối đa 3 email mỗi ngày, riêng máy mới 10 email, để trống khóa thì không gửi. Ghi database hỏng thì giữ lại, phút sau ghi tiếp. Không thêm thư viện.
 - **Reasoning:** kẻ tấn công gọi dồn cỡ nào cũng chỉ làm API ghi mỗi phút một lần. Không lưu địa chỉ mạng của ai.
 - **Approval Status:** PROPOSED, 29/12/2026, đã viết code. Còn chờ bạn chọn có dùng email qua Resend không
+
+### ADR-057: Đăng nhập 2 lớp bằng mã 6 số, tự viết, mặc định tắt
+- **Context:** mật khẩu bị lộ thì mọi giới hạn số lần thử đều vô ích. Đổi mật khẩu lại phải có máy cài dự án.
+- **Available Options:** mã 6 số của ứng dụng xác thực; passkey; mã gửi qua email; dùng thư viện hay tự viết.
+- **Pros and Cons:**
+  - Mã 6 số: miễn phí, chạy cả khi mất mạng. Trang giả mạo vẫn lừa được người dùng gõ mã.
+  - Passkey: chống được trang giả mạo, nhưng tự viết rất dễ sai và cần thư viện.
+  - Email: phụ thuộc dịch vụ ngoài.
+- **Final Decision:** mã 6 số theo RFC 6238 và 10 mã dự phòng. Tự viết phần tính mã bằng `crypto` có sẵn, đối chiếu với mẫu trong RFC. Mã QR vẽ ngay trong trình duyệt, đã giải mã thử bằng OpenCV. Mặc định tắt. Có lệnh tắt cho lúc mất hết. Chi tiết ở [spec](specs/2026-12-29-dang-nhap-2-lop.md).
+- **Reasoning:** thuật toán ngắn và có mẫu chuẩn để so, nên không cần thêm thư viện. Khóa bí mật không phải đưa cho dịch vụ vẽ mã QR nào.
+- **Approval Status:** PROPOSED, 29/12/2026, bạn bảo làm luôn, chờ bạn dùng thử

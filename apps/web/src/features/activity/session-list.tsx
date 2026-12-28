@@ -1,14 +1,11 @@
 import type { DeviceSession } from '@personal-hub/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { formatDateTime } from '../../components/format-date.ts';
 import { Notice } from '../../components/notice.tsx';
 import { QueryState } from '../../components/query-state.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Panel } from '../../components/panel.tsx';
 import { messageOf } from '../../services/api-error.ts';
-import { activityApi } from '../../services/insights-api.ts';
-
-const SESSIONS_KEY = ['sessions'];
+import { useRevokeSessions, useSessions } from './use-sessions.ts';
 
 type RowProps = { session: DeviceSession; isBusy: boolean; onRevoke: () => void };
 
@@ -36,17 +33,8 @@ const SessionRow = ({ session, isBusy, onRevoke }: RowProps) => (
 
 /** Các thiết bị còn đăng nhập. `null` là đăng xuất mọi thiết bị khác. */
 export function SessionList() {
-  const queryClient = useQueryClient();
-  const query = useQuery({ queryKey: SESSIONS_KEY, queryFn: activityApi.sessions });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
-  const { mutate, isPending, error } = useMutation({
-    mutationFn: (id: string | null) =>
-      id === null ? activityApi.revokeOtherSessions() : activityApi.revokeSession(id),
-    onSuccess: refresh,
-    onError: () => {
-      void refresh();
-    },
-  });
+  const query = useSessions();
+  const { mutate, isPending, error } = useRevokeSessions();
   // Vài phút đầu sau khi cập nhật website, máy chủ chưa biết phiên nào là phiên đang dùng. Khi đó không
   // cho đăng xuất thiết bị nào, để không tự đăng xuất chính mình.
   const isCurrentKnown = query.data?.some(({ isCurrent }) => isCurrent) ?? false;

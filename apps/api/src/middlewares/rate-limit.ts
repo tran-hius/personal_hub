@@ -35,6 +35,8 @@ const LIMITS: CallLimit[] = [
   { path: '/api/admin/assistant/messages', limit: 30, windowMs: MINUTE_MS },
   // Mỗi lần thử khóa là một lần gọi tới dịch vụ AI.
   { path: '/api/admin/assistant/settings/accounts', limit: 20, windowMs: MINUTE_MS },
+  // Phần lớn các việc này phải so mật khẩu, tốn 19 MB mỗi lần.
+  { path: '/api/admin/account', limit: 30, windowMs: MINUTE_MS },
   // Mỗi lần có thể là một email, mà dịch vụ email giới hạn số email mỗi ngày.
   { path: '/api/admin/security/alerts/test', limit: 5, windowMs: MINUTE_MS },
   { path: '/api/internal/cleanup', limit: 6, windowMs: HOUR_MS },

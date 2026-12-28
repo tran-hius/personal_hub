@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Container } from './container.ts';
+import { AccountController } from './controllers/account.controller.ts';
 import { ActivityController } from './controllers/activity.controller.ts';
 import { ArticleController } from './controllers/article.controller.ts';
 import { AssistantController } from './controllers/assistant.controller.ts';
@@ -72,6 +73,7 @@ const adminControllers = (services: Container): AdminControllers => ({
   settings: new SettingsController(services.settings),
   siteBuild: new SiteBuildController(services.siteBuild),
   revisions: new RevisionController(services.articles, services.revisions),
+  account: new AccountController(services.accountSecurity),
   activity: new ActivityController(services.audit, services.deviceSessions),
   stats: new StatsController(services.stats),
   security: new SecurityController(services.security),

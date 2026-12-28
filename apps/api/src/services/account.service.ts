@@ -38,7 +38,7 @@ export class AccountService {
     try {
       await transactions.run(async (transaction) => {
         await admins.insert(
-          { username, passwordHash, createdAt: now, updatedAt: now },
+          { username, passwordHash, createdAt: now, updatedAt: now, twoFactor: null },
           transaction,
         );
         await audit.record(
@@ -52,6 +52,21 @@ export class AccountService {
       if (await this.exists()) return false;
       throw error;
     }
+  }
+
+  /** Dùng khi mất cả điện thoại lẫn mã dự phòng. Trả `false` khi 2 lớp vốn đang tắt. */
+  async turnOffTwoFactor(): Promise<boolean> {
+    const { admins, authAttempts, transactions, audit } = this.#dependencies;
+    if (!(await admins.find())?.twoFactor) return false;
+    await transactions.run(async (transaction) => {
+      await admins.setTwoFactor(null, transaction);
+      await authAttempts.clearAll(transaction);
+      await audit.record(
+        { action: 'two_factor_disable', actor: 'owner', result: 'success' },
+        transaction,
+      );
+    });
+    return true;
   }
 
   /** Đổi mật khẩu, hủy mọi phiên, quên thiết bị quen và mở khóa đăng nhập. Trả `false` khi chưa có tài khoản. */

@@ -84,6 +84,10 @@ describe('hoạt động', () => {
   test.each([
     [{}, 'Signed in'],
     [{ actor: 'unknown', result: 'failure' }, 'Someone entered a wrong sign-in password'],
+    [
+      { action: 'second_step_failed', actor: 'unknown', result: 'failure' },
+      'Right password on a new device, but no valid code yet',
+    ],
     [{ action: 'article_publish', target: { id: ARTICLE_ID, title: 'A' } }, 'Published "A"'],
     [
       { action: 'article_purge', actor: 'system', target: { id: ARTICLE_ID, title: 'A' } },

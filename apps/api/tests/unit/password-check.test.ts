@@ -41,7 +41,13 @@ beforeEach(async () => {
   mostRunning = 0;
   const { admins, authAttempts } = createInMemoryRepositories();
   now = new Date();
-  await admins.insert({ username: 'hieu', passwordHash: 'băm', createdAt: now, updatedAt: now });
+  await admins.insert({
+    username: 'hieu',
+    passwordHash: 'băm',
+    createdAt: now,
+    updatedAt: now,
+    twoFactor: null,
+  });
   service = new PasswordCheckService(admins);
   guard = new PasswordGuard(authAttempts, () => now, new RecordedEvents());
 });

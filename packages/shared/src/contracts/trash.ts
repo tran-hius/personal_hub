@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { articleListItemSchema, versionSchema } from './articles.ts';
-import { passwordInputSchema } from './auth.ts';
+import { passwordInputSchema } from './account.ts';
 import { pageMetaFields, pagingFields, timestampSchema } from './primitives.ts';
 
 export const listTrashQuerySchema = z.strictObject(pagingFields);

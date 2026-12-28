@@ -1,4 +1,3 @@
-import { plural } from '../../components/plural.ts';
 import type { TrashItem } from '@personal-hub/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
@@ -7,21 +6,20 @@ import { Button } from '../../components/ui/button.tsx';
 import { Modal, ModalActions } from '../../components/modal.tsx';
 import { Field } from '../../components/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
-import { detailsOf, isApiError, messageOf } from '../../services/api-error.ts';
+import { detailsOf, isApiError } from '../../services/api-error.ts';
 import { trashApi } from '../../services/articles-api.ts';
+import { describeAttempt } from '../auth/describe-attempt.ts';
 import { titleOf } from '../articles/title-of.ts';
 import { useRefreshArticles } from '../articles/use-refresh-articles.ts';
 import { localBackup } from '../editor/local-backup.ts';
 
 function describe(error: unknown): string {
-  const wrong = detailsOf(error, 'PASSWORD_INCORRECT');
-  if (wrong) return `${messageOf(error)} ${plural(wrong.attemptsLeft, 'attempt')} left.`;
   const blocked = detailsOf(error, 'TOO_MANY_ATTEMPTS');
   if (blocked)
     return `Too many wrong attempts. Try again in ${formatDuration(blocked.retryAfterSeconds * 1000)}. You can keep writing as usual.`;
   if (isApiError(error, 'VERSION_CONFLICT') || isApiError(error, 'ARTICLE_NOT_IN_TRASH'))
     return "The post was just changed somewhere else, so it wasn't deleted. Close this dialog and check the list.";
-  return messageOf(error);
+  return describeAttempt(error);
 }
 
 type PurgeDialogProps = { item: TrashItem; onClose: () => void };

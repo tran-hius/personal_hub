@@ -12,6 +12,7 @@ Cập nhật: 28/12/2026. Tám câu hỏi đợt đầu đã có câu trả lờ
 | ADR-053 | Ánh sáng ấm và đom đóm đi theo chuột, tự viết, tắt trên điện thoại | Khi xem trên máy của bạn |
 | SECURITY_PLAN | Bạn nói làm đi tối 28/12. Đợt 1 đã viết. Câu 2, 3, 4 ở mục 10 của [SECURITY_PLAN](SECURITY_PLAN.md) hỏi lại khi tới đợt 2 và 3 | Trước đợt 2 và 3 |
 | ADR-055 | Thêm `api.hieutrann.id.vn`, có thể tốn 0,25 USD mỗi tháng. Code đã sẵn, chưa thêm thì web chạy như cũ | Để đếm riêng từng người |
+| ADR-057 | Bật thử đăng nhập 2 lớp, xem đổi mật khẩu thì đăng xuất các máy khác có đúng ý bạn không | Khi đã đưa lên web |
 | ADR-056 | Có nhận email báo động qua Resend không. Không có thì vẫn báo trong trang quản trị | Khi muốn nhận email |
 | ADR-050 | Câu hỏi gửi trợ lý gọi thẳng API thay vì đi qua website. Đã làm và thử trên máy, cần xác nhận trên Render thật | Khi đưa lên mạng |
 

@@ -18,6 +18,9 @@ const NETWORK: AttemptPolicy = {
 };
 const DEVICE: AttemptPolicy = { ...NETWORK, blockMs: [QUARTER_HOUR_MS, HOUR_MS] };
 const STRANGERS: AttemptPolicy = { limit: 30, windowMs: HOUR_MS, blockMs: [HOUR_MS] };
+/** Lần sai được nhớ cả ngày, nếu không thì gõ hai mã rồi nghỉ 15 phút là dò được mãi mà không bị khóa. */
+const CODE: AttemptPolicy = { ...NETWORK, windowMs: 24 * HOUR_MS };
+const CODE_DEVICE: AttemptPolicy = { ...DEVICE, windowMs: 24 * HOUR_MS };
 const OWNER: AttemptPolicy = { ...NETWORK, blockMs: [QUARTER_HOUR_MS] };
 /** Mọi thiết bị lạ dùng chung một bộ đếm, nên đổi địa chỉ mạng liên tục cũng không thử thêm được. */
 const STRANGERS_KEY = 'login-strangers';
@@ -63,6 +66,15 @@ export class PasswordGuard {
       // Không xóa bộ đếm chung, vì người khác có thể vẫn đang dò.
       succeed: () => this.#attempts.clear(key),
     };
+  }
+
+  /**
+   * Lượt thử mã của lớp thứ hai. Ai tới được đây cũng đã biết mật khẩu, nên mọi máy lạ dùng chung một bộ đếm,
+   * nếu không đổi địa chỉ mạng liên tục là thử được hết một triệu mã.
+   */
+  forCode(device: string | null): AttemptLimit {
+    if (device !== null) return this.#trusted(`code-device:${device}`, CODE_DEVICE);
+    return this.#trusted('code-strangers', CODE);
   }
 
   /** Người đã đăng nhập phải nhập lại mật khẩu cho một việc quan trọng. */

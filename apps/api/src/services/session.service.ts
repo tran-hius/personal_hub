@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { RefreshToken, type RefreshTokenStatus } from '../entities/refresh-token.ts';
+import type { SignInRules } from '../entities/admin.ts';
 import type { AdminRepository } from '../interfaces/admin-repository.ts';
 import type { RefreshTokenRepository } from '../interfaces/refresh-token-repository.ts';
 import type { Transaction, TransactionRunner } from '../interfaces/transaction-runner.ts';
@@ -37,9 +38,9 @@ export class SessionService {
    * Mở phiên cho người vừa nhập đúng mật khẩu ứng với `passwordHash`.
    * Trả `null` nếu mật khẩu vừa bị đổi trong lúc đang kiểm tra.
    */
-  start(passwordHash: string, device: string): Promise<StartedSession | null> {
+  start(rules: SignInRules, device: string): Promise<StartedSession | null> {
     return this.#transactions.run(async (transaction) => {
-      const isCurrent = await this.#admins.confirmPasswordHash(passwordHash, transaction);
+      const isCurrent = await this.#admins.confirmUnchanged(rules, transaction);
       if (!isCurrent) return null;
       return this.#issue({ familyId: randomUUID(), device, startedAt: this.#clock() }, transaction);
     });

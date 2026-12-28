@@ -51,6 +51,7 @@ M5 (trang công khai) và phần chuẩn bị của M6 đã làm xong trên máy
 | Ánh sáng theo chuột | Quầng sáng vàng ấm đi theo chuột, chín con đom đóm bay quanh. Trang đọc bài chỉ có quầng sáng mờ. Đã thử trên Chrome giả lập: bấm link, đổi trang, vào khung video, điện thoại, giảm chuyển động. Chưa có âm thanh. Xem ADR-053 |
 | Bảo mật đợt 1 | Nhận đúng địa chỉ người gọi, ba lớp chống dò mật khẩu, trần chung cho API, khóa cho `/snapshot`, bộ test tấn công cố định. Xem ADR-054 và [SECURITY_PLAN](SECURITY_PLAN.md) |
 | Bảo mật đợt 2 | Giám sát trong API, trang Security, số chưa đọc, dải đỏ, email tùy chọn. Đã thử trên Chrome thật với API chạy trên máy. Email mới thử với dịch vụ giả. Agent review tìm bảy điểm, đã sửa hết. Điểm mã phiên cũ bị báo nhầm khi mạng rớt thì chỉ sửa lời giải thích, vì nới thời gian cho phép sẽ làm phiên kém an toàn hơn. Xem ADR-056 |
+| Đăng nhập 2 lớp, đổi mật khẩu trên web | Viết spec và kế hoạch trước, rồi viết test trước code. Đã thử cả luồng trên Chrome thật, mã QR quét từ ảnh chụp màn hình. Agent review tìm sáu điểm, trong đó hai điểm mức cao, đã sửa hết và có test. Mặc định tắt. Xem ADR-057 |
 | Gọi thẳng API | Code đã sẵn, tự bật khi API nằm dưới tên miền website. Đã đăng nhập, tải lại, đăng xuất trên Chrome thật với hai tên miền giả. Xem ADR-055 |
 | Kiểm tra trên GitHub | Hai lần đẩy đầu bị đỏ vì ba test đo thời gian bằng đồng hồ, mà máy kiểm tra chậm. Nay đo bằng thời gian CPU |
 | Tên miền | Web chạy ở `https://hieutrann.id.vn`, `www` tự chuyển về đó. `render.yaml` đã dùng địa chỉ này |
@@ -59,7 +60,7 @@ M5 (trang công khai) và phần chuẩn bị của M6 đã làm xong trên máy
 
 File `chay-website.cmd` gom các bước cài, kiểm tra và chạy website vào một lần bấm. Đã thử các tình huống lỗi trên Linux với lệnh giả, **chưa chạy trên Windows**.
 
-Trên Linux với Node.js 24.12.0, `pnpm check` đạt với 988 test (shared 151, API 539, web 298).
+Trên Linux với Node.js 24.12.0, `pnpm check` đạt với 1.075 test (shared 167, API 590, web 318).
 
 **Chưa thử được ở đây:** MongoDB thật (`pnpm test:db` có thêm test cho chuỗi bài, sao lưu và thiết lập cũ nhận trường mới), image Docker, Render, Atlas, Cloudinary, Windows, Safari, Firefox, trình đọc màn hình, bộ gõ Unikey.
 

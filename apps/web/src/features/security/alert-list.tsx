@@ -1,5 +1,6 @@
 import { ALERT_TEXTS, type SecurityAlert } from '@personal-hub/shared';
 import { Dot } from '../../components/dot.tsx';
+import { AlertActions } from './alert-actions.tsx';
 import { SEVERITIES, whenOf } from './describe-alert.ts';
 
 function AlertItem({ alert }: { alert: SecurityAlert }) {
@@ -18,6 +19,7 @@ function AlertItem({ alert }: { alert: SecurityAlert }) {
       </p>
       <p>{advice}</p>
       <p className="text-muted-foreground tabular-nums">{whenOf(alert)}</p>
+      {isUnread && <AlertActions kind={alert.kind} />}
     </li>
   );
 }

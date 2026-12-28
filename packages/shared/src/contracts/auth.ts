@@ -1,13 +1,13 @@
 import { z } from 'zod';
+import { passwordInputSchema, secondFactorSchema } from './account.ts';
 
 /** Chuẩn hóa vì cùng một chữ tiếng Việt có dấu, mỗi bàn phím có thể gửi một chuỗi khác nhau. */
 const usernameSchema = z.string().normalize('NFC').min(1).max(50);
-/** Chỉ chặn giá trị vô lý. Độ dài tối thiểu được kiểm tra lúc đặt mật khẩu, không phải lúc đăng nhập. */
-export const passwordInputSchema = z.string().min(1).max(128);
-
 export const loginSchema = z.strictObject({
   username: usernameSchema,
   password: passwordInputSchema,
+  /** Chỉ cần khi tài khoản bật 2 lớp, API sẽ trả `TWO_FACTOR_REQUIRED` nếu thiếu. */
+  code: secondFactorSchema.optional(),
 });
 
 export const sessionSchema = z.strictObject({

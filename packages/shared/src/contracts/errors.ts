@@ -29,6 +29,11 @@ export const ERRORS = {
   UNAUTHENTICATED: { status: 401, details: noDetails },
   INVALID_CREDENTIALS: { status: 401, details: noDetails },
   PASSWORD_INCORRECT: { status: 403, details: z.strictObject({ attemptsLeft: countSchema }) },
+  /** Mật khẩu đúng, còn thiếu mã của lớp thứ hai. */
+  TWO_FACTOR_REQUIRED: { status: 401, details: noDetails },
+  TWO_FACTOR_INCORRECT: { status: 403, details: z.strictObject({ attemptsLeft: countSchema }) },
+  TWO_FACTOR_ALREADY_ON: { status: 409, details: noDetails },
+  TWO_FACTOR_NOT_ON: { status: 409, details: noDetails },
   ORIGIN_NOT_ALLOWED: { status: 403, details: noDetails },
   NOT_FOUND: { status: 404, details: noDetails },
   VERSION_CONFLICT: {

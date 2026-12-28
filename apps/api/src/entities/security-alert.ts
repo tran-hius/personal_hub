@@ -35,6 +35,9 @@ export const ALERT_RULES: Record<AlertKind, AlertRule> = {
   session_reuse: once('critical'),
   password_guessing: once('critical'),
   new_device: { ...once('high'), isSeparate: true },
+  wrong_codes: once('critical'),
+  password_changed: { ...once('high'), isSeparate: true },
+  two_factor_off: { ...once('high'), isSeparate: true },
   failed_logins: {
     severity: 'high',
     threshold: 10,

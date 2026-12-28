@@ -4,8 +4,14 @@ import { idSchema, pagingFields, timestampSchema } from './primitives.ts';
 export const auditActionSchema = z.enum([
   'account_create',
   'login',
+  /** Đúng mật khẩu từ máy lạ nhưng chưa qua được mã của lớp thứ hai. */
+  'second_step_failed',
   'logout',
   'password_reset',
+  'password_change',
+  'two_factor_enable',
+  'two_factor_disable',
+  'recovery_codes_renew',
   'session_reuse',
   'session_revoke',
   'article_publish',

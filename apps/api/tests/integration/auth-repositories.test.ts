@@ -61,3 +61,12 @@ test('nhật ký ghi cùng transaction thì mất theo khi transaction bị hủ
     },
   ]);
 });
+
+test('tài khoản tạo trước khi có 2 lớp đọc ra là đang tắt, và bật được', async () => {
+  const { admins, transactions } = repositories;
+  await db.collection('admins').updateOne({}, { $unset: { twoFactor: 1 } });
+  expect((await admins.find())?.twoFactor).toBeNull();
+  const twoFactor = { sealedSecret: 'k', recoveryHashes: [], lastStep: 1, enabledAt: NOW };
+  await transactions.run((transaction) => admins.setTwoFactor(twoFactor, transaction));
+  expect((await admins.find())?.twoFactor).toEqual(twoFactor);
+});

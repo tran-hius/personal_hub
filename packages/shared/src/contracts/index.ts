@@ -1,3 +1,4 @@
+export * from './account.ts';
 export * from './activity.ts';
 export * from './articles.ts';
 export * from './assistant.ts';

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { AccountController } from '../controllers/account.controller.ts';
 import type { ActivityController } from '../controllers/activity.controller.ts';
 import type { ArticleController } from '../controllers/article.controller.ts';
 import type { AssistantController } from '../controllers/assistant.controller.ts';
@@ -12,6 +13,7 @@ import type { SiteBuildController } from '../controllers/site-build.controller.t
 import type { StatsController } from '../controllers/stats.controller.ts';
 import type { TopicController } from '../controllers/topic.controller.ts';
 import type { TrashController } from '../controllers/trash.controller.ts';
+import { accountRoutes } from './account.routes.ts';
 import { activityRoutes } from './activity.routes.ts';
 import { articleRoutes } from './article.routes.ts';
 import { assistantRoutes } from './assistant.routes.ts';
@@ -36,6 +38,7 @@ export type AdminControllers = {
   settings: SettingsController;
   siteBuild: SiteBuildController;
   revisions: RevisionController;
+  account: AccountController;
   activity: ActivityController;
   stats: StatsController;
   security: SecurityController;
@@ -55,6 +58,7 @@ export function adminRoutes(controllers: AdminControllers): Router {
   router.use('/media', mediaRoutes(controllers.media));
   router.use('/settings', settingsRoutes(controllers.settings));
   router.use('/site-build', siteBuildRoutes(controllers.siteBuild));
+  router.use('/account', accountRoutes(controllers.account));
   router.use('/security', securityRoutes(controllers.security));
   router.use('/assistant/settings', assistantSettingsRoutes(controllers.assistantSettings));
   router.use('/assistant', assistantRoutes(controllers.assistant));

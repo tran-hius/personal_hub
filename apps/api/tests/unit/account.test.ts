@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { newPasswordSchema, newUsernameSchema } from '../../src/validates/account.ts';
+import { newPasswordSchema } from '@personal-hub/shared';
+import { newUsernameSchema } from '../../src/validates/account.ts';
 import { PASSWORD, USERNAME, createTestApp } from '../support/test-app.ts';
 
 test('chỉ tạo được một tài khoản, mật khẩu lưu dạng băm', async () => {

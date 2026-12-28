@@ -125,6 +125,13 @@ Lệnh thứ hai hiện nơi sắp ghi và bắt gõ lại tên database. Hãy n
 
 **Email báo động** (không bắt buộc): tạo tài khoản ở resend.com bằng đúng email muốn nhận tin, tạo một API key chỉ có quyền gửi. Trên **hieutran-api > Environment**, thêm `RESEND_API_KEY` và `ALERT_EMAIL_TO`, lưu. Vào trang **Security**, bấm **Send test alert**.
 
+**Đăng nhập 2 lớp:** bật ở trang **Security**. Cất 10 mã dự phòng ở nơi khác điện thoại.
+
+- Mất điện thoại: ở bước hỏi mã, bấm **Use a recovery code**. Vào được rồi thì tắt và bật lại với điện thoại mới.
+- Mất cả điện thoại lẫn mã dự phòng: trên máy có dự án và file `.env.online`, chạy `pnpm account:turn-off-two-factor:online`, rồi đăng nhập bằng mật khẩu.
+- **Trước khi đổi `ACCESS_TOKEN_SECRET`** trên Render thì tắt 2 lớp, đổi xong bật lại. Quên thì dùng lệnh ở trên.
+- Đặt lại mật khẩu bằng lệnh không tắt 2 lớp.
+
 ## 7. Lịch dọn thùng rác
 
 Trong repo GitHub, mở **Settings > Secrets and variables > Actions**:

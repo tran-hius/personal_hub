@@ -354,6 +354,7 @@ Theo [SECURITY_PLAN](SECURITY_PLAN.md) và ADR-054.
 |---|---|---|
 | `auth_attempts` | Thêm `resetAt`, `strikes`. `expiresAt` nay chỉ là lúc được xóa | Phải nhớ các lần bị khóa trước thêm 24 giờ để khóa lâu dần, nên lúc hết khóa và lúc xóa không còn trùng nhau |
 | `known_devices` | Mới: `tokenHash`, `lastUsedAt`, `expiresAt` | Nhận ra trình duyệt từng đăng nhập đúng |
+| `admins` | Thêm `twoFactor`: `null` hoặc `{ sealedSecret, recoveryHashes, lastStep, enabledAt }` | Đăng nhập 2 lớp (ADR-057). Khóa đã mã hóa, mã dự phòng chỉ có bản băm. Thiếu trường này là đang tắt |
 | `security_alerts` | Mới: `kind`, `severity`, `count`, `firstAt`, `lastAt`, `readAt` | Thông báo bất thường (ADR-056) |
 | `security_counts` | Mới: `hour`, `failedLogins`, `blockedCalls`, `serverErrors` | Con số 24 giờ qua, còn nguyên khi API ngủ dậy |
 

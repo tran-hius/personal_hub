@@ -153,6 +153,9 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | FR-57 | Ô chat: gửi kèm file chữ, chọn bài bằng `@`, chọn kỹ năng bằng `/`, đổi model và mức suy nghĩ tại chỗ, nói thành chữ | XN |
 | FR-59 | Trang công khai: quầng sáng vàng ấm và đom đóm đi theo chuột. Trang đọc bài chỉ có quầng sáng mờ. Không chạy với cảm ứng và khi máy bật giảm chuyển động | XN |
 | FR-60 | Trang quản trị tự báo chuyện bất thường: số chưa đọc ở thanh bên, dải đỏ với mức Critical, trang Security giữ 90 ngày. Việc nặng gửi thêm email nếu đã cài | XN |
+| FR-61 | Đăng nhập 2 lớp bằng mã 6 số và mã dự phòng, tự bật tắt trong trang Security. Quy tắc BR-20 đến BR-27 ở [spec riêng](specs/2026-12-29-dang-nhap-2-lop.md) | XN |
+| FR-62 | Đổi mật khẩu ngay trên web, các thiết bị khác bị đăng xuất | XN |
+| FR-63 | Nút xử lý ngay trong từng cảnh báo | XN |
 
 ## 5. Quy tắc nghiệp vụ
 
@@ -219,7 +222,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 
 ## 8. Phạm vi bản đầu
 
-**Trong phạm vi:** FR-01 đến FR-60, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
+**Trong phạm vi:** FR-01 đến FR-63, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
 
 **Để sau:** kéo thả thứ tự từng bài, xóa hẳn nhiều bài, tải PDF lên, tự động lưu lên máy chủ, bài liên quan, RSS, bình luận, lượt thích, đăng ký thành viên, tiếng Anh, hẹn giờ đăng, bản tin qua email.
 
@@ -273,6 +276,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | AC-44 | FR-59 | Rê chuột trên nút và link: vẫn bấm được, chữ vẫn đọc rõ. Chuột rời trang: đèn tắt dần. Bật giảm chuyển động: không có gì |
 | AC-45 | BR-08 | Người lạ dò mật khẩu từ 30 địa chỉ: máy lạ phải đợi, máy bạn từng đăng nhập vẫn vào được. Đặt lại mật khẩu thì mở khóa hết |
 | AC-46 | FR-60 | Đăng nhập từ máy mới: có thông báo, lần sau thì không. 100.000 lần sai mật khẩu trong một giờ: một thông báo, một email. Dịch vụ email treo: đăng nhập không chậm đi |
+| AC-47 đến AC-52 | FR-61, FR-62 | Xem mục 7 của [spec](specs/2026-12-29-dang-nhap-2-lop.md) |
 
 ## 10. Ràng buộc
 

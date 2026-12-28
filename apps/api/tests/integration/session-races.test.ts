@@ -3,6 +3,7 @@ import { beforeAll, expect, test } from 'vitest';
 import { createAccountServices } from '../../src/account-container.ts';
 import { ensureIndexes } from '../../src/repositories/indexes.ts';
 import { createMongoRepositories } from '../../src/repositories/mongo-repositories.ts';
+import { codeAt } from '../../src/utils/totp.ts';
 import { useTestDatabase } from './test-database.ts';
 
 const ROUNDS = 15;
@@ -10,7 +11,7 @@ const USERNAME = 'hieu';
 const passwordOf = (round: number) => `mat khau so ${round} rat dai`;
 
 const { client, db } = useTestDatabase();
-const { accounts, auth } = createAccountServices({
+const { accounts, accountSecurity, auth, deviceSessions } = createAccountServices({
   events: new RecordedEvents(),
   repositories: createMongoRepositories(client, db),
   clock: () => new Date(),
@@ -66,5 +67,28 @@ test('đăng nhập và gia hạn cùng lúc với đặt lại mật khẩu: kh
           code: 'UNAUTHENTICATED',
         });
     }
+  }
+}, 60_000);
+
+test('đăng nhập bằng mỗi mật khẩu cùng lúc với bật 2 lớp: không phiên nào sống sót', async () => {
+  const password = 'mat khau cho phan hai lop';
+  await accounts.resetPassword(password);
+  const signIn = () =>
+    auth.login({ username: USERNAME, password }, { network: `10.1.0.${++networks % 250}` });
+  for (let round = 0; round < ROUNDS; round++) {
+    await signIn();
+    const sessionId = (await deviceSessions.list(null))[0]?.id ?? null;
+    const { secret } = await accountSecurity.begin(sessionId);
+    const code = codeAt(secret, Math.floor(Date.now() / 30_000));
+    const [late] = await Promise.all([
+      tokenOrNull(signIn()),
+      accountSecurity.enable(sessionId, { password, secret, code }),
+    ]);
+    if (late)
+      await expect(auth.refresh({ refreshToken: late })).rejects.toMatchObject({
+        code: 'UNAUTHENTICATED',
+      });
+    // Tắt để làm lại vòng sau, và mở khóa số lần thử của các máy lạ.
+    await accounts.turnOffTwoFactor();
   }
 }, 60_000);

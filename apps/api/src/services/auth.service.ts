@@ -8,6 +8,7 @@ import type { AuditService } from './audit.service.ts';
 import type { KnownDeviceService } from './known-device.service.ts';
 import type { PasswordCheckService } from './password-check.service.ts';
 import type { PasswordGuard } from './password-guard.service.ts';
+import type { TwoFactorService } from './two-factor.service.ts';
 import type { SessionService, StartedSession } from './session.service.ts';
 
 type Dependencies = {
@@ -17,6 +18,7 @@ type Dependencies = {
   devices: KnownDeviceService;
   sessions: SessionService;
   accessTokens: AccessTokenService;
+  twoFactor: TwoFactorService;
   audit: AuditService;
   events: SecurityEvents;
 };
@@ -39,14 +41,19 @@ export class AuthService {
 
   /** Thiết bị quen có bộ đếm riêng, để người lạ nhập sai không khóa được chủ trang. */
   async login(
-    { username, password }: LoginInput,
+    { username, password, code }: LoginInput,
     { network, deviceToken = null, userAgent }: Client,
   ): Promise<SignedIn> {
-    const { devices, passwordCheck, passwordGuard, sessions, audit, events } = this.#dependencies;
+    const { devices, passwordCheck, passwordGuard, twoFactor, sessions, audit, events } =
+      this.#dependencies;
     const device = await devices.recognize(deviceToken);
     const limit = passwordGuard.forLogin(network, device);
     const { admin } = await passwordCheck.check({ limit, username, password });
-    const started = admin && (await sessions.start(admin.passwordHash, deviceName(userAgent)));
+    if (admin)
+      await twoFactor
+        .verify(admin, code, passwordGuard.forCode(device))
+        .catch((error: unknown) => this.#reportSecondStep(device, error));
+    const started = admin && (await sessions.start(admin, deviceName(userAgent)));
     if (!started) {
       events.note('failed_logins');
       await audit.recordFailedLogin();
@@ -77,6 +84,14 @@ export class AuthService {
     if (status === 'reused') await this.#reportReuse();
     if (status === 'usable')
       await audit.record({ action: 'logout', actor: 'owner', result: 'success' });
+  }
+
+  /** Máy lạ biết mật khẩu thì luôn để lại dấu vết, kể cả khi nó dừng ở bước hỏi mã. */
+  async #reportSecondStep(device: string | null, error: unknown): Promise<never> {
+    const { audit } = this.#dependencies;
+    if (device === null)
+      await audit.record({ action: 'second_step_failed', actor: 'unknown', result: 'failure' });
+    throw error;
   }
 
   async #reportReuse(): Promise<void> {

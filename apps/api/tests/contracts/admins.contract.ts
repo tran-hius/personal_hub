@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import type { TwoFactor } from '../../src/entities/admin.ts';
 import type { AdminRepository } from '../../src/interfaces/admin-repository.ts';
 import type { TransactionRunner } from '../../src/interfaces/transaction-runner.ts';
 
@@ -9,14 +10,20 @@ type Subject = { admins: AdminRepository; transactions: TransactionRunner };
 
 /** Cần một database chưa có tài khoản. */
 export function describeAdmins(subject: () => Subject) {
-  const admin = { username: 'hieu', passwordHash: 'cũ', createdAt: NOW, updatedAt: NOW };
+  const admin = {
+    username: 'hieu',
+    passwordHash: 'cũ',
+    createdAt: NOW,
+    updatedAt: NOW,
+    twoFactor: null,
+  };
   const insert = (username: string) =>
     subject().transactions.run((transaction) =>
       subject().admins.insert({ ...admin, username }, transaction),
     );
-  const confirm = (passwordHash: string) =>
+  const confirm = (passwordHash: string, twoFactor: TwoFactor | null = null) =>
     subject().transactions.run((transaction) =>
-      subject().admins.confirmPasswordHash(passwordHash, transaction),
+      subject().admins.confirmUnchanged({ passwordHash, twoFactor }, transaction),
     );
 
   test('chỉ có một tài khoản, đổi mật khẩu thì bản băm cũ không còn được xác nhận', async () => {
@@ -33,5 +40,47 @@ export function describeAdmins(subject: () => Subject) {
     expect(await confirm('cũ')).toBe(false);
     expect(await confirm('mới')).toBe(true);
     expect(await admins.find()).toEqual({ ...admin, passwordHash: 'mới', updatedAt: LATER });
+  });
+
+  test('2 lớp: mỗi bước và mỗi mã dự phòng chỉ dùng được một lần, kể cả khi gửi cùng lúc', async () => {
+    const { admins, transactions } = subject();
+    const twoFactor = {
+      sealedSecret: 'kín',
+      recoveryHashes: ['a', 'b'],
+      lastStep: 10,
+      enabledAt: LATER,
+    };
+    const set = (value: typeof twoFactor | null) =>
+      transactions.run((transaction) => admins.setTwoFactor(value, transaction));
+    expect(await admins.useStep(11)).toBe(false);
+    expect(await admins.useRecoveryHash('a')).toBe(false);
+
+    await set(twoFactor);
+    const { passwordHash } = (await admins.find()) ?? { passwordHash: '' };
+    expect(await confirm(passwordHash)).toBe(false);
+    expect(await confirm(passwordHash, { ...twoFactor, sealedSecret: 'khóa khác' })).toBe(false);
+    expect(await confirm(passwordHash, twoFactor)).toBe(true);
+    expect((await admins.find())?.twoFactor).toEqual(twoFactor);
+    expect(await admins.useStep(9)).toBe(false);
+    expect(await admins.useStep(10)).toBe(false);
+    const steps = await Promise.all([admins.useStep(11), admins.useStep(11)]);
+    expect(steps.toSorted()).toEqual([false, true]);
+
+    const uses = await Promise.all([admins.useRecoveryHash('a'), admins.useRecoveryHash('a')]);
+    expect(uses.toSorted()).toEqual([false, true]);
+    expect(await admins.useRecoveryHash('c')).toBe(false);
+    expect((await admins.find())?.twoFactor).toEqual({
+      ...twoFactor,
+      recoveryHashes: ['b'],
+      lastStep: 11,
+    });
+
+    await transactions.run((transaction) => admins.replaceRecoveryHashes(['d'], transaction));
+    expect((await admins.find())?.twoFactor).toMatchObject({ recoveryHashes: ['d'], lastStep: 11 });
+
+    await set(null);
+    await transactions.run((transaction) => admins.replaceRecoveryHashes(['e'], transaction));
+    expect((await admins.find())?.twoFactor).toBeNull();
+    expect(await admins.useStep(99)).toBe(false);
   });
 }

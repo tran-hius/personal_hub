@@ -1,3 +1,4 @@
+import { newPasswordSchema } from '@personal-hub/shared';
 import type { z } from 'zod';
 import { readMongodbUri } from './config/env.ts';
 import { connectMongo } from './config/mongo.ts';
@@ -6,7 +7,7 @@ import { AuditService } from './services/audit.service.ts';
 import { ensureIndexes } from './repositories/indexes.ts';
 import { createMongoRepositories } from './repositories/mongo-repositories.ts';
 import { TerminalPrompt } from './terminal-prompt.ts';
-import { newPasswordSchema, newUsernameSchema } from './validates/account.ts';
+import { newUsernameSchema } from './validates/account.ts';
 
 type Command = (accounts: AccountService, prompt: TerminalPrompt) => Promise<string>;
 
@@ -56,14 +57,23 @@ const resetPassword: Command = async (accounts, prompt) => {
   return 'Đã đổi mật khẩu. Mọi thiết bị đang đăng nhập sẽ phải đăng nhập lại.';
 };
 
+const turnOffTwoFactor: Command = async (accounts, prompt) => {
+  if ((await prompt.ask('Tắt đăng nhập 2 lớp? Gõ TAT để đồng ý: ')).trim() !== 'TAT')
+    return 'Không thay đổi gì.';
+  return (await accounts.turnOffTwoFactor())
+    ? 'Đã tắt. Giờ chỉ cần mật khẩu để đăng nhập, hãy vào trang Security bật lại.'
+    : 'Đăng nhập 2 lớp vốn đang tắt.';
+};
+
 const COMMANDS: Record<string, Command> = {
   create: createAccount,
   'reset-password': resetPassword,
+  'turn-off-two-factor': turnOffTwoFactor,
 };
 
 async function main(): Promise<void> {
   const command = COMMANDS[process.argv[2] ?? ''];
-  if (!command) throw new Error('Lệnh cần là create hoặc reset-password');
+  if (!command) throw new Error(`Lệnh cần là một trong: ${Object.keys(COMMANDS).join(', ')}`);
 
   const mongodbUri = readMongodbUri(process.env);
   const prompt = new TerminalPrompt();

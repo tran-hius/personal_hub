@@ -18,6 +18,21 @@ export const ALERT_TEXTS: Record<AlertKind, AlertText> = {
     title: 'Signed in from a new device',
     advice: "If this wasn't you, sign out your other devices in Activity and change your password.",
   },
+  wrong_codes: {
+    title: 'Someone knows your password',
+    advice:
+      "They entered the right password but the wrong code several times, so they didn't get in. If this wasn't you, change your password now.",
+  },
+  password_changed: {
+    title: 'Your password was changed',
+    advice:
+      "Other devices were signed out. If this wasn't you, reset the password from the computer that has the project.",
+  },
+  two_factor_off: {
+    title: 'Two-step sign-in was turned off',
+    advice:
+      "Only your password protects the site now. If this wasn't you, change it and turn two-step sign-in back on.",
+  },
   failed_logins: {
     title: 'Several wrong passwords',
     advice:

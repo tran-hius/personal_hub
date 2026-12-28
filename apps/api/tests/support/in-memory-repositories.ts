@@ -2,7 +2,7 @@ import {
   InMemorySecurityAlertRepository,
   InMemorySecurityCountRepository,
 } from './in-memory-security.ts';
-import type { Admin } from '../../src/entities/admin.ts';
+import type { Admin, SignInRules, TwoFactor } from '../../src/entities/admin.ts';
 import type { AuditEntry, SavedAuditEntry } from '../../src/entities/audit-entry.ts';
 import type { RefreshToken } from '../../src/entities/refresh-token.ts';
 import type { AdminRepository } from '../../src/interfaces/admin-repository.ts';
@@ -53,8 +53,36 @@ export class InMemoryAdminRepository implements AdminRepository, Restorable {
     return Promise.resolve();
   };
 
-  confirmPasswordHash = (passwordHash: string) =>
-    Promise.resolve(this.admin?.passwordHash === passwordHash);
+  confirmUnchanged = ({ passwordHash, twoFactor }: SignInRules) =>
+    Promise.resolve(
+      this.admin?.passwordHash === passwordHash &&
+        this.admin.twoFactor?.sealedSecret === twoFactor?.sealedSecret,
+    );
+
+  setTwoFactor = (twoFactor: TwoFactor | null) => {
+    if (this.admin) this.admin = { ...this.admin, twoFactor };
+    return Promise.resolve();
+  };
+
+  replaceRecoveryHashes = (recoveryHashes: string[]) => {
+    const { twoFactor = null } = this.admin ?? {};
+    return this.setTwoFactor(twoFactor && { ...twoFactor, recoveryHashes });
+  };
+
+  useStep = (step: number) => {
+    const { twoFactor = null } = this.admin ?? {};
+    if (!twoFactor || twoFactor.lastStep >= step) return Promise.resolve(false);
+    void this.setTwoFactor({ ...twoFactor, lastStep: step });
+    return Promise.resolve(true);
+  };
+
+  useRecoveryHash = (hash: string) => {
+    const { twoFactor = null } = this.admin ?? {};
+    if (!twoFactor?.recoveryHashes.includes(hash)) return Promise.resolve(false);
+    const recoveryHashes = twoFactor.recoveryHashes.filter((saved) => saved !== hash);
+    void this.setTwoFactor({ ...twoFactor, recoveryHashes });
+    return Promise.resolve(true);
+  };
 
   updatePasswordHash = (passwordHash: string, updatedAt: Date) => {
     if (this.admin) this.admin = { ...this.admin, passwordHash, updatedAt };

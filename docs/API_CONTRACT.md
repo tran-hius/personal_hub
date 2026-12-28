@@ -179,6 +179,15 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | `GET /api/admin/security/alerts` | `page`, `pageSize` | Trang `SecurityAlert`, mới trước |
 | `POST /api/admin/security/alerts/read` | `{ ids }`, 1 đến 100 mã | `204` |
 | `POST /api/admin/security/alerts/test` | | `{ email }`: `sent`, `off`, `failed` hoặc `limited`. Tối đa 5 lần mỗi phút |
+| `GET /api/admin/account/two-factor` | | `{ enabledAt, recoveryCodesLeft }` |
+| `POST /api/admin/account/two-factor/setup` | | `{ secret, uri }`, chưa lưu gì |
+| `POST /api/admin/account/two-factor/enable` | `{ password, secret, code }` | `{ recoveryCodes }`, chỉ trả một lần |
+| `POST /api/admin/account/two-factor/recovery-codes` | `{ password, code }` | `{ recoveryCodes }`, mã cũ hết dùng được |
+| `POST /api/admin/account/two-factor/disable` | `{ password, code }` | `204` |
+| `POST /api/admin/account/password` | `{ currentPassword, newPassword, code? }` | `204`. Thiết bị khác bị đăng xuất |
+
+Đăng nhập nhận thêm `code` tùy chọn. Mã lỗi mới: `TWO_FACTOR_REQUIRED` (401), `TWO_FACTOR_INCORRECT` (403, kèm `attemptsLeft`), `TWO_FACTOR_ALREADY_ON` và `TWO_FACTOR_NOT_ON` (409). Nhóm `/api/admin/account` tối đa 30 lần mỗi phút.
+
 
 ### 4.9 Trợ lý viết bài
 

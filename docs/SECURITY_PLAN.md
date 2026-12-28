@@ -394,9 +394,9 @@ Web không có trang nào trùng với các đường dẫn dò quét, nên ch�
 | API ngủ hoặc khởi động lại thì số đang đếm dở bị mất | Bộ đếm mật khẩu và các thông báo nằm trong database nên không mất. Phần còn lại chấp nhận được |
 | Kẻ tấn công gọi thẳng địa chỉ IP của Render, né Cloudflare của bạn | Không chặn được hoàn toàn ở gói miễn phí. API vẫn tự giới hạn |
 | Đánh cạn băng thông bằng rất nhiều máy | Cloudflare giảm phần lớn, không hết. Tệ nhất là web nghỉ tới đầu tháng, bài viết vẫn an toàn trong database |
-| Mật khẩu bị lộ | Giới hạn số lần thử không giúp được. Cần **đăng nhập 2 lớp**, đề xuất làm ngay sau kế hoạch này |
+| Mật khẩu bị lộ | Giới hạn số lần thử không giúp được. **Đăng nhập 2 lớp** đã có từ 29/12 (ADR-057), bật ở trang Security |
 
-**Ngoài phạm vi:** đăng nhập 2 lớp, tự dò lỗ hổng thư viện, CAPTCHA, máy chủ riêng, dịch vụ chống DDoS trả tiền.
+**Ngoài phạm vi:** tự dò lỗ hổng thư viện, CAPTCHA, máy chủ riêng, dịch vụ chống DDoS trả tiền.
 
 **Điểm nhỏ còn lại sau khi review đợt 1, chưa sửa vì hậu quả thấp:**
 

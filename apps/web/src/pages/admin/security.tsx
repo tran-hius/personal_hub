@@ -7,6 +7,8 @@ import { Pagination } from '../../components/pagination.tsx';
 import { Panel } from '../../components/panel.tsx';
 import { QueryState } from '../../components/query-state.tsx';
 import { Button } from '../../components/ui/button.tsx';
+import { PasswordPanel } from '../../features/account/password-panel.tsx';
+import { TwoFactorPanel } from '../../features/account/two-factor-panel.tsx';
 import { AlertList } from '../../features/security/alert-list.tsx';
 import { SecurityCard } from '../../features/security/security-card.tsx';
 import { TestAlertButton } from '../../features/security/test-alert-button.tsx';
@@ -69,6 +71,10 @@ export default function SecurityPage() {
         <AlertsPanel />
         <div className="grid min-w-0 gap-5">
           <SecurityCard />
+          <TwoFactorPanel />
+          <div id="change-password" className="scroll-mt-6">
+            <PasswordPanel />
+          </div>
           <Panel title="Check that alerts work">
             <TestAlertButton />
           </Panel>
