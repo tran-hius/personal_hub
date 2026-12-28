@@ -166,7 +166,7 @@ export function ArticleDetails({ article, fields, setField }: ArticleForm) {
     <div className="grid max-w-2xl gap-6">
       <Field
         label="Post type"
-        hint="A note takes its title and excerpt from the first lines, and shows up on the Notes page."
+        hint="Saving a post as a note replaces its title and excerpt with its first lines. Notes show up on the Notes page."
       >
         {(control) => (
           <OptionSelect

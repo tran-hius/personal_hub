@@ -1,6 +1,6 @@
 import { useLoaderData } from 'react-router';
 import { ArticleHtml } from '../../features/markdown/article-html.tsx';
-import { renderArticle } from '../../features/markdown/render-article.server.tsx';
+import { renderArticle, withAnchorPrefix } from '../../features/markdown/render-article.server.tsx';
 import { ArticleMeta } from '../../features/site/article-meta.tsx';
 import { pageMeta } from '../../features/site/page-meta.ts';
 import { PageTitle } from '../../features/site/page-title.tsx';
@@ -12,7 +12,7 @@ import { loadSnapshot } from '../../services/snapshot.server.ts';
 
 const toNote = rememberByInput((note: ReturnType<typeof notesOf>[number]) => ({
   ...toCard(note),
-  html: renderArticle(note.content, note.references),
+  html: withAnchorPrefix(renderArticle(note.content, note.references), note.slug),
 }));
 
 export const loader = async () => notesOf(await loadSnapshot()).map(toNote);

@@ -205,6 +205,22 @@ describe('mở nhanh', () => {
     unsavedWork.set(false);
   });
 
+  test('đang lưu ý thì chưa đóng được, lưu hỏng thì thấy lỗi và chữ còn nguyên', async () => {
+    const answer = Promise.withResolvers<ReturnType<typeof failure>>();
+    fakeApi({
+      'GET /api/admin/articles': () => ok([], page(0)),
+      'POST /api/admin/ideas': () => answer.promise,
+    });
+    renderAdmin('/admin', <CommandButton />);
+    await user.click(screen.getByRole('button', { name: /Quick open/ }));
+    await user.type(screen.getByRole('combobox'), 'Đừng mất{Enter}');
+    await screen.findByText('Saving the idea...');
+    await user.keyboard('{Escape}');
+    answer.resolve(failure(409, 'IDEA_LIMIT_REACHED'));
+    await screen.findByRole('alert');
+    expect(screen.getByRole<HTMLInputElement>('combobox').value).toBe('Đừng mất');
+  });
+
   test('đang có phần chưa lưu thì không tạo bài mới, để không sót bài trống', async () => {
     const api = fakeApi({ 'GET /api/admin/articles': () => ok([], page(0)) });
     unsavedWork.set(true);

@@ -55,7 +55,6 @@ function serve(articles: ArticleListItem[], trash: TrashItem[] = []) {
       return ok(found, { ...page, total: found.length });
     },
     'GET /api/admin/topics': () => ok([topic]),
-    'GET /api/admin/ideas': () => ok([]),
     'GET /api/admin/trash': () => ok(trash, { ...page, total: trash.length, serverTime: NOW }),
     'GET /api/admin/audit-logs': () => ok([], { ...page, total: 0 }),
     'GET /api/admin/stats': () => failure(500, 'INTERNAL_ERROR'),

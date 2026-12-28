@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { readingPlace, type ReadingPlace } from './reading-place.ts';
+import { isFinished, readingPlace, type ReadingPlace } from './reading-place.ts';
 
 const WRITE_DELAY_MS = 500;
 
@@ -15,9 +15,14 @@ export function useReadingPlace({ slug, title }: Omit<ReadingPlace, 'percent'>) 
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let timer: number | undefined;
+    let hasFinished = false;
     const save = () => {
       timer = undefined;
-      if (ref.current) readingPlace.save({ slug, title, percent: percentRead(ref.current) });
+      // Đọc hết rồi cuộn ngược lên xem lại thì vẫn là đã đọc hết.
+      if (!ref.current || hasFinished) return;
+      const percent = percentRead(ref.current);
+      hasFinished = isFinished(percent);
+      readingPlace.save({ slug, title, percent });
     };
     const onScroll = () => {
       timer ??= window.setTimeout(save, WRITE_DELAY_MS);

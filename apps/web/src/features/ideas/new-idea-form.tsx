@@ -15,7 +15,8 @@ export function NewIdeaForm() {
     if (isPending || text.trim() === '') return;
     mutate(text, {
       onSuccess: () => {
-        setText('');
+        // Trong lúc đợi máy chủ, có thể đã gõ sang ý khác.
+        setText((current) => (current === text ? '' : current));
       },
     });
   };

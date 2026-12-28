@@ -185,6 +185,16 @@ describe('chống lạm dụng', () => {
     expect(codeMails().length - before).toBe(20);
   });
 
+  test('chủ trang hay dùng cửa sổ ẩn danh: đăng nhập được thì các lần xin mã trước không tính nữa', async () => {
+    await turnOnByEmail();
+    for (let time = 0; time < 25; time++) {
+      const from = { address: `10.6.0.${time}` };
+      await askFor(PASSWORD, from).expect(204);
+      await loginTo(context, { code: lastCode() }, from).expect(200);
+      context.advance(20 * 60 * MINUTE);
+    }
+  });
+
   test('máy lạ xin mã với mật khẩu đúng luôn để lại dấu vết, kể cả khi không gửi được gì', async () => {
     const traces = () =>
       context.repositories.auditLogs.entries.filter(({ action }) => action === 'second_step_failed')

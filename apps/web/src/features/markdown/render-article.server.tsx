@@ -27,3 +27,10 @@ export function renderArticle(content: string, references: Reference[] = []): st
     return UNREADABLE;
   }
 }
+
+/**
+ * Nhiều bài trên cùng một trang thì tên neo trùng nhau, bấm vào nguồn của bài này lại nhảy sang bài kia.
+ * React luôn đổi dấu ngoặc kép trong chữ thành `&quot;`, nên mẫu này chỉ gặp ở thuộc tính thật.
+ */
+export const withAnchorPrefix = (html: string, prefix: string): string =>
+  html.replace(/ (id="|href="#)/g, ` $1${prefix}-`);

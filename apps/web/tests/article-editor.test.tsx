@@ -103,6 +103,7 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }));
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -256,7 +257,7 @@ describe('tự lưu bài nháp', () => {
     const run = vi.fn();
     const stateOf = (excerptText: string) => ({
       article: articleOf(),
-      fields: { excerpt: excerptText },
+      fields: { type: 'post', excerpt: excerptText },
       isDirty: true,
     });
     const saving = { hasConflict: false, run } as unknown as SaveArticle;
@@ -271,10 +272,9 @@ describe('tự lưu bài nháp', () => {
     vi.advanceTimersByTime(2900);
     expect(run).not.toHaveBeenCalled();
     vi.advanceTimersByTime(200);
-    expect(run).toHaveBeenCalledExactlyOnceWith('save');
+    expect(run).toHaveBeenCalledExactlyOnceWith('autosave');
     vi.advanceTimersByTime(60_000);
     expect(run).toHaveBeenCalledOnce();
-    vi.useRealTimers();
   });
 
   test('bài đã đăng thì không bao giờ tự lưu', async () => {
@@ -286,18 +286,57 @@ describe('tự lưu bài nháp', () => {
     expect(api.sent(SAVE)).toHaveLength(0);
   });
 
-  test('lưu hỏng hoặc có xung đột thì không tự thử lại cho tới khi gõ tiếp', async () => {
+  test('tự lưu gặp xung đột: không bật hộp thoại giữa lúc gõ, chữ đang gõ còn nguyên', async () => {
     const api = serve(articleOf());
     openEditor(articleOf());
     api.editElsewhere({ title: 'Người khác sửa' });
     await user.type(excerpt(), ' a');
+    await screen.findByText(/Autosave is paused/, {}, PATIENT);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(excerpt());
+    await user.keyboard(' b c');
+    expect(excerpt().value).toBe('Mô tả a b c');
     await later(3300);
+    expect(api.sent(SAVE)).toHaveLength(1);
+
+    // Chỉ khi tự bấm thì mới hỏi giữ bản nào.
+    await user.click(button('Choose a version'));
     await screen.findByRole('dialog');
-    await later(3300);
-    expect(api.sent(SAVE)).toHaveLength(1);
-    await user.keyboard('{Escape}');
-    await later(3300);
-    expect(api.sent(SAVE)).toHaveLength(1);
+    await user.click(button('Overwrite with this version'));
+    await saved();
+    expect(api.stored()).toMatchObject({ title: 'Người khác sửa', excerpt: 'Mô tả a b c' });
+  });
+
+  test('lần lưu đã tới nơi nhưng mất câu trả lời thì không báo xung đột với chính mình', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    await user.type(excerpt(), ' a');
+    api.editElsewhere({ excerpt: 'Mô tả a' });
+    await user.click(button('Save'));
+    await saved();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.stored()).toMatchObject({ version: 2, excerpt: 'Mô tả a' });
+  });
+
+  test('bài đã được đăng ở nơi khác thì hộp thoại nói rõ người đọc sẽ thấy ngay', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    api.editElsewhere({ title: 'Đã đăng', status: 'published' });
+    await user.type(excerpt(), ' a');
+    await user.click(button('Save'));
+    await screen.findByText(/readers will see it right away/i);
+  });
+
+  test('đổi loại bài thì đợi bấm Save, vì ghi chú sẽ thay tiêu đề và mô tả', () => {
+    vi.useFakeTimers();
+    const run = vi.fn();
+    const saving = { hasConflict: false, run } as unknown as SaveArticle;
+    const form = { article: articleOf(), fields: { type: 'note' }, isDirty: true };
+    renderHook(() => {
+      useAutosave(form as unknown as ArticleForm, saving);
+    });
+    vi.advanceTimersByTime(10_000);
+    expect(run).not.toHaveBeenCalled();
   });
 });
 

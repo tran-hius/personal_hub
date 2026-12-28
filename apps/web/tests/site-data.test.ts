@@ -1,5 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
-import { renderArticle } from '../src/features/markdown/render-article.server.tsx';
+import {
+  renderArticle,
+  withAnchorPrefix,
+} from '../src/features/markdown/render-article.server.tsx';
 import { pageMeta } from '../src/features/site/page-meta.ts';
 import {
   cardsOf,
@@ -122,6 +125,21 @@ describe('HTML tạo sẵn của bài', () => {
     );
     expect(page.querySelector('[data-diagram]')?.textContent).toContain('flowchart LR');
     expect(page.querySelector('.citation a')?.getAttribute('href')).toBe('#source-goodfellow');
+  });
+
+  test('nhiều bài trên một trang: mỗi bài có tên neo riêng, link nguồn vẫn đúng chỗ', () => {
+    const prefixed = withAnchorPrefix(html, 'ghi-chu');
+    const other = new DOMParser().parseFromString(prefixed, 'text/html');
+    expect(other.querySelector('.citation a')?.getAttribute('href')).toBe(
+      '#ghi-chu-source-goodfellow',
+    );
+    expect(other.querySelector('#ghi-chu-source-goodfellow')).not.toBeNull();
+    expect([...other.querySelectorAll('[id]')].every(({ id }) => id.startsWith('ghi-chu-'))).toBe(
+      true,
+    );
+    // Chữ trong bài trông giống thuộc tính thì không bị đụng tới.
+    const code = renderArticle('`<a id="x" href="#y">`');
+    expect(withAnchorPrefix(code, 'p')).toBe(code);
   });
 
   test('AC-12: không có script, thuộc tính sự kiện hay link nguy hiểm', () => {

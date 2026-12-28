@@ -46,6 +46,20 @@ test('ghi ý mới, và biến một ý thành bài nháp thì mở luôn bài �
   });
 });
 
+test('đang lưu ý này mà gõ tiếp ý khác thì chữ vừa gõ còn nguyên', async () => {
+  const answer = Promise.withResolvers<ReturnType<typeof ok>>();
+  fakeApi({ [`GET ${IDEAS}`]: () => ok([]), [`POST ${IDEAS}`]: () => answer.promise });
+  renderAdmin('/admin/ideas', <IdeasPage />);
+  const input = screen.getByLabelText<HTMLTextAreaElement>('New idea');
+  await user.type(input, 'Ý một');
+  await user.click(screen.getByRole('button', { name: 'Save idea' }));
+  await user.clear(input);
+  await user.type(input, 'Ý hai');
+  answer.resolve(ok(ideaOf('b', 'Ý một')));
+  await screen.findByRole('button', { name: 'Save idea' });
+  expect(input.value).toBe('Ý hai');
+});
+
 test('xóa thì hỏi lại trước, lỗi thì hiện ngay trong hộp hỏi', async () => {
   let ideas = [ideaOf('a', 'Bỏ đi')];
   const answers = [() => failure(500, 'INTERNAL_ERROR'), () => noContent];

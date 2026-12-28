@@ -1,31 +1,55 @@
-import type { AdminArticle } from '@personal-hub/shared';
+import type { AdminArticle, UpdateArticleInput } from '@personal-hub/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 import { isApiError } from '../../services/api-error.ts';
 import { articlesApi, type ArticleAction } from '../../services/articles-api.ts';
 import { useRefreshArticles } from '../articles/use-refresh-articles.ts';
 import { toFields, toUpdateInput } from './article-fields.ts';
+import { hasChanges, pickChanges } from './field-changes.ts';
 import type { ArticleForm } from './use-article-form.ts';
 
-type SaveAction = ArticleAction | 'save';
+type WriteAction = 'save' | 'autosave' | 'publish';
+type SaveAction = ArticleAction | WriteAction;
+
+type Changes = Omit<UpdateArticleInput, 'version'>;
+
+/**
+ * Gặp xung đột thì xem thử máy chủ đã có đúng phần vừa gửi chưa. Lần lưu trước tới nơi mà mất câu trả lời
+ * thì đó là xung đột với chính mình, không cần hỏi ai.
+ */
+async function saveChanges(form: ArticleForm, version: number, changes: Changes) {
+  const { article, fields } = form;
+  try {
+    return await articlesApi.update(article.id, { version, ...changes });
+  } catch (error) {
+    if (!isApiError(error, 'VERSION_CONFLICT')) throw error;
+    const current = await articlesApi.get(article.id);
+    const saved = toFields(current);
+    if (hasChanges(saved, { ...saved, ...pickChanges(toFields(article), fields) })) throw error;
+    return current;
+  }
+}
 
 /**
  * Lưu hoặc đăng, từ phiên bản mà người viết đang thấy hoặc từ `latest` khi họ đã chọn lưu đè.
- * Chỉ hai việc này mới lưu phần đang viết. Gỡ và ghim không được đưa phần viết dở ra công khai.
+ * Chỉ các việc này mới lưu phần đang viết. Gỡ và ghim không được đưa phần viết dở ra công khai.
  */
 function useWriting(form: ArticleForm) {
   const { article, fields, version, isDirty, acceptSaved, acceptAction } = form;
-  return async (action: 'save' | 'publish', latest?: AdminArticle) => {
+  return async (action: WriteAction, latest?: AdminArticle) => {
     let current = latest ?? article;
     if (isDirty) {
-      const input = toUpdateInput(toFields(article), fields);
-      const baseVersion = latest?.version ?? version;
-      current = await articlesApi.update(article.id, { version: baseVersion, ...input });
+      const changes = toUpdateInput(toFields(article), fields);
+      const isAutosave = action === 'autosave' && { isAutosave: true };
+      current = await saveChanges(form, latest?.version ?? version, { ...changes, ...isAutosave });
       acceptSaved(current, fields);
     }
     if (action === 'publish') acceptAction(await articlesApi.act(current, action));
   };
 }
+
+const isWriting = (action: SaveAction): action is WriteAction =>
+  action === 'save' || action === 'autosave' || action === 'publish';
 
 /** Gỡ, ghim, bỏ ghim không đụng tới nội dung, nên bài đã đổi ở nơi khác thì làm lại trên bản mới nhất. */
 async function actOnLatest(article: AdminArticle, action: ArticleAction): Promise<AdminArticle> {
@@ -64,7 +88,7 @@ export function useSaveArticle(form: ArticleForm) {
 
   const mutation = useMutation({
     mutationFn: async (action: SaveAction) => {
-      if (action === 'save' || action === 'publish') await write(action);
+      if (isWriting(action)) await write(action);
       else acceptAction(await actOnLatest(article, action));
     },
     onSettled,
@@ -90,6 +114,8 @@ export function useSaveArticle(form: ArticleForm) {
     error: hasConflict ? null : mutation.error,
     dismissError: mutation.reset,
     hasConflict,
+    /** Tự lưu gặp xung đột thì chỉ báo, không bật hộp thoại chen vào lúc đang gõ. */
+    isAutosavePaused: hasConflict && variables === 'autosave',
     wasPublishing: variables === 'publish',
     conflict,
   };

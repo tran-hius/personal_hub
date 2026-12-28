@@ -36,6 +36,15 @@ test('sửa ghi chú thì tiêu đề đi theo, nhưng địa chỉ đã đăng 
   });
 });
 
+test('mở đầu bằng biểu tượng rồi mới viết chữ thì địa chỉ theo chữ', async () => {
+  const first = await admin.edit(await admin.create('note'), { content: '🔥' });
+  expect(first.slug).toBe('note');
+  const second = await admin.edit(first, { content: '🔥🔥' });
+  expect(second.slug).toBe('note');
+  const third = await admin.edit(second, { content: '🔥 Học được mẹo git' });
+  expect(third.slug).toBe('hoc-duoc-meo-git');
+});
+
 test('ghi chú trống thì không đăng được, chỉ có ảnh hay sơ đồ thì vẫn đăng được', async () => {
   const empty = await admin.create('note');
   const response = await admin.call('post', `/articles/${empty.id}/publish`, { version: 1 });

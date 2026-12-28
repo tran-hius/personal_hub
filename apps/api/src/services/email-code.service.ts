@@ -102,6 +102,12 @@ export class EmailCodeService {
     await emailCodes.save(lane.slot, { hash: this.#hash(code), expiresAt });
   }
 
+  /** Đăng nhập được rồi thì các lần xin mã trước đó là của chính chủ, nên không tính nữa. */
+  async forgive(device: string | null): Promise<void> {
+    const { key, policies } = laneOf(device);
+    for (const policy of policies) await this.#dependencies.authAttempts.clear(keyOf(key, policy));
+  }
+
   use(slot: EmailCodeSlot, code: string): Promise<boolean> {
     const { emailCodes, clock } = this.#dependencies;
     return emailCodes.use(slot, this.#hash(code), clock());

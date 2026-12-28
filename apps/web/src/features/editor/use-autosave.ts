@@ -11,7 +11,8 @@ const IDLE_MS = 3000;
  * Chỉ hẹn giờ khi nội dung đổi, nên lưu hỏng hay gặp xung đột thì không tự thử lại mãi.
  */
 export function useAutosave({ article, fields, isDirty }: ArticleForm, saving: SaveArticle): void {
-  const canSave = article.status === 'draft' && isDirty;
+  // Đổi loại bài thì đợi bấm lưu, vì ghi chú thay luôn tiêu đề và mô tả đã viết.
+  const canSave = article.status === 'draft' && isDirty && fields.type === article.type;
   const latest = useRef(saving);
   useEffect(() => {
     latest.current = saving;
@@ -20,7 +21,7 @@ export function useAutosave({ article, fields, isDirty }: ArticleForm, saving: S
     if (!canSave) return;
     const timer = setTimeout(() => {
       const { hasConflict, run } = latest.current;
-      if (!hasConflict) run('save');
+      if (!hasConflict) run('autosave');
     }, IDLE_MS);
     return () => {
       clearTimeout(timer);

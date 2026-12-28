@@ -1,4 +1,9 @@
-import { dataOf, revisionItemSchema, revisionSchema } from '@personal-hub/shared';
+import {
+  dataOf,
+  revisionItemSchema,
+  revisionSchema,
+  type AdminArticle,
+} from '@personal-hub/shared';
 import request from 'supertest';
 import { beforeEach, expect, test } from 'vitest';
 import { z } from 'zod';
@@ -41,6 +46,32 @@ test('lần lưu nào cũng cất bản trước nó, dù vừa lưu xong, và m
   expect((await open(article.id, latest?.id ?? '')).content).toBe('ba tiếng làm việc');
   expect((await open(article.id, oldest?.id ?? '')).content).toBe('bản 1');
 });
+
+test('tự lưu cả buổi: lịch sử trải đều, bản tự bấm lưu và bản trước buổi viết còn nguyên', async () => {
+  const autosave = (article: AdminArticle, content: string) =>
+    admin.edit(article, { content, isAutosave: true });
+  let article = await admin.edit(await admin.create(), { content: 'trước buổi viết' });
+  await advance(DAY);
+  for (let index = 1; index <= 200; index++) {
+    article = await autosave(article, `phút ${index}`);
+    await advance(MINUTE);
+  }
+  article = await admin.edit(article, { content: 'tự bấm lưu' });
+  await advance(10_000);
+  article = await autosave(article, 'xóa nhầm cả đoạn');
+  await autosave(article, 'viết tiếp');
+
+  const items = await history(article.id);
+  const texts = await Promise.all(
+    items.map(async ({ id }) => (await open(article.id, id)).content),
+  );
+  expect(texts[0]).toBe('tự bấm lưu');
+  expect(texts.at(-1)).toBe('trước buổi viết');
+  const minutes = texts.flatMap((text) => Number(/^phút (\d+)$/.exec(text)?.[1] ?? NaN) || []);
+  const ordered = [201, ...minutes, 0];
+  const gaps = ordered.slice(1).map((minute, index) => (ordered[index] ?? 0) - minute);
+  expect(Math.max(...gaps)).toBeLessThanOrEqual(20);
+}, 60_000);
 
 test('chỉ đổi chủ đề, hay lưu bị từ chối, thì không thêm bản nào', async () => {
   const topic = await admin.topic('Học máy');

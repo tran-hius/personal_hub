@@ -41,6 +41,8 @@ export const updateArticleSchema = z.strictObject({
   coverMediaId: idSchema.nullable().optional(),
   topicIds: uniqueIdsSchema.max(10).optional(),
   references: referencesSchema.optional(),
+  /** Trình soạn tự lưu, không phải chủ trang bấm. Chỉ để lịch sử không đầy những bản cách nhau vài giây. */
+  isAutosave: z.boolean().optional(),
 });
 
 export const listArticlesQuerySchema = z.strictObject({

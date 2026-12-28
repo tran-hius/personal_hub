@@ -19,7 +19,6 @@ import { useCurrentInView } from '../../components/use-current-in-view.ts';
 import { useArticles, useTrash } from '../articles/article-lists.ts';
 import { SignOutButton } from '../auth/sign-out-button.tsx';
 import { CommandButton } from '../command/command-button.tsx';
-import { useIdeas } from '../ideas/use-ideas.ts';
 import { useSecurityWatch } from '../security/use-security.ts';
 import { SiteBuildStatus } from '../settings/site-build-status.tsx';
 import { useTopics } from '../topics/use-topics.ts';
@@ -35,14 +34,13 @@ type NavItem = {
 
 function useNavItems(): NavItem[] {
   const articles = useArticles({ page: 1 });
-  const ideas = useIdeas();
   const topics = useTopics();
   const trash = useTrash(1);
   const security = useSecurityWatch();
   return [
     { to: '/admin', label: 'Overview', Icon: LayoutDashboard },
     { to: '/admin/articles', label: 'Posts', Icon: FileText, count: articles.data?.meta.total },
-    { to: '/admin/ideas', label: 'Ideas', Icon: Lightbulb, count: ideas.data?.length },
+    { to: '/admin/ideas', label: 'Ideas', Icon: Lightbulb },
     { to: '/admin/topics', label: 'Topics', Icon: Tags, count: topics.data?.length },
     { to: '/admin/series', label: 'Series', Icon: ListOrdered },
     { to: '/admin/media', label: 'Images', Icon: Images },

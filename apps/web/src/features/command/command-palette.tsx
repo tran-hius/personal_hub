@@ -66,7 +66,7 @@ function useCommands(close: () => void) {
 }
 
 /** Lưu chữ đang gõ thành một ý. Không rời trang, nên đang viết dở bài vẫn ghi được. */
-function useIdeaCommand(typed: string, onSaved: () => void) {
+function useIdeaCommand(typed: string, onSaved: (text: string) => void) {
   const { mutate, isPending, isSuccess, error } = useAddIdea();
   const text = typed.trim();
   const command: Command = {
@@ -74,12 +74,18 @@ function useIdeaCommand(typed: string, onSaved: () => void) {
     label: `Save as an idea: ${text}`,
     hint: 'Ideas',
     run: () => {
-      if (!isPending) mutate(text, { onSuccess: onSaved });
+      if (isPending) return;
+      mutate(text, {
+        onSuccess: () => {
+          onSaved(typed);
+        },
+      });
     },
   };
   return {
     commands: text === '' ? [] : [command],
     problem: error && messageOf(error),
+    isPending,
     isSaved: isSuccess && text === '',
   };
 }
@@ -90,8 +96,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState(0);
   const listId = useId();
   const { commands, problem } = useCommands(onClose);
-  const idea = useIdeaCommand(typed, () => {
-    setTyped('');
+  const idea = useIdeaCommand(typed, (saved) => {
+    // Trong lúc đợi máy chủ, có thể đã gõ sang thứ khác.
+    setTyped((current) => (current === saved ? '' : current));
   });
   const matching = commands.filter(({ label }) => matches(label, typed)).slice(0, MAX_VISIBLE);
   const found = [...matching, ...idea.commands];
@@ -111,7 +118,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <Modal open onClose={onClose} title="Quick open">
+    // Đóng giữa chừng mà lưu hỏng thì ý mất, nên đợi lưu xong đã.
+    <Modal open onClose={idea.isPending ? undefined : onClose} title="Quick open">
       <Input
         role="combobox"
         aria-label="Post or page name"
@@ -150,6 +158,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         ))}
       </ul>
       {(problem ?? idea.problem) && <Notice tone="error">{problem ?? idea.problem}</Notice>}
+      {idea.isPending && <p role="status">Saving the idea...</p>}
       {idea.isSaved && <Notice>Saved to Ideas. Type another one, or press Esc to close.</Notice>}
     </Modal>
   );

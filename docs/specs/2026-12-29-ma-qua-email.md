@@ -22,7 +22,7 @@ Email chỉ gửi tới **một địa chỉ của bạn**, đặt sẵn trên R
 - **BR-30.** Chỉ gửi mã sau khi đúng mật khẩu, hoặc khi đang đăng nhập.
 - **BR-31.** Mã có 6 số, sống 10 phút, dùng một lần. Xin mã mới thì mã cũ hết dùng được. Database chỉ giữ bản băm có khóa.
 - **BR-32.** Gửi hỏng thì mã nhận trước đó vẫn dùng được. Sai mã tính chung bộ đếm 5 lần với mã của ứng dụng (BR-22).
-- **BR-33.** Máy lạ xin được 5 mã mỗi giờ và 20 mã mỗi ngày, máy quen có phần riêng 5 mã mỗi giờ. Mã của máy lạ và mã của máy quen nằm ở hai chỗ, máy này không dùng được mã của máy kia. Nhờ vậy kẻ biết mật khẩu không làm ngập hộp thư, không dùng hết phần của bạn, và không làm hỏng mã bạn vừa nhận. Máy lạ xin mã với mật khẩu đúng luôn để lại dấu vết trong nhật ký.
+- **BR-33.** Máy lạ xin được 5 mã mỗi giờ và 20 mã mỗi ngày, máy quen có phần riêng 5 mã mỗi giờ. Mã của máy lạ và mã của máy quen nằm ở hai chỗ, máy này không dùng được mã của máy kia. Nhờ vậy kẻ biết mật khẩu không làm ngập hộp thư, không dùng hết phần của bạn, và không làm hỏng mã bạn vừa nhận. Đăng nhập được thì các lần xin mã trước đó không tính nữa. Máy lạ xin mã với mật khẩu đúng luôn để lại dấu vết trong nhật ký.
 - **BR-34.** Email ghi rõ: nếu không phải bạn vừa đăng nhập thì có người biết mật khẩu của bạn, hãy đổi ngay.
 - **BR-35.** Chưa cài email trên Render thì các nút này không hiện, mọi thứ chạy như cũ.
 - **BR-36.** Bật 2 lớp bằng email cũng phải nhập đúng một mã trước, và cũng có 10 mã dự phòng. Dịch vụ email hỏng thì vẫn vào được bằng mã dự phòng hoặc lệnh tắt.

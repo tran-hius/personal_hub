@@ -43,7 +43,7 @@ export class AuthService {
   }
 
   async login({ code, ...credentials }: LoginInput, client: Client): Promise<SignedIn> {
-    const { passwordGuard, twoFactor, sessions, audit, events } = this.#dependencies;
+    const { passwordGuard, twoFactor, emailCodes, sessions, audit, events } = this.#dependencies;
     const { admin, device } = await this.#checkPassword(credentials, client);
     await twoFactor
       .verify(admin, { code, limit: passwordGuard.forCode(device), slot: slotOf(device) })
@@ -55,6 +55,7 @@ export class AuthService {
     // Mật khẩu hoặc 2 lớp vừa đổi trong lúc đang đăng nhập, nên phải làm lại từ đầu.
     if (!started) throw new AppError('INVALID_CREDENTIALS');
 
+    if (admin.twoFactor) await emailCodes.forgive(device);
     if (device === null) events.note('new_device');
     await audit.record({ action: 'login', actor: 'owner', result: 'success' });
     return this.#signedIn(admin.username, started, client.deviceToken ?? null);

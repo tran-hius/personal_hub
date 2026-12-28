@@ -6,9 +6,10 @@
 ## 1. Tự lưu bài nháp
 
 - **BR-37.** Bài **nháp** tự lưu lên máy chủ khi ngừng gõ 3 giây. Bài **đã đăng** không bao giờ tự lưu, phải bấm Save, để người đọc không thấy phần đang viết dở.
-- **BR-38.** Đang có xung đột hoặc lần lưu trước bị lỗi thì thôi tự lưu, cho tới khi bạn sửa tiếp hoặc chọn giữ bản nào.
+- **BR-38.** Tự lưu gặp xung đột thì chỉ hiện một dòng báo và tạm dừng, không bật hộp thoại chen vào lúc đang gõ. Bấm **Choose a version** thì mới hỏi giữ bản nào. Lưu bị lỗi thì thôi, cho tới khi bạn sửa tiếp.
+- Đổi loại bài thì đợi bạn bấm Save, vì ghi chú thay luôn tiêu đề và mô tả.
 - Bản lưu tạm trong trình duyệt vẫn còn, cho lúc mất mạng.
-- Lịch sử giữ 10 bản gần nhất và thưa dần về trước như cũ, nên tự lưu không đẩy mất bản cũ.
+- Lịch sử: bản bạn tự bấm lưu luôn được cất. Bản tự lưu chỉ cất cách nhau ít nhất 5 phút, nên buổi viết dài không đẩy mất bản cũ. Vì vậy `articles` có thêm `isAutosaved`, và `PATCH` nhận thêm `isAutosave`.
 
 ## 2. Hộp ý tưởng
 
@@ -31,6 +32,7 @@ Collection `ideas`: `{ _id, text, createdAt }`.
 
 - **BR-40.** Loại bài mới `note`. Chỉ cần có nội dung là đăng được.
 - **BR-41.** Máy chủ tự đặt tiêu đề của note từ dòng chữ đầu tiên (tối đa 80 ký tự), và mô tả từ phần chữ sau đó. Nhờ vậy tìm kiếm, link chia sẻ, RSS chạy được mà bạn không phải điền gì.
+- Trên `/notes`, mỗi note có tên neo riêng, để bấm nguồn của note này không nhảy sang note kia.
 - Note có trang riêng ở `/posts/<slug>`, và trang `/notes` hiện đủ nội dung các note, mới nhất trước.
 - Note không nằm trong danh sách **Posts**, để hai loại không lẫn vào nhau.
 
@@ -42,7 +44,7 @@ Collection `ideas`: `{ _id, text, createdAt }`.
 
 Cảnh rừng đêm giữ nguyên. Mục nào trống thì ẩn.
 
-1. **Đọc tiếp:** bài đang đọc dở, từ 5% tới 90%. Chỉ lưu trong trình duyệt của người đọc, giữ một bài gần nhất, quá 30 ngày thì bỏ.
+1. **Đọc tiếp:** bài đang đọc dở, từ 5% tới 90%. Chỉ lưu trong trình duyệt của người đọc, giữ một bài gần nhất, quá 30 ngày thì bỏ. Đã đọc hết thì cuộn ngược lên cũng không tính là đang đọc dở.
 2. **Bài nổi bật:** bài ghim gần nhất, có ảnh lớn nếu bài có ảnh bìa. Chưa ghim bài nào thì ẩn. Không lặp lại ở danh sách bên dưới.
 3. **Bài gần đây** và **Notes** cạnh nhau trên màn hình rộng.
 4. **Dự án**, **chuỗi bài** như cũ.

@@ -21,6 +21,8 @@ export type Article = {
   deletedAt: Date | null;
   purgeAt: Date | null;
   version: number;
+  /** Bản đang lưu là do trình soạn tự lưu, chưa ai bấm lưu hay đăng. */
+  isAutosaved: boolean;
   createdAt: Date;
   /** Ngày cập nhật người đọc thấy. Chỉ đổi khi sửa các phần trong `CONTENT_FIELDS`. */
   contentUpdatedAt: Date;
@@ -79,6 +81,7 @@ export function createArticle(id: string, type: ArticleType, now: Date): Article
     deletedAt: null,
     purgeAt: null,
     version: 1,
+    isAutosaved: false,
     createdAt: now,
     contentUpdatedAt: now,
     updatedAt: now,
@@ -96,13 +99,18 @@ export function assertNotInTrash({ deletedAt }: Pick<Article, 'deletedAt'>): voi
 /** Mọi thay đổi của một bài đều đi qua đây, để phiên bản luôn tăng. */
 export const withChange = <C extends Partial<Article>>(article: Article, change: C, now: Date) => ({
   ...article,
+  isAutosaved: false,
   ...change,
   version: article.version + 1,
   updatedAt: now,
 });
 
 /** Trả về chính bài cũ khi không có gì khác, để lưu hai lần không làm tăng phiên bản. */
-export function editArticle(article: Article, edit: ArticleEdit, now: Date): Article {
+export function editArticle(
+  article: Article,
+  { isAutosave = false, ...edit }: ArticleEdit & { isAutosave?: boolean | undefined },
+  now: Date,
+): Article {
   assertNotInTrash(article);
   const changes = Object.entries(edit).filter(
     ([field, value]) =>
@@ -115,7 +123,11 @@ export function editArticle(article: Article, edit: ArticleEdit, now: Date): Art
   const contentChanged = changes.some(([field]) => CONTENT_FIELDS.has(field));
   return withChange(
     article,
-    { ...Object.fromEntries(changes), ...(contentChanged && { contentUpdatedAt: now }) },
+    {
+      ...Object.fromEntries(changes),
+      isAutosaved: isAutosave,
+      ...(contentChanged && { contentUpdatedAt: now }),
+    },
     now,
   );
 }

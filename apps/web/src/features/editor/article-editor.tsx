@@ -6,6 +6,7 @@ import { titleOf } from '../articles/title-of.ts';
 import { TrashDialog } from '../articles/trash-dialog.tsx';
 import { ReferenceManager } from '../references/reference-manager.tsx';
 import { ArticleDetails } from './article-details.tsx';
+import { AutosavePaused } from './autosave-paused.tsx';
 import { ContentTab } from './content-tab.tsx';
 import { EditorBar } from './editor-bar.tsx';
 import { EditorDialogs } from './editor-dialogs.tsx';
@@ -150,6 +151,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticle }) {
           setDialog('trash');
         }}
       />
+      {saving.isAutosavePaused && <AutosavePaused run={saving.run} />}
       {saving.error && (
         <SaveProblems
           error={saving.error}

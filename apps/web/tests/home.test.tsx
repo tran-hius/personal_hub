@@ -1,7 +1,8 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, renderHook, screen, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { readingPlace } from '../src/features/reading/reading-place.ts';
+import { useReadingPlace } from '../src/features/reading/use-reading-place.ts';
 import { homeOf } from '../src/features/site/site-data.server.ts';
 import HomePage from '../src/pages/public/home.tsx';
 import { sampleSnapshot } from './support/snapshot.ts';
@@ -14,6 +15,7 @@ beforeEach(() => {
   }));
 });
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -130,5 +132,20 @@ describe('đọc tiếp', () => {
     localStorage.setItem('personal-hub:reading', '{"slug":1}');
     await openHome();
     expect(sectionTitles()).toContain('Recent posts');
+  });
+
+  test('đọc hết rồi cuộn ngược lên đầu thì bài đó không quay lại', () => {
+    vi.useFakeTimers();
+    const element = document.createElement('div');
+    const { result } = renderHook(() => useReadingPlace({ slug: 'a', title: 'A' }));
+    result.current.current = element;
+    const scrollTo = (share: number) => {
+      const height = window.innerHeight + 1000;
+      element.getBoundingClientRect = () => ({ top: -1000 * share, height }) as DOMRect;
+      window.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(1000);
+      return readingPlace.find()?.percent ?? null;
+    };
+    expect([0.4, 0.95, 0.4].map(scrollTo)).toEqual([40, null, null]);
   });
 });

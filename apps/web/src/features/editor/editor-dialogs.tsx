@@ -1,9 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
 import type { Blocker } from 'react-router';
 import { formatDateTime } from '../../components/format-date.ts';
 import { Notice } from '../../components/notice.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Modal, ModalActions } from '../../components/modal.tsx';
 import { messageOf } from '../../services/api-error.ts';
+import { articlesApi } from '../../services/articles-api.ts';
 import type { ArticleForm } from './use-article-form.ts';
 import type { BackupState } from './use-backup.ts';
 import type { SaveArticle } from './use-save-article.ts';
@@ -41,10 +43,19 @@ function RecoveryDialog({ backup, form }: { backup: BackupState; form: ArticleFo
 }
 
 /** Bài đã được lưu ở cửa sổ khác. Không bao giờ tự chọn thay chủ trang. */
-function ConflictDialog({ hasConflict, conflict, dismissError, wasPublishing }: SaveArticle) {
+function ConflictDialog({ saving, form }: { saving: SaveArticle; form: ArticleForm }) {
+  const { hasConflict, isAutosavePaused, conflict, dismissError, wasPublishing } = saving;
+  const isOpen = hasConflict && !isAutosavePaused;
+  const { id, status } = form.article;
+  const { data: latest } = useQuery({
+    queryKey: ['conflict', id],
+    queryFn: () => articlesApi.get(id),
+    enabled: isOpen,
+    gcTime: 0,
+  });
   return (
     <Modal
-      open={hasConflict}
+      open={isOpen}
       onClose={dismissError}
       title="This post was edited somewhere else"
       description={
@@ -55,6 +66,12 @@ function ConflictDialog({ hasConflict, conflict, dismissError, wasPublishing }: 
             {wasPublishing && ", and the post won't be published until you check it"}. Overwriting
             only replaces the parts you edited.
           </p>
+          {latest?.status === 'published' && status === 'draft' && (
+            <p>
+              <strong>The other version is published.</strong> If you overwrite it, readers will see
+              it right away.
+            </p>
+          )}
         </>
       }
     >
@@ -116,7 +133,7 @@ type EditorDialogsProps = {
 export const EditorDialogs = ({ form, backup, saving, blocker }: EditorDialogsProps) => (
   <>
     <RecoveryDialog backup={backup} form={form} />
-    <ConflictDialog {...saving} />
+    <ConflictDialog saving={saving} form={form} />
     <LeaveDialog blocker={blocker} isKept={!backup.isUnavailable} />
   </>
 );

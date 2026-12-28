@@ -29,16 +29,16 @@ export type RevisionDate = Pick<ArticleRevision, 'id' | 'createdAt'>;
 const ALWAYS_KEPT = 10;
 
 /**
- * Khi có quá `limit` bản thì bỏ những bản nằm sát bản đứng ngay sau nó nhất. Nhờ vậy lịch sử cũ thưa dần
- * nhưng vẫn trải đều, và bản đầu tiên không mất chỉ vì một buổi lưu nhiều lần. `revisions` xếp mới trước.
+ * Khi có quá `limit` bản thì bỏ bản nào để lại khoảng trống nhỏ nhất giữa hai bản hai bên nó. Nhờ vậy lịch sử cũ
+ * thưa dần nhưng vẫn trải đều. Bản đầu tiên không bao giờ bị bỏ. `revisions` xếp mới trước.
  */
 export function chooseSurplus(revisions: RevisionDate[], limit: number): string[] {
   const kept = [...revisions];
   const surplus: string[] = [];
   while (kept.length > limit) {
     let [closest, smallestGap] = [ALWAYS_KEPT, Infinity];
-    for (let index = ALWAYS_KEPT; index < kept.length; index++) {
-      const [newer, older] = [kept[index - 1], kept[index]];
+    for (let index = ALWAYS_KEPT; index < kept.length - 1; index++) {
+      const [newer, older] = [kept[index - 1], kept[index + 1]];
       const gap = (newer?.createdAt.getTime() ?? 0) - (older?.createdAt.getTime() ?? 0);
       if (gap < smallestGap) [closest, smallestGap] = [index, gap];
     }

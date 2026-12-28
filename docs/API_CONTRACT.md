@@ -117,7 +117,7 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | `DELETE /api/admin/ideas/:id` | | `204`. Xóa hẳn, không vào thùng rác |
 | `POST /api/admin/ideas/:id/draft` | | `201`, `AdminArticle`. Bài hiện ra và ý biến mất trong cùng một transaction |
 | `GET /api/admin/articles/:id` | | `AdminArticle` |
-| `PATCH /api/admin/articles/:id` | `version` và các trường của `ArticleInput`. Đổi phần chữ của bài thì bản đang lưu được cất vào lịch sử | `AdminArticle` |
+| `PATCH /api/admin/articles/:id` | `version` và các trường của `ArticleInput`, thêm `isAutosave: true` khi trình soạn tự lưu. Đổi phần chữ của bài thì bản đang lưu được cất vào lịch sử | `AdminArticle` |
 | `GET /api/admin/articles/:id/revisions` | | Mảng `RevisionItem`, mới nhất trước, tối đa 30 |
 | `GET /api/admin/articles/:id/revisions/:revisionId` | | `Revision`. Mở lại là việc của trình soạn: đặt nội dung vào rồi lưu như một lần sửa |
 | `POST /api/admin/articles/:id/publish` | `{ version }` | `AdminArticle` |

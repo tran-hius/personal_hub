@@ -18,6 +18,10 @@ function summaryOf(content: string) {
   }
 }
 
+/** Ghi chú chỉ có biểu tượng thì tên không tạo được địa chỉ, mà người viết cũng không có ô để tự đặt. */
+const titleForSlug = (type: Article['type'], title: string) =>
+  type === 'note' && title !== '' && toSlug(title, 1) === '' ? 'Note' : title;
+
 /** Các trường đi theo những gì người viết vừa sửa, nên không ai phải điền tay. */
 export class ArticleFieldsService {
   readonly #slugs: ArticleSlugService;
@@ -32,10 +36,9 @@ export class ArticleFieldsService {
   async derive(current: Article, input: Input, transaction: Transaction): Promise<Derived> {
     const next = { ...current, ...input };
     const summary = next.type === 'note' ? summaryOf(next.content) : null;
-    // Ghi chú chỉ có biểu tượng thì tên không tạo được địa chỉ, mà người viết cũng không có ô để tự đặt.
-    const title =
-      summary && toSlug(summary.title, 1) === '' ? 'Note' : (summary?.title ?? next.title);
-    const slug = input.slug ?? (await this.#slugs.forTitle(current, title, transaction));
+    const title = titleForSlug(next.type, summary?.title ?? next.title);
+    const named = { ...current, title: titleForSlug(current.type, current.title) };
+    const slug = input.slug ?? (await this.#slugs.forTitle(named, title, transaction));
     const texts = [next.content, ...next.references.flatMap(({ url }) => url ?? [])];
     const { coverMediaId } = next;
     const previousIds = current.mediaIds;
