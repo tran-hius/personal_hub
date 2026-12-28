@@ -4,6 +4,7 @@ import type { ImageStorage } from './interfaces/image-storage.ts';
 import type { AiDefaults, LanguageModelProviders } from './interfaces/language-model.ts';
 import type { Logger } from './interfaces/logger.ts';
 import type { NewsSource, PageReader } from './interfaces/research.ts';
+import type { SecurityEvents } from './interfaces/security-events.ts';
 import type { SitePublisher } from './interfaces/site-publisher.ts';
 import { ArticleChangeService } from './services/article-change.service.ts';
 import { ArticlePurgeService } from './services/article-purge.service.ts';
@@ -36,31 +37,34 @@ import { SnapshotService } from './services/snapshot.service.ts';
 import { StatsService } from './services/stats.service.ts';
 import { TopicService } from './services/topic.service.ts';
 import { TrashService } from './services/trash.service.ts';
+import { createSecurityServices, type SecurityOptions } from './security-container.ts';
 import { SecretBox } from './utils/secret-box.ts';
 
-type ContainerOptions = AccountOptions & {
-  databaseHealth: DatabaseHealth;
-  storage: ImageStorage;
-  publisher: SitePublisher;
-  logger: Logger;
-  assistant: {
-    providers: LanguageModelProviders;
-    defaults: AiDefaults;
-    news: NewsSource;
-    pages: PageReader;
+type ContainerOptions = AccountOptions &
+  Pick<SecurityOptions, 'alerting'> & {
+    databaseHealth: DatabaseHealth;
+    storage: ImageStorage;
+    publisher: SitePublisher;
+    logger: Logger;
+    assistant: {
+      providers: LanguageModelProviders;
+      defaults: AiDefaults;
+      news: NewsSource;
+      pages: PageReader;
+    };
   };
-};
 
 type AccountServices = ReturnType<typeof createAccountServices>;
+type ContentOptions = ContainerOptions & { events: SecurityEvents };
 
 /** Các quy tắc mà nhiều service nội dung cùng dùng. */
 function createContentRules(
-  { repositories, clock, publisher, logger }: ContainerOptions,
+  { repositories, clock, publisher, logger, events }: ContentOptions,
   audit: AccountServices['audit'],
 ) {
   const { articles, articleQueries, media, revisions, series, settings, transactions, views } =
     repositories;
-  const siteBuild = new SiteBuildService({ settings, publisher, clock, logger });
+  const siteBuild = new SiteBuildService({ settings, publisher, clock, logger, events });
   const contentChange = new ContentChangeService({ settings, transactions, siteBuild });
   const links = { media, articles: articleQueries, revisions, settings, clock };
   const mediaLinks = new MediaLinkService(links);
@@ -74,14 +78,14 @@ function createContentRules(
 }
 
 function createContentServices(
-  options: ContainerOptions,
+  options: ContentOptions,
   {
     audit,
     passwordCheck,
     passwordGuard,
   }: Pick<AccountServices, 'audit' | 'passwordCheck' | 'passwordGuard'>,
 ) {
-  const { repositories, clock, storage, logger } = options;
+  const { repositories, clock, storage, logger, events } = options;
   const { articles, articleQueries: queries, media, settings, topics, transactions } = repositories;
   const { siteBuild, contentChange, mediaLinks, changes, purger } = createContentRules(
     options,
@@ -95,7 +99,7 @@ function createContentServices(
   const change = { changes, publishCheck, view, clock };
   const writing = { articles, queries, topics, slugs, mediaLinks, revisions };
   const removal = { purger, queries, transactions, clock };
-  const cleaning = { articles, media, storage, mediaLinks, siteBuild, logger };
+  const cleaning = { articles, media, storage, mediaLinks, siteBuild, logger, events };
   return {
     siteBuild,
     revisions,
@@ -171,12 +175,15 @@ export function createContainer(options: ContainerOptions) {
     transactions,
     views,
   } = repositories;
-  const accountServices = createAccountServices(options);
-  const contentServices = createContentServices(options, accountServices);
+  const securityServices = createSecurityServices(options);
+  const events = securityServices.monitor;
+  const accountServices = createAccountServices({ ...options, events });
+  const contentServices = createContentServices({ ...options, events }, accountServices);
   const publicContent = new PublicContentService(
     new SnapshotService({ queries, topics, media, series, settings, transactions, clock }),
   );
   return {
+    ...securityServices,
     ...accountServices,
     ...contentServices,
     publicContent,

@@ -32,6 +32,7 @@ export default [
     route('series', 'pages/admin/series.tsx'),
     route('media', 'pages/admin/media.tsx'),
     route('activity', 'pages/admin/activity.tsx'),
+    route('security', 'pages/admin/security.tsx'),
     route('trash', 'pages/admin/trash.tsx'),
     route('writer', 'pages/admin/writer.tsx'),
     route('settings', 'pages/admin/settings.tsx'),

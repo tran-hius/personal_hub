@@ -1,6 +1,7 @@
 import { SITE_NAME } from '@personal-hub/shared';
 import {
   Activity,
+  Bell,
   Feather,
   FileText,
   Images,
@@ -16,15 +17,24 @@ import { useCurrentInView } from '../../components/use-current-in-view.ts';
 import { useArticles, useTrash } from '../articles/article-lists.ts';
 import { SignOutButton } from '../auth/sign-out-button.tsx';
 import { CommandButton } from '../command/command-button.tsx';
+import { useSecurityWatch } from '../security/use-security.ts';
 import { SiteBuildStatus } from '../settings/site-build-status.tsx';
 import { useTopics } from '../topics/use-topics.ts';
 
-type NavItem = { to: string; label: string; Icon: LucideIcon; count?: number | undefined };
+type NavItem = {
+  to: string;
+  label: string;
+  Icon: LucideIcon;
+  count?: number | undefined;
+  /** Số thứ chưa xem, nổi bật hơn `count`. Bằng 0 thì không hiện. */
+  unread?: number | undefined;
+};
 
 function useNavItems(): NavItem[] {
   const articles = useArticles({ page: 1 });
   const topics = useTopics();
   const trash = useTrash(1);
+  const security = useSecurityWatch();
   return [
     { to: '/admin', label: 'Overview', Icon: LayoutDashboard },
     { to: '/admin/articles', label: 'Posts', Icon: FileText, count: articles.data?.meta.total },
@@ -32,13 +42,14 @@ function useNavItems(): NavItem[] {
     { to: '/admin/series', label: 'Series', Icon: ListOrdered },
     { to: '/admin/media', label: 'Images', Icon: Images },
     { to: '/admin/activity', label: 'Activity', Icon: Activity },
+    { to: '/admin/security', label: 'Security', Icon: Bell, unread: security.data?.unread },
     { to: '/admin/trash', label: 'Trash', Icon: Trash2, count: trash.data?.meta.total },
     { to: '/admin/writer', label: 'AI writer', Icon: Feather },
     { to: '/admin/settings', label: 'Settings', Icon: Settings },
   ];
 }
 
-const NavItemLink = ({ to, label, Icon, count }: NavItem) => (
+const NavItemLink = ({ to, label, Icon, count, unread = 0 }: NavItem) => (
   <NavLink
     to={to}
     end={to === '/admin'}
@@ -49,13 +60,19 @@ const NavItemLink = ({ to, label, Icon, count }: NavItem) => (
     {count !== undefined && (
       <span className="ml-auto pl-2 font-mono text-xs tabular-nums">{count}</span>
     )}
+    {unread > 0 && (
+      <span className="relative ml-auto rounded-full bg-destructive px-2 font-mono text-xs leading-5 text-background tabular-nums">
+        {unread}
+        <span className="sr-only"> unread</span>
+      </span>
+    )}
   </NavLink>
 );
 
 /** Thanh bên trên máy tính. Trên điện thoại là phần đầu trang, menu cuộn ngang. */
 export function AdminSidebar() {
   const items = useNavItems();
-  const menuRef = useCurrentInView(items.map(({ count }) => count).join());
+  const menuRef = useCurrentInView(items.map(({ count, unread }) => `${count}/${unread}`).join());
   return (
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-4 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:overflow-y-auto lg:border-r lg:border-b-0">
       <p className="mr-auto px-3 font-serif text-2xl font-semibold lg:mr-0 lg:py-3">{SITE_NAME}</p>

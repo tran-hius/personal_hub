@@ -1,6 +1,7 @@
 import type { Db, IndexDescription } from 'mongodb';
 
-const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+const ONE_DAY_SECONDS = 24 * 60 * 60;
+const ONE_YEAR_SECONDS = 365 * ONE_DAY_SECONDS;
 /** Xóa document ngay khi tới thời điểm ghi trong trường được đánh index. */
 const EXPIRE_AT_FIELD = { expireAfterSeconds: 0 };
 
@@ -35,6 +36,11 @@ export const INDEXES: Record<string, IndexDescription[]> = {
     { key: { expiresAt: 1 }, ...EXPIRE_AT_FIELD },
   ],
   audit_logs: [{ key: { at: 1 }, expireAfterSeconds: ONE_YEAR_SECONDS }],
+  security_alerts: [
+    { key: { firstAt: 1 }, expireAfterSeconds: 90 * ONE_DAY_SECONDS },
+    { key: { kind: 1, firstAt: -1 } },
+  ],
+  security_counts: [{ key: { hour: 1 }, unique: true, expireAfterSeconds: 7 * ONE_DAY_SECONDS }],
   article_revisions: [{ key: { articleId: 1, createdAt: -1 } }, { key: { mediaIds: 1 } }],
   article_views: [{ key: { articleId: 1, day: 1 }, unique: true }, { key: { day: 1 } }],
   referrer_views: [

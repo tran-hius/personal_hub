@@ -19,6 +19,8 @@
 | Số lần sai mật khẩu | `auth_attempts` | Tự xóa khi hết hạn |
 | Thiết bị quen | `known_devices` | Tối đa 10, chỉ lưu bản băm, tự xóa sau 180 ngày không dùng |
 | Nhật ký | `audit_logs` | Chỉ thêm, không sửa |
+| Thông báo bảo mật | `security_alerts` | Chỉ có loại, mức và số lần, tự xóa sau 90 ngày |
+| Số đếm bảo mật theo giờ | `security_counts` | Tự xóa sau 7 ngày |
 | Bản cũ của bài | `article_revisions` | Tối đa 30 bản mỗi bài |
 | Lượt xem bài | `article_views` | Mỗi bài mỗi ngày một document |
 | Lượt xem theo trang giới thiệu | `referrer_views` | Mỗi tên miền mỗi ngày một document |
@@ -200,6 +202,8 @@ erDiagram
 | `auth_attempts` | TTL trên `expiresAt` | Tự dọn |
 | `known_devices` | `tokenHash` duy nhất; TTL trên `expiresAt` | Nhận ra thiết bị, tự dọn |
 | `audit_logs` | TTL trên `at`, 365 ngày | Tự xóa nhật ký sau một năm (OQ-06) |
+| `security_alerts` | TTL trên `firstAt`, 90 ngày; `kind, firstAt` | Xếp mới trước, tự dọn, tìm thông báo cùng loại để gộp |
+| `security_counts` | `hour` duy nhất, kèm TTL 7 ngày | Cộng dồn theo giờ, tự dọn |
 | `article_revisions` | `articleId, createdAt`; `mediaIds` | Mở lịch sử, biết ảnh nào còn nằm trong bản cũ |
 | `article_views` | `articleId, day` duy nhất; `day` | Cộng dồn, thống kê theo khoảng ngày |
 | `referrer_views` | `host, day` duy nhất; TTL trên `day`, 365 ngày | Cộng dồn, tự dọn |
@@ -277,7 +281,7 @@ Lưu ý:
 **Lệnh `pnpm db:backup` và `pnpm db:restore`** (cách dùng ở [OPERATIONS](OPERATIONS.md) mục 9):
 
 - Đọc mọi collection tại đúng một thời điểm, ghi ra một file nén có dòng tổng ở cuối. File thiếu dòng hoặc bị cắt thì không dùng để khôi phục được.
-- Không sao lưu `admins`, `refresh_tokens`, `auth_attempts`, `known_devices`, để file sao lưu không chứa gì dùng để đăng nhập.
+- Không sao lưu `admins`, `refresh_tokens`, `auth_attempts`, `known_devices`, `security_alerts`, `security_counts`, để file sao lưu không chứa gì dùng để đăng nhập.
 - Khôi phục ghi vào các collection tạm rồi mới đổi tên vào chỗ thật. Đứt mạng giữa chừng thì dữ liệu cũ còn nguyên. Nhật ký chỉ được thêm vào, không bị thay.
 - `contentVersion` sau khi khôi phục lớn hơn mọi số từng dùng, để trang công khai được tạo lại.
 
@@ -350,5 +354,7 @@ Theo [SECURITY_PLAN](SECURITY_PLAN.md) và ADR-054.
 |---|---|---|
 | `auth_attempts` | Thêm `resetAt`, `strikes`. `expiresAt` nay chỉ là lúc được xóa | Phải nhớ các lần bị khóa trước thêm 24 giờ để khóa lâu dần, nên lúc hết khóa và lúc xóa không còn trùng nhau |
 | `known_devices` | Mới: `tokenHash`, `lastUsedAt`, `expiresAt` | Nhận ra trình duyệt từng đăng nhập đúng |
+| `security_alerts` | Mới: `kind`, `severity`, `count`, `firstAt`, `lastAt`, `readAt` | Thông báo bất thường (ADR-056) |
+| `security_counts` | Mới: `hour`, `failedLogins`, `blockedCalls`, `serverErrors` | Con số 24 giờ qua, còn nguyên khi API ngủ dậy |
 
 Document cũ thiếu `resetAt` thì được đếm lại từ đầu, không cần chuyển đổi.

@@ -1,3 +1,4 @@
+import { RecordedEvents } from '../support/in-memory-security.ts';
 import { beforeAll, expect, test } from 'vitest';
 import { createAccountServices } from '../../src/account-container.ts';
 import { ensureIndexes } from '../../src/repositories/indexes.ts';
@@ -11,6 +12,7 @@ const { client, db } = useTestDatabase();
 const repositories = createMongoRepositories(client, db);
 const createServices = (auditLogs = repositories.auditLogs) =>
   createAccountServices({
+    events: new RecordedEvents(),
     repositories: { ...repositories, auditLogs },
     clock: () => new Date(),
     accessTokenSecret: 's'.repeat(64),

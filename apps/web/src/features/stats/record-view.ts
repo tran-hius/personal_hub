@@ -1,4 +1,5 @@
 import type { RecordViewInput } from '@personal-hub/shared';
+import { API_ORIGIN } from '../../services/api-origin.ts';
 import { ownerDevice } from '../../services/owner-device.ts';
 
 const KEY = 'personal-hub:viewed';
@@ -38,7 +39,7 @@ function markViewed(slug: string): boolean {
 /** Báo một lượt đọc, mỗi bài một lần mỗi ngày. Không gửi được thì thôi, người đọc không cần biết. */
 export function recordView(slug: string): void {
   if (ownerDevice.isOwner() || !markViewed(slug)) return;
-  void fetch(`/api/public/articles/${slug}/views`, {
+  void fetch(`${API_ORIGIN}/api/public/articles/${slug}/views`, {
     method: 'POST',
     keepalive: true,
     headers: { 'Content-Type': 'application/json' },

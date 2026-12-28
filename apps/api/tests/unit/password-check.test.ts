@@ -1,3 +1,4 @@
+import { RecordedEvents } from '../support/in-memory-security.ts';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { PasswordCheckService } from '../../src/services/password-check.service.ts';
 import { PasswordGuard } from '../../src/services/password-guard.service.ts';
@@ -42,7 +43,7 @@ beforeEach(async () => {
   now = new Date();
   await admins.insert({ username: 'hieu', passwordHash: 'băm', createdAt: now, updatedAt: now });
   service = new PasswordCheckService(admins);
-  guard = new PasswordGuard(authAttempts, () => now);
+  guard = new PasswordGuard(authAttempts, () => now, new RecordedEvents());
 });
 
 test('100 yêu cầu cùng lúc từ một địa chỉ: đúng 5 lần được đem so mật khẩu', async () => {

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CloudinaryImageStorage } from '../../src/repositories/cloudinary-image-storage.ts';
 import { HttpSitePublisher } from '../../src/repositories/http-site-publisher.ts';
+import { ResendAlertSender } from '../../src/repositories/resend-alert-sender.ts';
 
 const NOW = new Date('2026-12-27T02:00:00.000Z');
 const ID = '0123456789abcdef01234567';
@@ -122,5 +123,33 @@ describe('nơi đăng web', () => {
     expect(await publisher.publishedVersion()).toBeNull();
     fetchMock.mockRejectedValueOnce(new Error('ngủ'));
     expect(await publisher.publishedVersion()).toBeNull();
+  });
+});
+
+describe('email báo động', () => {
+  const sender = new ResendAlertSender({ apiKey: 're_bimat', to: 'hieu@example.com' });
+  const message = { subject: 'Tiêu đề', text: 'Nội dung' };
+
+  test('gửi đúng một email chữ thường tới chủ trang', async () => {
+    answer({ id: 'x' });
+    await sender.send(message);
+    const [url, init] = fetchMock.mock.lastCall ?? [];
+    expect(url).toBe('https://api.resend.com/emails');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer re_bimat');
+    expect(JSON.parse(init?.body as string)).toEqual({
+      from: 'HieuTran.in <onboarding@resend.dev>',
+      to: ['hieu@example.com'],
+      ...message,
+    });
+  });
+
+  test('bị từ chối hoặc mất mạng thì ném lỗi, không lộ khóa và địa chỉ nhận', async () => {
+    answer({ message: 'khóa re_bimat của hieu@example.com sai' }, 403);
+    fetchMock.mockRejectedValueOnce(new Error('re_bimat'));
+    for (const reason of ['HTTP 403', "Couldn't reach"]) {
+      const error = await sender.send(message).catch((thrown: unknown) => thrown as Error);
+      expect(error).toMatchObject({ message: expect.stringContaining(reason) as string });
+      expect(String(error)).not.toMatch(/bimat|hieu@/);
+    }
   });
 });

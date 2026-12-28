@@ -1,3 +1,4 @@
+import { RecordedEvents } from '../support/in-memory-security.ts';
 import { dataOf, siteBuildSchema } from '@personal-hub/shared';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { SiteBuildService } from '../../src/services/site-build.service.ts';
@@ -129,7 +130,13 @@ describe('gộp yêu cầu', () => {
     await settings.initialize(clock());
     const publisher = new FakeSitePublisher();
     const { logger } = captureLogs();
-    const service = new SiteBuildService({ settings, publisher, clock, logger });
+    const service = new SiteBuildService({
+      settings,
+      publisher,
+      clock,
+      logger,
+      events: new RecordedEvents(),
+    });
     for (let i = 0; i < 5; i++) {
       service.schedule();
       await vi.advanceTimersByTimeAsync(5_000);

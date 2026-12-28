@@ -25,6 +25,8 @@ const DESIGN = {
   auth_attempts: ['expiresAt ttl=0'],
   known_devices: ['tokenHash unique', 'expiresAt ttl=0'],
   audit_logs: ['at ttl=31536000'],
+  security_alerts: ['firstAt ttl=7776000', 'kind,firstAt'],
+  security_counts: ['hour unique ttl=604800'],
   article_revisions: ['articleId,createdAt', 'mediaIds'],
   article_views: ['articleId,day unique', 'day'],
   referrer_views: ['host,day unique', 'day ttl=31536000'],

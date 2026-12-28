@@ -16,6 +16,7 @@ const { client, db } = useTestDatabase();
 const repositories = createMongoRepositories(client, db);
 const storage = new FakeImageStorage();
 const services = createContainer({
+  alerting: { sender: null, siteUrl: 'https://a.vn' },
   repositories,
   databaseHealth: new MongoDatabaseHealth(db),
   storage,

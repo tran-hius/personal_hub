@@ -275,10 +275,14 @@ default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 - Đặt `assetsInlineLimit: 0` trong Vite để font của KaTeX không bị nhúng dạng `data:` rồi bị chặn.
 - Mermaid đặt `layout: "dagre"`, để không tải thêm bộ bố cục 462 kB.
 - Trang quản trị cần thêm địa chỉ tải ảnh của Cloudinary, `https://api.cloudinary.com`. Đã chạy mọi luồng quản trị dưới chính sách này, với Cloudinary giả.
-- Câu hỏi gửi trợ lý viết bài gọi thẳng địa chỉ API, vì đi qua website thì câu trả lời bị giữ lại tới khi xong (ADR-050). API chỉ mở đường này cho đúng địa chỉ website, không nhận cookie, và vẫn đòi access token. Mọi đường khác vẫn đi qua website.
+- Câu hỏi gửi trợ lý viết bài gọi thẳng địa chỉ API, vì đi qua website thì câu trả lời bị giữ lại tới khi xong (ADR-050). Khi địa chỉ API nằm dưới tên miền website, mọi việc khác cũng gọi thẳng, để API thấy đúng địa chỉ từng người (ADR-055). API chỉ mở cho đúng địa chỉ website, kể cả cookie, và `requireOrigin` vẫn chặn trang lạ. `/api/internal` và `/api/health` không mở.
 - Chính sách và các quy tắc của nơi đăng web nằm ở hai chỗ: `render.yaml` cho Render, `apps/web/scripts/site-hosting.ts` cho bản chạy thử trên máy. Có test so hai chỗ này.
 
-### 7.5 Các rủi ro khác
+### 7.5 Giám sát
+
+`SecurityMonitor.note(kind)` là cửa duy nhất để các phần khác báo chuyện bất thường. Nó không đợi, không ném lỗi, đếm trong bộ nhớ và chỉ ghi database khi đủ ngưỡng. Ngưỡng nằm ở `apps/api/src/entities/security-alert.ts`, lời giải thích nằm ở `packages/shared/src/alert-texts.ts` để trang quản trị và email dùng chung. Trang quản trị hỏi lại mỗi phút, bỏ máy 10 phút thì thôi hỏi để API còn ngủ được. Xem ADR-056.
+
+### 7.6 Các rủi ro khác
 
 | Rủi ro | Biện pháp |
 |---|---|

@@ -1,4 +1,5 @@
 import type { Repositories } from './interfaces/repositories.ts';
+import type { SecurityEvents } from './interfaces/security-events.ts';
 import { AccessTokenService } from './services/access-token.service.ts';
 import { AccountService } from './services/account.service.ts';
 import { AuditService } from './services/audit.service.ts';
@@ -15,15 +16,21 @@ export type AccountOptions = {
   clock: Clock;
   accessTokenSecret: string;
 };
+type AccountContext = AccountOptions & { events: SecurityEvents };
 
 /** Phần tài khoản và đăng nhập. Test với MongoDB thật chỉ cần dựng riêng phần này. */
-export function createAccountServices({ repositories, clock, accessTokenSecret }: AccountOptions) {
+export function createAccountServices({
+  repositories,
+  clock,
+  accessTokenSecret,
+  events,
+}: AccountContext) {
   const { admins, auditLogs, authAttempts, knownDevices, refreshTokens, transactions } =
     repositories;
   const audit = new AuditService(auditLogs, clock);
   const accessTokens = new AccessTokenService(accessTokenSecret, clock);
   const passwordCheck = new PasswordCheckService(admins);
-  const passwordGuard = new PasswordGuard(authAttempts, clock);
+  const passwordGuard = new PasswordGuard(authAttempts, clock, events);
   const devices = new KnownDeviceService(knownDevices, clock, accessTokenSecret);
   const sessions = new SessionService({ admins, refreshTokens, transactions, clock });
   return {
@@ -41,6 +48,7 @@ export function createAccountServices({ repositories, clock, accessTokenSecret }
       sessions,
       accessTokens,
       audit,
+      events,
     }),
     deviceSessions: new DeviceSessionService({
       refreshTokens,

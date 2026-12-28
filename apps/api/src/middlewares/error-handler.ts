@@ -1,6 +1,7 @@
-import { ERRORS, type ErrorResponse } from '@personal-hub/shared';
+import { ERRORS, type AlertKind, type ErrorCode, type ErrorResponse } from '@personal-hub/shared';
 import type { ErrorRequestHandler } from 'express';
 import type { Logger } from '../interfaces/logger.ts';
+import type { SecurityEvents } from '../interfaces/security-events.ts';
 import { AppError } from '../utils/app-error.ts';
 import { requestIdOf } from './request-context.ts';
 
@@ -34,13 +35,24 @@ function toAppError(error: unknown, requestId: string): AppError {
   return new AppError('INTERNAL_ERROR', { requestId });
 }
 
+const EVENTS: Partial<Record<ErrorCode, AlertKind>> = {
+  INTERNAL_ERROR: 'server_errors',
+  RATE_LIMITED: 'blocked_calls',
+  TOO_MANY_ATTEMPTS: 'blocked_calls',
+};
+/** Chuyện đáng để ý phía sau một lỗi, nếu có. `path` phải viết thường, vì Express không phân biệt hoa thường. */
+const eventBehind = (code: ErrorCode, path: string): AlertKind | undefined =>
+  code === 'UNAUTHENTICATED' && path.startsWith('/api/admin') ? 'admin_probing' : EVENTS[code];
+
 /** Nơi duy nhất đổi lỗi thành response. Phải đăng ký sau cùng. */
-export function errorHandler(logger: Logger): ErrorRequestHandler {
-  return (error: unknown, _req, res, next) => {
+export function errorHandler(logger: Logger, events: SecurityEvents): ErrorRequestHandler {
+  return (error: unknown, req, res, next) => {
     const requestId = requestIdOf(res);
     const { code, message, details } = toAppError(error, requestId);
     const { status } = ERRORS[code];
 
+    const event = eventBehind(code, req.path.toLowerCase());
+    if (event) events.note(event);
     if (status >= 500) logger.error({ requestId, code, err: error }, 'lỗi khi xử lý request');
     if (res.headersSent) {
       next(error);

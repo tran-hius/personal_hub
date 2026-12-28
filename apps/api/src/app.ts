@@ -15,6 +15,7 @@ import { MediaController } from './controllers/media.controller.ts';
 import { PublicContentController } from './controllers/public-content.controller.ts';
 import { PublishingController } from './controllers/publishing.controller.ts';
 import { RevisionController } from './controllers/revision.controller.ts';
+import { SecurityController } from './controllers/security.controller.ts';
 import { SeriesController } from './controllers/series.controller.ts';
 import { SettingsController } from './controllers/settings.controller.ts';
 import { SiteBuildController } from './controllers/site-build.controller.ts';
@@ -73,6 +74,7 @@ const adminControllers = (services: Container): AdminControllers => ({
   revisions: new RevisionController(services.articles, services.revisions),
   activity: new ActivityController(services.audit, services.deviceSessions),
   stats: new StatsController(services.stats),
+  security: new SecurityController(services.security),
   assistant: new AssistantController(services.assistant, services.deviceSessions),
   assistantSettings: createSettingsControllers(services),
 });
@@ -91,9 +93,9 @@ export function createApp({
   const app = express();
   app.set('trust proxy', trustProxyHops);
 
-  app.use(requestContext(logger), identifyClient(clientIpHeader), helmet());
+  app.use(requestContext(logger), identifyClient(clientIpHeader, services.monitor), helmet());
   // Đứng trước mọi bước chặn, để trang web đọc được cả lời báo lỗi.
-  app.use('/api/admin/assistant/messages', allowDirectCalls(webOrigin));
+  app.use(['/api/auth', '/api/admin', '/api/public'], allowDirectCalls(webOrigin));
   // Chặn trang lạ trước khi đếm, để trang lạ không dùng hết lượt gọi của chủ trang.
   app.use(
     '/api/auth',
@@ -101,7 +103,7 @@ export function createApp({
     cookieParser(),
     identifyDevice(DEVICE_COOKIE, (token) => services.devices.readSigned(token)),
   );
-  app.use(rateLimits(clock));
+  app.use(rateLimits({ clock, events: services.monitor }));
   app.use(['/api/health', '/api/auth', '/api/admin', '/api/internal'], noStore);
   app.use('/api/admin', requireAccessToken(services.accessTokens));
   app.use('/api/internal', requireKey('X-Cleanup-Key', cleanupKey));
@@ -120,6 +122,6 @@ export function createApp({
   app.use('/api/admin', adminRoutes(adminControllers(services)));
   app.use('/api/internal', internalRoutes(new CleanupController(services.cleanup)));
 
-  app.use(notFound, errorHandler(logger));
+  app.use(notFound, errorHandler(logger, services.monitor));
   return app;
 }

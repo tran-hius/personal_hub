@@ -5,6 +5,7 @@ import type { AssistantController } from '../controllers/assistant.controller.ts
 import type { MediaController } from '../controllers/media.controller.ts';
 import type { PublishingController } from '../controllers/publishing.controller.ts';
 import type { RevisionController } from '../controllers/revision.controller.ts';
+import type { SecurityController } from '../controllers/security.controller.ts';
 import type { SeriesController } from '../controllers/series.controller.ts';
 import type { SettingsController } from '../controllers/settings.controller.ts';
 import type { SiteBuildController } from '../controllers/site-build.controller.ts';
@@ -18,6 +19,7 @@ import { assistantSettingsRoutes, type SettingsControllers } from './assistant-s
 import { mediaRoutes } from './media.routes.ts';
 import { publishingRoutes } from './publishing.routes.ts';
 import { revisionRoutes } from './revision.routes.ts';
+import { securityRoutes } from './security.routes.ts';
 import { seriesRoutes } from './series.routes.ts';
 import { settingsRoutes } from './settings.routes.ts';
 import { siteBuildRoutes } from './site-build.routes.ts';
@@ -36,6 +38,7 @@ export type AdminControllers = {
   revisions: RevisionController;
   activity: ActivityController;
   stats: StatsController;
+  security: SecurityController;
   assistant: AssistantController;
   assistantSettings: SettingsControllers;
 };
@@ -52,6 +55,7 @@ export function adminRoutes(controllers: AdminControllers): Router {
   router.use('/media', mediaRoutes(controllers.media));
   router.use('/settings', settingsRoutes(controllers.settings));
   router.use('/site-build', siteBuildRoutes(controllers.siteBuild));
+  router.use('/security', securityRoutes(controllers.security));
   router.use('/assistant/settings', assistantSettingsRoutes(controllers.assistantSettings));
   router.use('/assistant', assistantRoutes(controllers.assistant));
   router.use(activityRoutes(controllers.activity, controllers.stats));

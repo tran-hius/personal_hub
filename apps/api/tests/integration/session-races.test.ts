@@ -1,3 +1,4 @@
+import { RecordedEvents } from '../support/in-memory-security.ts';
 import { beforeAll, expect, test } from 'vitest';
 import { createAccountServices } from '../../src/account-container.ts';
 import { ensureIndexes } from '../../src/repositories/indexes.ts';
@@ -10,6 +11,7 @@ const passwordOf = (round: number) => `mat khau so ${round} rat dai`;
 
 const { client, db } = useTestDatabase();
 const { accounts, auth } = createAccountServices({
+  events: new RecordedEvents(),
   repositories: createMongoRepositories(client, db),
   clock: () => new Date(),
   accessTokenSecret: 's'.repeat(64),

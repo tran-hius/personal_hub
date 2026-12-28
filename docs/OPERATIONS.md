@@ -115,6 +115,16 @@ Lệnh thứ hai hiện nơi sắp ghi và bắt gõ lại tên database. Hãy n
 
 **Khóa nhầm chính mình ở máy mới:** đợi hết thời gian báo trên màn hình, hoặc dùng máy từng đăng nhập. Cần gấp thì chạy `pnpm account:reset-password:online`, lệnh này đặt mật khẩu mới và mở khóa luôn.
 
+**Địa chỉ API riêng** (ADR-055), để API đếm riêng từng người. Làm đúng thứ tự, web không bị gián đoạn:
+
+1. Trên Render, mở **hieutran-api > Settings > Custom Domains**, thêm `api.hieutrann.id.vn`. Xem Render có tính tiền không trước khi xác nhận.
+2. Ở PA Vietnam, thêm bản ghi `CNAME`, tên `api`, giá trị `hieutran-api.onrender.com`.
+3. Đợi Render báo đã có chứng chỉ. Mở `https://api.hieutrann.id.vn/api/health` phải thấy `"database":"up"`.
+4. Đổi `hieutran-api.onrender.com` thành `api.hieutrann.id.vn` ở `render.yaml`, đẩy lên. Kiểm tra `SNAPSHOT_URL` của `hieutran-web` trên Render đã đổi theo.
+5. Đăng nhập lại một lần, vì cookie cũ thuộc địa chỉ cũ. Trang **Security** phải hiện đúng địa chỉ mạng của bạn. Sẽ có một thông báo máy mới, đó là chính bạn. Đừng đổi lúc đang có người dò mật khẩu, vì máy lạ phải đợi tới một giờ.
+
+**Email báo động** (không bắt buộc): tạo tài khoản ở resend.com bằng đúng email muốn nhận tin, tạo một API key chỉ có quyền gửi. Trên **hieutran-api > Environment**, thêm `RESEND_API_KEY` và `ALERT_EMAIL_TO`, lưu. Vào trang **Security**, bấm **Send test alert**.
+
 ## 7. Lịch dọn thùng rác
 
 Trong repo GitHub, mở **Settings > Secrets and variables > Actions**:

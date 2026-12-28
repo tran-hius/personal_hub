@@ -44,6 +44,8 @@ const envSchema = z
     DEPLOY_HOOK_URL: orNull(z.url({ protocol: /^https$/ })),
     CLEANUP_KEY: orNull(keySchema),
     BUILD_KEY: orNull(keySchema),
+    RESEND_API_KEY: orNull(z.string().regex(/^re_\w{10,}$/)),
+    ALERT_EMAIL_TO: orNull(z.email()),
     GEMINI_API_KEY: orNull(z.string().regex(/^[\w.-]{20,}$/)),
     GEMINI_MODEL: optional(z.string().regex(/^[\w.-]+$/)),
   })
@@ -75,6 +77,8 @@ const EXPECTED: Record<keyof z.infer<typeof envSchema>, string> = {
   DEPLOY_HOOK_URL: 'địa chỉ https của nơi đăng web, hoặc để trống',
   CLEANUP_KEY: 'chuỗi ngẫu nhiên từ 43 ký tự khác ACCESS_TOKEN_SECRET, hoặc để trống',
   BUILD_KEY: 'chuỗi ngẫu nhiên từ 43 ký tự khác hai khóa trên, hoặc để trống',
+  RESEND_API_KEY: 'khóa bắt đầu bằng re_ lấy ở Resend, hoặc để trống',
+  ALERT_EMAIL_TO: 'email nhận thông báo, hoặc để trống',
   GEMINI_API_KEY: 'khóa lấy ở Google AI Studio, hoặc để trống',
   GEMINI_MODEL: `tên model của Gemini, hoặc để trống để dùng ${DEFAULT_MODEL}`,
 };
@@ -92,6 +96,8 @@ export type Env = {
   deployHookUrl: string | null;
   cleanupKey: string | null;
   buildKey: string | null;
+  /** Chỉ có khi đủ cả khóa lẫn email nhận. */
+  alertEmail: { apiKey: string; to: string } | null;
   gemini: { apiKey: string | null; model: string };
 };
 
@@ -128,6 +134,10 @@ export function readEnv(source: Record<string, string | undefined>): Env {
     deployHookUrl: data.DEPLOY_HOOK_URL,
     cleanupKey: data.CLEANUP_KEY,
     buildKey: data.BUILD_KEY,
+    alertEmail:
+      data.RESEND_API_KEY && data.ALERT_EMAIL_TO
+        ? { apiKey: data.RESEND_API_KEY, to: data.ALERT_EMAIL_TO }
+        : null,
     gemini: {
       apiKey: data.GEMINI_API_KEY,
       model: data.GEMINI_MODEL ?? DEFAULT_MODEL,

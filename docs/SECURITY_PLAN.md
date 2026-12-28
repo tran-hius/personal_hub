@@ -1,7 +1,8 @@
 # SECURITY PLAN: Rate limiting, giám sát và Cloudflare
 
-- Phiên bản: 1.1, ngày 28/12/2026
-- Trạng thái: đợt 1 bạn bảo làm tối 28/12, đã viết code. Đợt 2 và 3 chưa bắt đầu.
+- Phiên bản: 1.2, ngày 29/12/2026
+- Trạng thái: đợt 1 đã chạy trên web. Đo từ hai mạng cho thấy gọi qua `hieutrann.id.vn/api` thì mọi người bị đếm chung, cách sửa ở ADR-055 đang chờ tên miền `api`. Đợt 2 đã viết code. Đợt 3 chưa bắt đầu.
+- Đợt 2 khác với bản 1.1: chuông là mục Security ở thanh bên, bấm vào mở trang. Đánh dấu đã đọc chỉ nhận mã của thông báo đang hiện, không có nút đọc hết, để thông báo vừa tới không bị bỏ qua. Mỗi lần đăng nhập từ máy mới là một thông báo và một email riêng. Email giới hạn theo từng loại (3 mỗi ngày, máy mới 10), để kẻ dò mật khẩu không làm mất email của việc khác. Bảng ngưỡng nằm ở `entities/security-alert.ts`.
 - Khác với bản 1.0: đọc danh sách và chi tiết bài dùng chung mức với ghi lượt xem (60 mỗi địa chỉ, 600 chung). `/snapshot` không có trần chung, vì người không có khóa mà làm đầy được trần thì không tạo lại trang được nữa. `BUILD_KEY` dài từ 43 ký tự như các khóa khác. Đăng xuất một thiết bị bất kỳ thì quên mọi thiết bị quen, thiết bị còn đăng nhập tự nhận mã mới.
 - Liên quan: [ARCHITECTURE](ARCHITECTURE.md) mục 7, [API_CONTRACT](API_CONTRACT.md) mục 6, [OPERATIONS](OPERATIONS.md) mục 6
 

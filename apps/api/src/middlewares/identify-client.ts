@@ -1,6 +1,7 @@
 import type { RequestHandler, Response } from 'express';
+import type { SecurityEvents } from '../interfaces/security-events.ts';
 import type { ClientIpHeader } from '../types/client-ip-header.ts';
-import { clientKey } from '../utils/client-key.ts';
+import { clientKey, UNKNOWN_CLIENT } from '../utils/client-key.ts';
 
 /** Khóa để đếm số lần gọi của người này. Là thông tin riêng, không được ghi ra log. */
 export const networkOf = (res: Response) => res.locals.network as string;
@@ -29,9 +30,15 @@ export function identifyDevice(
  * Nơi duy nhất đọc địa chỉ người gọi. Có `header` thì chỉ tin header đó, thiếu hoặc sai dạng thì đếm chung
  * vào một khóa, không quay về địa chỉ của máy trung gian. Không có `header` thì theo `trust proxy` của Express.
  */
-export function identifyClient(header: ClientIpHeader | null): RequestHandler {
+export function identifyClient(
+  header: ClientIpHeader | null,
+  events: SecurityEvents,
+): RequestHandler {
   return (req, res, next) => {
-    res.locals.network = clientKey(header === null ? req.ip : req.get(header));
+    const network = clientKey(header === null ? req.ip : req.get(header));
+    res.locals.network = network;
+    // Nơi chạy máy chủ tự hỏi thăm sức khỏe từ bên trong, không qua Cloudflare, nên không có header là đúng.
+    if (network === UNKNOWN_CLIENT && req.path !== '/api/health') events.note('unknown_address');
     next();
   };
 }

@@ -7,6 +7,7 @@ import type { ImageStorage } from '../interfaces/image-storage.ts';
 import type { Logger } from '../interfaces/logger.ts';
 import type { MediaRepository } from '../interfaces/media-repository.ts';
 import type { TransactionRunner } from '../interfaces/transaction-runner.ts';
+import type { SecurityEvents } from '../interfaces/security-events.ts';
 import type { Clock } from '../types/clock.ts';
 import type { ArticlePurgeService } from './article-purge.service.ts';
 import type { MediaLinkService } from './media-link.service.ts';
@@ -28,6 +29,7 @@ type Dependencies = {
   transactions: TransactionRunner;
   clock: Clock;
   logger: Logger;
+  events: SecurityEvents;
 };
 
 /**
@@ -104,6 +106,7 @@ export class CleanupService {
     try {
       return await work();
     } catch (error) {
+      this.#dependencies.events.note('cleanup_failed');
       this.#dependencies.logger.error({ err: error }, 'một phần việc dọn bị lỗi, lần sau thử lại');
       return null;
     }

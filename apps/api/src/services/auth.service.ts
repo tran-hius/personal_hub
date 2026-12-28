@@ -1,5 +1,6 @@
 import type { LoginInput, Session } from '@personal-hub/shared';
 import type { AdminRepository } from '../interfaces/admin-repository.ts';
+import type { SecurityEvents } from '../interfaces/security-events.ts';
 import { AppError } from '../utils/app-error.ts';
 import { deviceName } from '../utils/device-name.ts';
 import { ACCESS_TOKEN_SECONDS, type AccessTokenService } from './access-token.service.ts';
@@ -17,6 +18,7 @@ type Dependencies = {
   sessions: SessionService;
   accessTokens: AccessTokenService;
   audit: AuditService;
+  events: SecurityEvents;
 };
 export type Client = {
   /** Khóa đếm của địa chỉ mạng, lấy từ `identifyClient`. */
@@ -40,15 +42,18 @@ export class AuthService {
     { username, password }: LoginInput,
     { network, deviceToken = null, userAgent }: Client,
   ): Promise<SignedIn> {
-    const { devices, passwordCheck, passwordGuard, sessions, audit } = this.#dependencies;
-    const limit = passwordGuard.forLogin(network, await devices.recognize(deviceToken));
+    const { devices, passwordCheck, passwordGuard, sessions, audit, events } = this.#dependencies;
+    const device = await devices.recognize(deviceToken);
+    const limit = passwordGuard.forLogin(network, device);
     const { admin } = await passwordCheck.check({ limit, username, password });
     const started = admin && (await sessions.start(admin.passwordHash, deviceName(userAgent)));
     if (!started) {
+      events.note('failed_logins');
       await audit.recordFailedLogin();
       throw new AppError('INVALID_CREDENTIALS');
     }
 
+    if (device === null) events.note('new_device');
     await audit.record({ action: 'login', actor: 'owner', result: 'success' });
     return this.#signedIn(admin.username, started, deviceToken);
   }
@@ -56,9 +61,9 @@ export class AuthService {
   async refresh({ refreshToken, deviceToken = null }: Tokens): Promise<SignedIn> {
     if (!refreshToken) throw new AppError('UNAUTHENTICATED');
 
-    const { admins, sessions, audit } = this.#dependencies;
+    const { admins, sessions } = this.#dependencies;
     const result = await sessions.renew(refreshToken);
-    if (result.status === 'reused') await audit.recordSessionReuse();
+    if (result.status === 'reused') await this.#reportReuse();
     const admin = await admins.find();
     if (result.status !== 'renewed' || !admin) throw new AppError('UNAUTHENTICATED');
     return this.#signedIn(admin.username, result, deviceToken);
@@ -69,9 +74,14 @@ export class AuthService {
 
     const { sessions, audit } = this.#dependencies;
     const status = await sessions.end(refreshToken);
-    if (status === 'reused') await audit.recordSessionReuse();
+    if (status === 'reused') await this.#reportReuse();
     if (status === 'usable')
       await audit.record({ action: 'logout', actor: 'owner', result: 'success' });
+  }
+
+  async #reportReuse(): Promise<void> {
+    this.#dependencies.events.note('session_reuse');
+    await this.#dependencies.audit.recordSessionReuse();
   }
 
   async #signedIn(

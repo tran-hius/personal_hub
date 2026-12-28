@@ -2,6 +2,7 @@ import type {
   AttemptPolicy,
   AuthAttemptRepository,
 } from '../interfaces/auth-attempt-repository.ts';
+import type { SecurityEvents } from '../interfaces/security-events.ts';
 import type { Clock } from '../types/clock.ts';
 import { AppError } from '../utils/app-error.ts';
 
@@ -35,10 +36,12 @@ export type AttemptLimit = {
 export class PasswordGuard {
   readonly #attempts: AuthAttemptRepository;
   readonly #clock: Clock;
+  readonly #events: SecurityEvents;
 
-  constructor(attempts: AuthAttemptRepository, clock: Clock) {
+  constructor(attempts: AuthAttemptRepository, clock: Clock, events: SecurityEvents) {
     this.#attempts = attempts;
     this.#clock = clock;
+    this.#events = events;
   }
 
   /** `device` là khóa của thiết bị quen, `null` nếu là thiết bị lạ. */
@@ -53,7 +56,8 @@ export class PasswordGuard {
         await this.#assertStrangersAllowed();
         const attemptsLeft = await this.#reserve(key, NETWORK);
         // Đếm chung sau cùng, để một địa chỉ đã bị khóa không dùng hết lượt của mọi người.
-        await this.#reserve(STRANGERS_KEY, STRANGERS);
+        const strangersLeft = await this.#reserve(STRANGERS_KEY, STRANGERS);
+        if (strangersLeft === 0) this.#events.note('password_guessing');
         return attemptsLeft;
       },
       // Không xóa bộ đếm chung, vì người khác có thể vẫn đang dò.
@@ -77,7 +81,9 @@ export class PasswordGuard {
   async #assertStrangersAllowed(): Promise<void> {
     const now = this.#clock();
     const retryAt = await this.#attempts.blockedUntil(STRANGERS_KEY, now, STRANGERS.limit);
-    if (retryAt) throw blocked(retryAt, now);
+    if (!retryAt) return;
+    this.#events.note('password_guessing');
+    throw blocked(retryAt, now);
   }
 
   async #reserve(key: string, policy: AttemptPolicy): Promise<number> {

@@ -11,6 +11,8 @@ import { MongoMediaQueries } from './mongo-media-queries.ts';
 import { MongoMediaRepository } from './mongo-media-repository.ts';
 import { MongoRefreshTokenRepository } from './mongo-refresh-token-repository.ts';
 import { MongoRevisionRepository } from './mongo-revision-repository.ts';
+import { MongoSecurityAlertRepository } from './mongo-security-alert-repository.ts';
+import { MongoSecurityCountRepository } from './mongo-security-count-repository.ts';
 import { MongoSeriesRepository } from './mongo-series-repository.ts';
 import { MongoSettingsRepository } from './mongo-settings-repository.ts';
 import { MongoTopicRepository } from './mongo-topic-repository.ts';
@@ -30,6 +32,8 @@ export function createMongoRepositories(client: MongoClient, db: Db): Repositori
     mediaQueries: new MongoMediaQueries(db),
     refreshTokens: new MongoRefreshTokenRepository(db),
     revisions: new MongoRevisionRepository(db),
+    securityAlerts: new MongoSecurityAlertRepository(db),
+    securityCounts: new MongoSecurityCountRepository(db),
     series: new MongoSeriesRepository(db),
     settings: new MongoSettingsRepository(db),
     topics: new MongoTopicRepository(db),

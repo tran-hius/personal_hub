@@ -37,18 +37,31 @@ test('phiên vừa hết hạn thì tự gia hạn rồi mới hỏi, chủ tran
   expect(fetchMock.mock.calls[2]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer mới' });
 });
 
-test('hỏi trợ lý thì gọi thẳng API, còn mọi việc khác đi qua website', async () => {
+const PROXIED = ['https://api.example.com/api/a', '/api/b'];
+test.each([
+  ['khác tên miền thì đi qua website', 'https://api.example.com', 'https://trang.vn', PROXIED],
+  ['chỉ giống phần đuôi chữ', 'https://api.example.com', 'https://ample.com', PROXIED],
+  ['khác giao thức', 'https://api.example.com', 'http://example.com', PROXIED],
+  ['chưa biết địa chỉ website', 'https://api.example.com', undefined, PROXIED],
+  [
+    'nằm dưới tên miền website thì gọi thẳng',
+    'https://api.example.com',
+    'https://example.com',
+    ['https://api.example.com/api/a', 'https://api.example.com/api/b'],
+  ],
+  ['lúc phát triển', undefined, undefined, ['/api/a', '/api/b']],
+])('trợ lý luôn gọi thẳng API, còn việc khác thì tùy tên miền: %s', async (_, api, site, urls) => {
   vi.resetModules();
-  vi.stubEnv('VITE_API_ORIGIN', 'https://api.example.com');
+  vi.stubEnv('VITE_API_ORIGIN', api);
+  vi.stubEnv('VITE_SITE_ORIGIN', site);
   const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(stream(line({ type: 'done' }))));
   vi.stubGlobal('fetch', fetchMock);
   const { openStream, send } = await import('../src/services/http.ts');
   await openStream('/a', { signal: new AbortController().signal });
   await send('GET', '/b').catch(() => null);
-  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-    'https://api.example.com/api/a',
-    '/api/b',
-  ]);
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(urls);
+  // Thiếu nó thì trình duyệt không gửi cookie sang địa chỉ API, nên không đăng nhập được.
+  expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ credentials: 'include' });
 });
 
 test('luồng đứt giữa chừng thì báo lỗi, không coi là đã xong', async () => {

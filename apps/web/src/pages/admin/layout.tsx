@@ -6,6 +6,7 @@ import { SkipLink } from '../../components/skip-link.tsx';
 import { useFocusRescue } from '../../components/use-focus-rescue.ts';
 import { SessionGate } from '../../features/auth/session-gate.tsx';
 import { AdminSidebar } from '../../features/dashboard/admin-sidebar.tsx';
+import { CriticalBanner } from '../../features/security/critical-banner.tsx';
 import { createQueryClient } from '../../services/query-client.ts';
 
 /** Chuyển trang làm mất nút vừa bấm thì bàn phím bắt đầu lại từ nội dung của trang mới. */
@@ -49,6 +50,7 @@ export default function AdminLayout() {
             tabIndex={-1}
             className="mx-auto w-full max-w-[90rem] px-4 pt-6 pb-20 outline-none sm:px-8 lg:pt-8"
           >
+            <CriticalBanner />
             <Outlet />
           </main>
         </div>

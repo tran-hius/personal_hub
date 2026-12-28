@@ -63,6 +63,8 @@
 | ADR-052 | Menu điện thoại theo Staggered Menu | PROPOSED |
 | ADR-053 | Ánh sáng ấm và đom đóm đi theo chuột | PROPOSED |
 | ADR-054 | Nhận địa chỉ từ Cloudflare và ba lớp chống dò mật khẩu | PROPOSED |
+| ADR-055 | Trang web gọi thẳng API dưới cùng tên miền | PROPOSED |
+| ADR-056 | Tự giám sát trong API, báo qua trang quản trị và email | PROPOSED |
 
 ---
 
@@ -358,7 +360,7 @@
 - **Context:** ADR-008 đã chốt cơ chế token, còn thiếu chi tiết chống CSRF, chống dùng lại token, cách đếm số lần sai và giới hạn số lần gọi API.
 - **Available Options:** đếm lần đăng nhập sai theo địa chỉ mạng hoặc theo tài khoản; hủy một phiên hoặc cả chuỗi khi thấy token cũ.
 - **Pros and Cons:** đếm theo địa chỉ mạng thì người lạ không khóa được bạn, nhưng kẻ có nhiều địa chỉ thử được nhiều hơn. Hủy cả chuỗi an toàn hơn, đôi khi bạn phải đăng nhập lại.
-- **Final Decision:** Như mục 7.2, 7.3 và 7.5 của ARCHITECTURE.
+- **Final Decision:** Như mục 7.2, 7.3 và 7.6 của ARCHITECTURE.
 - **Reasoning:** mật khẩu từ 12 ký tự và Argon2id bù cho nhược điểm của cách đếm theo địa chỉ mạng.
 - **Approval Status:** FINAL, 27/12/2026, bạn duyệt theo đề xuất
 
@@ -569,3 +571,26 @@
 - **Final Decision:** chỉ tin `CF-Connecting-IP`. Từng địa chỉ lạ 5 lần, khóa lâu dần. Mọi thiết bị lạ cộng lại 30 lần mỗi giờ. Thiết bị từng đăng nhập đúng có bộ đếm riêng. `/snapshot` cần khóa. Không thêm thư viện.
 - **Reasoning:** Lớp chung chặn được kẻ đổi địa chỉ liên tục. Thiết bị quen giữ cho bạn không bị vạ lây. Đổi lại, đang bị dò mà bạn dùng máy hoàn toàn mới thì phải đợi tới một giờ.
 - **Approval Status:** PROPOSED, 28/12/2026, bạn bảo làm, chờ kiểm tra trên web thật
+
+### ADR-055: Trang web gọi thẳng API dưới cùng tên miền
+- **Context:** đo trên web thật ngày 29/12 từ hai mạng khác nhau: mạng thứ nhất gọi tới lúc bị chặn thì mạng thứ hai cũng bị chặn ngay lần đầu. Gọi qua `hieutrann.id.vn/api` thì API chỉ thấy địa chỉ của Render, nên mọi người chung một bộ đếm.
+- **Available Options:** giữ nguyên; tin `X-Forwarded-For`; API cấp một mã xác nhận địa chỉ; gọi thẳng `api.hieutrann.id.vn`.
+- **Pros and Cons:**
+  - Giữ nguyên: không tốn gì, nhưng một người lạ nhập sai 5 lần là khóa mọi máy lạ.
+  - `X-Forwarded-For`: ai gọi thẳng API cũng tự ghi được, nên né được giới hạn.
+  - Mã xác nhận: không cần tên miền mới, nhưng là cơ chế tự chế, khó kiểm chứng.
+  - Địa chỉ riêng: cách làm phổ biến, cookie `SameSite=Strict` vẫn chạy vì cùng tên miền gốc. Phải mở CORS và có thể tốn 0,25 USD mỗi tháng.
+- **Final Decision:** gọi thẳng khi địa chỉ API nằm dưới tên miền website, không thì đi qua website như cũ. Địa chỉ lấy từ `SNAPSHOT_URL`, nên code đưa lên trước, đổi địa chỉ sau. API cho kèm cookie đúng một địa chỉ website, so nguyên chuỗi.
+- **Reasoning:** không phải đổi code và tên miền cùng lúc, nên không có lúc nào trang quản trị bị hỏng. Đổi địa chỉ thì phải đăng nhập lại một lần, vì cookie cũ thuộc địa chỉ cũ.
+- **Approval Status:** PROPOSED, 29/12/2026, đã viết code, chờ bạn thêm tên miền
+
+### ADR-056: Tự giám sát trong API, báo qua trang quản trị và email
+- **Context:** bạn yêu cầu web tự đưa ra thông báo khi có bất thường.
+- **Available Options:** dịch vụ giám sát bên ngoài; tự đếm trong API; đọc lại log.
+- **Pros and Cons:**
+  - Dịch vụ ngoài: nhiều biểu đồ, nhưng thêm thư viện, thêm tài khoản, và dữ liệu người đọc ra ngoài.
+  - Tự đếm: nhẹ, biết đúng việc của website này. API sập thì không tự báo được, phần đó để UptimeRobot.
+  - Đọc log: Render miễn phí chỉ giữ log ngắn ngày.
+- **Final Decision:** đếm trong bộ nhớ, đủ ngưỡng mới ghi database. Cùng loại trong một giờ gộp làm một, riêng đăng nhập từ máy mới thì mỗi lần một thông báo. Chỉ gộp vào thông báo chưa đọc, để chuyện mới không bị giấu. Email qua Resend cho mức Critical và High, mỗi loại tối đa 3 email mỗi ngày, riêng máy mới 10 email, để trống khóa thì không gửi. Ghi database hỏng thì giữ lại, phút sau ghi tiếp. Không thêm thư viện.
+- **Reasoning:** kẻ tấn công gọi dồn cỡ nào cũng chỉ làm API ghi mỗi phút một lần. Không lưu địa chỉ mạng của ai.
+- **Approval Status:** PROPOSED, 29/12/2026, đã viết code. Còn chờ bạn chọn có dùng email qua Resend không

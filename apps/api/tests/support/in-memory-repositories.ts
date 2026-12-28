@@ -1,3 +1,7 @@
+import {
+  InMemorySecurityAlertRepository,
+  InMemorySecurityCountRepository,
+} from './in-memory-security.ts';
 import type { Admin } from '../../src/entities/admin.ts';
 import type { AuditEntry, SavedAuditEntry } from '../../src/entities/audit-entry.ts';
 import type { RefreshToken } from '../../src/entities/refresh-token.ts';
@@ -248,6 +252,8 @@ export function createInMemoryRepositories() {
     series,
     media,
     mediaQueries: media,
+    securityAlerts: new InMemorySecurityAlertRepository(),
+    securityCounts: new InMemorySecurityCountRepository(),
     settings,
     revisions,
     views,

@@ -5,6 +5,7 @@ import type { ClientIpHeader } from '../../src/types/client-ip-header.ts';
 import { FakeLanguageModel, FakeProvider, FakeResearch } from './fake-assistant.ts';
 import { FakeImageStorage, FakeSitePublisher } from './fake-services.ts';
 import { createInMemoryRepositories } from './in-memory-repositories.ts';
+import { FakeAlertSender } from './in-memory-security.ts';
 import { captureLogs } from './log-capture.ts';
 
 export const ORIGIN = 'http://localhost:5173';
@@ -20,6 +21,7 @@ type Options = {
   clientIpHeader?: ClientIpHeader | null;
   cleanupKey?: string | null;
   buildKey?: string | null;
+  hasEmail?: boolean;
   model?: LanguageModel | null;
   aiProviders?: Partial<LanguageModelProviders>;
 };
@@ -31,6 +33,7 @@ export function createTestApp({
   clientIpHeader = null,
   cleanupKey = CLEANUP_KEY,
   buildKey = null,
+  hasEmail = true,
   model = null,
   aiProviders,
 }: Options = {}) {
@@ -38,6 +41,7 @@ export function createTestApp({
   const repositories = createInMemoryRepositories();
   const storage = new FakeImageStorage();
   const publisher = new FakeSitePublisher();
+  const alertSender = new FakeAlertSender();
   const research = new FakeResearch();
   const provider = new FakeProvider(model ?? new FakeLanguageModel());
   const claudeProvider = new FakeProvider(model ?? new FakeLanguageModel());
@@ -51,6 +55,7 @@ export function createTestApp({
     storage,
     publisher,
     logger: logs.logger,
+    alerting: { sender: hasEmail ? alertSender : null, siteUrl: ORIGIN },
     assistant: {
       providers: { gemini: provider, claude: claudeProvider, ...aiProviders },
       defaults: {
@@ -80,6 +85,7 @@ export function createTestApp({
     services,
     storage,
     publisher,
+    alertSender,
     research,
     provider,
     claudeProvider,

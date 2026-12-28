@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import {
   ADDED_FIELDS,
   DEFAULT_WELCOME,
@@ -9,6 +9,7 @@ import { createMongoRepositories } from '../../src/repositories/mongo-repositori
 import { describeAssistantConfig } from '../contracts/assistant-config.contract.ts';
 import { describeContent } from '../contracts/content.contract.ts';
 import { describeInsights } from '../contracts/insights.contract.ts';
+import { describeSecurity } from '../contracts/security.contract.ts';
 import { clearCollections, useTestDatabase } from './test-database.ts';
 
 const { client, db } = useTestDatabase();
@@ -62,6 +63,10 @@ test('khóa Gemini nhập từ bản đầu vẫn dùng được, và xóa đư�
   await repository.updateAccount('gemini', { sealedKey: null, keyHint: null });
   expect(await read()).toEqual({ sealedKey: null, keyHint: null, model: 'm' });
   expect(JSON.stringify(await db.collection('assistant_config').findOne())).not.toContain('kín');
+});
+describe('thông báo bảo mật', () => {
+  beforeEach(() => clearCollections(db));
+  describeSecurity(() => repositories);
 });
 describe('lịch sử, lượt xem, kho ảnh, nhật ký', () => {
   describeInsights(

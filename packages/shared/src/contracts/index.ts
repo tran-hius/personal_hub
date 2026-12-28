@@ -9,6 +9,7 @@ export * from './operations.ts';
 export * from './primitives.ts';
 export * from './references.ts';
 export * from './revisions.ts';
+export * from './security.ts';
 export * from './series.ts';
 export * from './settings.ts';
 export * from './site.ts';

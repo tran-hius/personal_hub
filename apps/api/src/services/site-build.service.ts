@@ -2,6 +2,7 @@ import type { SiteBuild } from '@personal-hub/shared';
 import type { Logger } from '../interfaces/logger.ts';
 import type { BuildRequest, SettingsRepository } from '../interfaces/settings-repository.ts';
 import type { SitePublisher } from '../interfaces/site-publisher.ts';
+import type { SecurityEvents } from '../interfaces/security-events.ts';
 import type { Clock } from '../types/clock.ts';
 import { AppError } from '../utils/app-error.ts';
 
@@ -18,6 +19,7 @@ type Dependencies = {
   publisher: SitePublisher;
   clock: Clock;
   logger: Logger;
+  events: SecurityEvents;
 };
 
 type Progress = BuildRequest & { publishedVersion: number | null };
@@ -65,7 +67,7 @@ export class SiteBuildService {
   }
 
   async request(): Promise<void> {
-    const { settings, publisher, clock, logger } = this.#dependencies;
+    const { settings, publisher, clock, logger, events } = this.#dependencies;
     const buildRequestedAt = clock();
     try {
       await publisher.requestBuild();
@@ -73,6 +75,7 @@ export class SiteBuildService {
     } catch (error) {
       const buildError = messageOf(error);
       logger.warn({ reason: buildError }, 'không yêu cầu tạo lại trang công khai được');
+      events.note('site_build_failed');
       await settings.recordBuildRequest({ buildRequestedAt, buildError });
       throw new AppError('UPSTREAM_FAILED');
     }

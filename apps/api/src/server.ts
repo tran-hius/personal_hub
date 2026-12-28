@@ -4,6 +4,7 @@ import { readEnv, type Env } from './config/env.ts';
 import { createLogger } from './config/logger.ts';
 import { connectMongo, type MongoConnection } from './config/mongo.ts';
 import { createContainer, type Container } from './container.ts';
+import type { SecurityEvents } from './interfaces/security-events.ts';
 import type { Logger } from './interfaces/logger.ts';
 import { CloudinaryImageStorage } from './repositories/cloudinary-image-storage.ts';
 import { ClaudeProvider } from './repositories/claude-provider.ts';
@@ -14,11 +15,20 @@ import { HttpsPageReader } from './repositories/https-page-reader.ts';
 import { ensureIndexes } from './repositories/indexes.ts';
 import { MongoDatabaseHealth } from './repositories/mongo-database-health.ts';
 import { createMongoRepositories } from './repositories/mongo-repositories.ts';
+import { ResendAlertSender } from './repositories/resend-alert-sender.ts';
 import { UnconfiguredImageStorage } from './repositories/unconfigured-image-storage.ts';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 const CLEANUP_INTERVAL_MS = 60 * 60_000;
+const MEMORY_CHECK_MS = 60_000;
+/** Máy chủ miễn phí có 512 MB, bình thường API dùng 70 đến 140 MB. */
+const HIGH_MEMORY_BYTES = 400 * 1024 * 1024;
 const clock = () => new Date();
+
+const watchMemory = (events: SecurityEvents) =>
+  setInterval(() => {
+    if (process.memoryUsage.rss() > HIGH_MEMORY_BYTES) events.note('memory_high');
+  }, MEMORY_CHECK_MS);
 
 /** Dọn ngay khi khởi động, kể cả khi vừa thức dậy, rồi mỗi giờ một lần. */
 function scheduleCleanup(cleanup: Container['cleanup'], logger: Logger): NodeJS.Timeout {
@@ -37,9 +47,10 @@ function scheduleCleanup(cleanup: Container['cleanup'], logger: Logger): NodeJS.
 }
 
 function createServices(env: Env, { client, db }: MongoConnection, logger: Logger): Container {
-  const { accessTokenSecret, cloudinary, deployHookUrl, gemini, webOrigin } = env;
+  const { accessTokenSecret, alertEmail, cloudinary, deployHookUrl, gemini, webOrigin } = env;
   if (!cloudinary) logger.warn({}, 'chưa có CLOUDINARY_URL, chưa tải ảnh lên được');
   if (!deployHookUrl) logger.warn({}, 'chưa có DEPLOY_HOOK_URL, trang công khai chưa tự cập nhật');
+  if (!alertEmail) logger.warn({}, 'chưa cài email báo động, thông báo chỉ có ở trang quản trị');
   return createContainer({
     repositories: createMongoRepositories(client, db),
     databaseHealth: new MongoDatabaseHealth(db),
@@ -48,6 +59,10 @@ function createServices(env: Env, { client, db }: MongoConnection, logger: Logge
     clock,
     accessTokenSecret,
     logger,
+    alerting: {
+      sender: alertEmail && new ResendAlertSender(alertEmail),
+      siteUrl: webOrigin,
+    },
     assistant: {
       providers: { gemini: new GeminiProvider(), claude: new ClaudeProvider() },
       // Claude tính tiền theo lượng dùng, nên mặc định là model rẻ nhất.
@@ -73,14 +88,16 @@ async function start(env: Env, logger: Logger): Promise<void> {
   const app = createApp({ ...access, logger, services, clock });
   const server = await listen(app, env);
   logger.info({ host: env.host, port: env.port }, 'máy chủ đã chạy');
-  const cleanupTimer = scheduleCleanup(services.cleanup, logger);
+  const timers = [scheduleCleanup(services.cleanup, logger), watchMemory(services.monitor)];
 
   const stop = () => {
     logger.info({}, 'đang dừng máy chủ');
-    clearInterval(cleanupTimer);
+    for (const timer of timers) clearInterval(timer);
+    // Ghi ngay, phòng khi có kết nối treo làm máy chủ bị dừng hẳn trước lần ghi cuối ở dưới.
+    void services.monitor.flush();
     // Kết nối treo quá lâu thì dừng hẳn, không đợi mãi.
     setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
-    server.close(() => void connection.client.close());
+    server.close(() => void services.monitor.flush().then(() => connection.client.close()));
   };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);

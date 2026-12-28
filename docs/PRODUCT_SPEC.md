@@ -152,6 +152,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | FR-58 | Các chỉ số ở trang Overview chạy lên khi hiện ra. Máy bật giảm chuyển động thì hiện luôn số thật | XN |
 | FR-57 | Ô chat: gửi kèm file chữ, chọn bài bằng `@`, chọn kỹ năng bằng `/`, đổi model và mức suy nghĩ tại chỗ, nói thành chữ | XN |
 | FR-59 | Trang công khai: quầng sáng vàng ấm và đom đóm đi theo chuột. Trang đọc bài chỉ có quầng sáng mờ. Không chạy với cảm ứng và khi máy bật giảm chuyển động | XN |
+| FR-60 | Trang quản trị tự báo chuyện bất thường: số chưa đọc ở thanh bên, dải đỏ với mức Critical, trang Security giữ 90 ngày. Việc nặng gửi thêm email nếu đã cài | XN |
 
 ## 5. Quy tắc nghiệp vụ
 
@@ -218,7 +219,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 
 ## 8. Phạm vi bản đầu
 
-**Trong phạm vi:** FR-01 đến FR-59, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
+**Trong phạm vi:** FR-01 đến FR-60, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
 
 **Để sau:** kéo thả thứ tự từng bài, xóa hẳn nhiều bài, tải PDF lên, tự động lưu lên máy chủ, bài liên quan, RSS, bình luận, lượt thích, đăng ký thành viên, tiếng Anh, hẹn giờ đăng, bản tin qua email.
 
@@ -271,6 +272,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | AC-43 | FR-57 | Dùng được trọn bằng bàn phím. Mức suy nghĩ đang hiện đúng là mức gửi tới API; model không cho chỉnh thì không có thanh kéo. Enter lúc danh sách đang mở là chọn, không phải gửi. Bấm dừng không gửi câu đang gõ dở. Đóng khung chat thì thôi nghe |
 | AC-44 | FR-59 | Rê chuột trên nút và link: vẫn bấm được, chữ vẫn đọc rõ. Chuột rời trang: đèn tắt dần. Bật giảm chuyển động: không có gì |
 | AC-45 | BR-08 | Người lạ dò mật khẩu từ 30 địa chỉ: máy lạ phải đợi, máy bạn từng đăng nhập vẫn vào được. Đặt lại mật khẩu thì mở khóa hết |
+| AC-46 | FR-60 | Đăng nhập từ máy mới: có thông báo, lần sau thì không. 100.000 lần sai mật khẩu trong một giờ: một thông báo, một email. Dịch vụ email treo: đăng nhập không chậm đi |
 
 ## 10. Ràng buộc
 

@@ -9,6 +9,8 @@ import type { MediaQueries } from './media-queries.ts';
 import type { MediaRepository } from './media-repository.ts';
 import type { RefreshTokenRepository } from './refresh-token-repository.ts';
 import type { RevisionRepository } from './revision-repository.ts';
+import type { SecurityAlertRepository } from './security-alert-repository.ts';
+import type { SecurityCountRepository } from './security-count-repository.ts';
 import type { SeriesRepository } from './series-repository.ts';
 import type { SettingsRepository } from './settings-repository.ts';
 import type { TopicRepository } from './topic-repository.ts';
@@ -28,6 +30,8 @@ export type Repositories = {
   mediaQueries: MediaQueries;
   refreshTokens: RefreshTokenRepository;
   revisions: RevisionRepository;
+  securityAlerts: SecurityAlertRepository;
+  securityCounts: SecurityCountRepository;
   series: SeriesRepository;
   settings: SettingsRepository;
   topics: TopicRepository;

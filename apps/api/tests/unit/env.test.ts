@@ -15,6 +15,7 @@ const defaults = {
   deployHookUrl: null,
   cleanupKey: null,
   buildKey: null,
+  alertEmail: null,
   gemini: { apiKey: null, model: 'gemini-3.8-flash' },
 };
 
@@ -149,4 +150,20 @@ test.each([
   ['CLIENT_IP_HEADER', 'x-forwarded-for'],
 ])('từ chối %s=%s', (name, value) => {
   expect(() => readEnv({ ...valid, [name]: value })).toThrow(name);
+});
+
+test('email báo động chỉ bật khi đủ khóa và địa chỉ nhận, và lỗi không lộ giá trị', () => {
+  const [RESEND_API_KEY, ALERT_EMAIL_TO] = ['re_0123456789abc', 'hieu@example.com'];
+  const read = (change: Record<string, string>) => readEnv({ ...valid, ...change }).alertEmail;
+  expect(read({ RESEND_API_KEY, ALERT_EMAIL_TO })).toEqual({
+    apiKey: RESEND_API_KEY,
+    to: ALERT_EMAIL_TO,
+  });
+  expect(read({ RESEND_API_KEY, ALERT_EMAIL_TO: '' })).toBeNull();
+  expect(read({ ALERT_EMAIL_TO })).toBeNull();
+  expect(() => read({ RESEND_API_KEY: 'sai-khoa', ALERT_EMAIL_TO: 'sai-email' })).toThrow(
+    expect.objectContaining({
+      message: expect.not.stringMatching(/sai-khoa|sai-email/) as string,
+    }) as Error,
+  );
 });

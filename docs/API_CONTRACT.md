@@ -175,6 +175,10 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | `GET /api/admin/sessions` | | Mảng `DeviceSession`, mới dùng trước |
 | `DELETE /api/admin/sessions/:id` | | `204`. Thiết bị đó không gia hạn được nữa |
 | `DELETE /api/admin/sessions` | | `204`. Đăng xuất mọi thiết bị khác, giữ lại thiết bị đang dùng |
+| `GET /api/admin/security/summary` | | `SecuritySummary`: địa chỉ của chính bạn theo máy chủ, số chưa đọc, thông báo Critical chưa đọc mới nhất, ba con số 24 giờ qua |
+| `GET /api/admin/security/alerts` | `page`, `pageSize` | Trang `SecurityAlert`, mới trước |
+| `POST /api/admin/security/alerts/read` | `{ ids }`, 1 đến 100 mã | `204` |
+| `POST /api/admin/security/alerts/test` | | `{ email }`: `sent`, `off`, `failed` hoặc `limited`. Tối đa 5 lần mỗi phút |
 
 ### 4.9 Trợ lý viết bài
 

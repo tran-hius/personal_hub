@@ -1,3 +1,4 @@
+import { RecordedEvents } from '../support/in-memory-security.ts';
 import express, { type Express } from 'express';
 import { errorResponseSchema, idSchema, versionSchema } from '@personal-hub/shared';
 import request from 'supertest';
@@ -62,7 +63,7 @@ beforeEach(() => {
     res.write('một phần');
     throw new Error('hỏng giữa chừng');
   });
-  app.use(notFound, errorHandler(logs.logger));
+  app.use(notFound, errorHandler(logs.logger, new RecordedEvents()));
 });
 
 const PATH = '/articles/6770a1b2c3d4e5f601234567';

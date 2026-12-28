@@ -4,9 +4,9 @@ import type { RequestHandler } from 'express';
 const PREFLIGHT_SECONDS = '7200';
 
 /**
- * Cho trang web gọi thẳng API khi hai bên khác địa chỉ. Chỉ dùng cho câu trả lời của trợ lý,
- * vì nơi đăng web giữ câu trả lời chuyển tiếp tới khi xong mới gửi (ADR-050).
- * Không cho kèm cookie, nên người gọi vẫn phải có access token.
+ * Cho trang web gọi thẳng API khi hai bên khác địa chỉ. Đi qua nơi đăng web thì API chỉ thấy địa chỉ của nơi đó,
+ * nên đếm chung mọi người (ADR-055), và câu trả lời của trợ lý bị giữ tới khi xong (ADR-050).
+ * Cookie chỉ được đi kèm từ đúng địa chỉ website, so nguyên chuỗi, không bao giờ trả lại địa chỉ người gọi tự khai.
  */
 export function allowDirectCalls(webOrigin: string): RequestHandler {
   return (req, res, next) => {
@@ -15,13 +15,16 @@ export function allowDirectCalls(webOrigin: string): RequestHandler {
       next();
       return;
     }
-    res.set('Access-Control-Allow-Origin', webOrigin);
+    res.set({
+      'Access-Control-Allow-Origin': webOrigin,
+      'Access-Control-Allow-Credentials': 'true',
+    });
     if (req.method !== 'OPTIONS') {
       next();
       return;
     }
     res.set({
-      'Access-Control-Allow-Methods': 'POST',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE',
       'Access-Control-Allow-Headers': 'Authorization, Content-Type',
       'Access-Control-Max-Age': PREFLIGHT_SECONDS,
     });

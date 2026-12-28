@@ -1,21 +1,16 @@
 import type { ErrorResponse } from '@personal-hub/shared';
 import { ApiError } from './api-error.ts';
+import { API_ORIGIN, DIRECT_API } from './api-origin.ts';
 import { ConnectionError } from './connection-error.ts';
 
 /** Máy chủ miễn phí cần khoảng một phút để thức dậy, nên chờ lâu hơn thế mới coi là mất kết nối. */
 const TIMEOUT_MS = 90_000;
 
-const ENV_API_ORIGIN: unknown = import.meta.env.VITE_API_ORIGIN;
-/**
- * Địa chỉ thật của API, do script tạo trang đặt. Chỉ dùng cho câu trả lời đi về từng phần,
- * vì đi qua website thì bị giữ lại tới khi xong. Lúc phát triển thì để trống, web và API chung địa chỉ.
- */
-const API_ORIGIN = typeof ENV_API_ORIGIN === 'string' ? ENV_API_ORIGIN : '';
-
 export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 export type RequestOptions = { body?: unknown; token?: string | null };
 type FetchOptions = RequestOptions & { signal: AbortSignal };
 type StreamOptions = FetchOptions & { origin?: string };
+type CallOptions = FetchOptions & { origin: string; credentials?: RequestCredentials };
 
 async function readJson(response: Response): Promise<unknown> {
   try {
@@ -29,11 +24,12 @@ async function readJson(response: Response): Promise<unknown> {
 const request = (
   method: Method,
   path: string,
-  { body, token, signal, origin = '' }: StreamOptions,
+  { body, token, signal, origin, credentials }: CallOptions,
 ) =>
   fetch(`${origin}/api${path}`, {
     method,
     signal,
+    ...(credentials && { credentials }),
     headers: {
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
       ...(token && { Authorization: `Bearer ${token}` }),
@@ -52,7 +48,8 @@ export async function send<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
-  const response = await request(method, path, { ...options, signal }).catch(() => {
+  const call: CallOptions = { ...options, signal, origin: API_ORIGIN, credentials: 'include' };
+  const response = await request(method, path, call).catch(() => {
     throw new ConnectionError();
   });
 
@@ -64,7 +61,7 @@ export async function send<T>(
 /** Mở một câu trả lời đi về từng phần. Nơi gọi tự quyết định khi nào dừng, qua `signal`. */
 export async function openStream(
   path: string,
-  { origin = API_ORIGIN, ...options }: StreamOptions,
+  { origin = DIRECT_API, ...options }: StreamOptions,
 ): Promise<ReadableStream<Uint8Array>> {
   const response = await request('POST', path, { ...options, origin }).catch((error: unknown) => {
     throw options.signal.aborted ? error : new ConnectionError();

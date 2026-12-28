@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from 'express';
+import type { SecurityEvents } from '../interfaces/security-events.ts';
 import type { Clock } from '../types/clock.ts';
 import { AppError } from '../utils/app-error.ts';
 import { FixedWindowCounter } from '../utils/fixed-window-counter.ts';
@@ -34,13 +35,17 @@ const LIMITS: CallLimit[] = [
   { path: '/api/admin/assistant/messages', limit: 30, windowMs: MINUTE_MS },
   // Mỗi lần thử khóa là một lần gọi tới dịch vụ AI.
   { path: '/api/admin/assistant/settings/accounts', limit: 20, windowMs: MINUTE_MS },
+  // Mỗi lần có thể là một email, mà dịch vụ email giới hạn số email mỗi ngày.
+  { path: '/api/admin/security/alerts/test', limit: 5, windowMs: MINUTE_MS },
   { path: '/api/internal/cleanup', limit: 6, windowMs: HOUR_MS },
 ];
+
+type LimitContext = { clock: Clock; events: SecurityEvents };
 
 /** Đếm trong bộ nhớ, vì chỉ có một máy chủ. Khởi động lại thì đếm lại, nên không dùng cho việc chống dò mật khẩu. */
 function limitCalls(
   { limit, ceiling = Infinity, windowMs }: CallLimit,
-  clock: Clock,
+  { clock, events }: LimitContext,
 ): RequestHandler {
   const counter = new FixedWindowCounter(windowMs, MAX_CLIENTS);
   const total = new FixedWindowCounter(windowMs);
@@ -55,13 +60,15 @@ function limitCalls(
     const now = clock();
     assertWithin(counter.hit(callerOf(res), now), limit);
     // Chỉ tính lượt chưa bị chặn, để một địa chỉ gọi dồn không dùng hết phần của mọi người.
-    assertWithin(total.hit('', now), ceiling);
+    const all = total.hit('', now);
+    if (all.count > ceiling) events.note('ceiling_reached');
+    assertWithin(all, ceiling);
     next();
   };
 }
 
-export function rateLimits(clock: Clock): Router {
+export function rateLimits(context: LimitContext): Router {
   const router = Router();
-  for (const limit of LIMITS) router.use(limit.path, limitCalls(limit, clock));
+  for (const limit of LIMITS) router.use(limit.path, limitCalls(limit, context));
   return router;
 }

@@ -8,6 +8,7 @@ import { TopicCard } from '../../features/dashboard/topic-card.tsx';
 import { PublishingCard } from '../../features/dashboard/publishing-card.tsx';
 import { RecentActivityCard } from '../../features/dashboard/recent-activity-card.tsx';
 import { TrashCard } from '../../features/dashboard/trash-card.tsx';
+import { SecurityCard, SecurityLink } from '../../features/security/security-card.tsx';
 import { SiteBuildPanel } from '../../features/settings/site-build-panel.tsx';
 import { StatsCard } from '../../features/stats/stats-card.tsx';
 
@@ -43,6 +44,7 @@ export default function OverviewPage() {
         </div>
         <div className="grid min-w-0 gap-5">
           <SiteBuildPanel />
+          <SecurityCard action={<SecurityLink />} />
           <TopicCard />
           <TrashCard />
           <RecentActivityCard />
