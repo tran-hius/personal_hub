@@ -8,9 +8,8 @@ import type { SecurityEvents } from './interfaces/security-events.ts';
 import type { SitePublisher } from './interfaces/site-publisher.ts';
 import { ArticleChangeService } from './services/article-change.service.ts';
 import { ArticlePurgeService } from './services/article-purge.service.ts';
-import { ArticleSlugService } from './services/article-slug.service.ts';
 import { ArticleViewService } from './services/article-view.service.ts';
-import { ArticleService } from './services/article.service.ts';
+import type { ArticleService } from './services/article.service.ts';
 import { AssistantKeyService } from './services/assistant-key.service.ts';
 import { AssistantService } from './services/assistant.service.ts';
 import { CleanupService } from './services/cleanup.service.ts';
@@ -39,6 +38,7 @@ import { TopicService } from './services/topic.service.ts';
 import { TrashService } from './services/trash.service.ts';
 import { createSecurityServices, type SecurityOptions } from './security-container.ts';
 import { SecretBox } from './utils/secret-box.ts';
+import { createWritingServices } from './writing-container.ts';
 
 type ContainerOptions = AccountOptions &
   Pick<SecurityOptions, 'alerting'> & {
@@ -92,18 +92,16 @@ function createContentServices(
     audit,
   );
   const publishCheck = new PublishCheckService(storage);
-  const slugs = new ArticleSlugService(articles);
   const view = new ArticleViewService(topics, media);
   const revisions = new RevisionService(repositories.revisions, clock);
 
   const change = { changes, publishCheck, view, clock };
-  const writing = { articles, queries, topics, slugs, mediaLinks, revisions };
   const removal = { purger, queries, transactions, clock };
   const cleaning = { articles, media, storage, mediaLinks, siteBuild, logger, events };
   return {
     siteBuild,
     revisions,
-    articles: new ArticleService({ ...change, ...writing }),
+    ...createWritingServices(repositories, { ...change, mediaLinks, revisions }),
     publishing: new PublishingService(change),
     trash: new TrashService({ ...removal, changes, passwordCheck, passwordGuard, audit, view }),
     cleanup: new CleanupService({ ...removal, ...cleaning }),
@@ -177,7 +175,11 @@ export function createContainer(options: ContainerOptions) {
   } = repositories;
   const securityServices = createSecurityServices(options);
   const events = securityServices.monitor;
-  const accountServices = createAccountServices({ ...options, events });
+  const accountServices = createAccountServices({
+    ...options,
+    events,
+    mailer: options.alerting.sender,
+  });
   const contentServices = createContentServices({ ...options, events }, accountServices);
   const publicContent = new PublicContentService(
     new SnapshotService({ queries, topics, media, series, settings, transactions, clock }),

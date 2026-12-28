@@ -9,7 +9,7 @@ export function readFilter(params: URLSearchParams): ArticleFilter {
   return {
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
     status: oneOf(params.get('status'), ['draft', 'published']),
-    type: oneOf(params.get('type'), ['post', 'project']),
+    type: oneOf(params.get('type'), ['post', 'note', 'project']),
     topicId: /^[0-9a-f]{24}$/.exec(params.get('topicId') ?? '')?.[0],
   };
 }

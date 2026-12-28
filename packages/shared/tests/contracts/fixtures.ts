@@ -65,5 +65,7 @@ export const siteInfo = {
   aboutContent: 'Xin chào',
   slogan: 'Học bằng cách làm',
   intro: 'Mình đang học AI.',
+  nowLearning: 'RAG',
+  nowLearningAt: NOW,
   defaultSort: 'newest',
 };

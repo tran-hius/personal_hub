@@ -267,7 +267,7 @@ describe('bản nháp', () => {
     expect(screen.queryByRole('button', { name: /publish/i })).toBeNull();
     await user.click(button('Save as a new draft'));
     expect(await screen.findByRole('link', { name: 'Open the saved draft' })).toBeTruthy();
-    expect(create).toHaveBeenCalledWith('post');
+    expect(create).toHaveBeenCalledWith({ type: 'post' });
     expect(update).toHaveBeenCalledWith(saved.id, { version: 1, ...DRAFT });
     expect(act_).not.toHaveBeenCalled();
   });

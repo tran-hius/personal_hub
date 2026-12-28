@@ -29,10 +29,15 @@ const CITATION = /\[@[^\]\s]{1,100}\]/g;
 export const CALLOUT_MARK = /^\[!(NOTE|TIP|WARNING|CARDS)\][ \t]*/i;
 const EVERY_CALLOUT_MARK = new RegExp(CALLOUT_MARK.source.slice(1), 'gi');
 
+const tidy = (text: string): string =>
+  text.replace(CITATION, '').replace(EVERY_CALLOUT_MARK, '').replace(/\s+/g, ' ').trim();
+
 /** Chữ trong bài, không còn ký hiệu Markdown. Dùng cho tìm kiếm. */
-export const toPlainText = (content: string): string =>
-  textOf(parseMarkdown(content))
-    .replace(CITATION, '')
-    .replace(EVERY_CALLOUT_MARK, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+export const toPlainText = (content: string): string => tidy(textOf(parseMarkdown(content)));
+
+/** Chữ của từng dòng trong bài, bỏ những dòng trống. */
+export const plainLines = (content: string): string[] =>
+  parseMarkdown(content)
+    .children.flatMap((block) => textOf(block).split('\n'))
+    .map(tidy)
+    .filter((line) => line !== '');

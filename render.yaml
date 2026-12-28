@@ -51,7 +51,7 @@ services:
       # Email báo động bảo mật, để trống được. Xem mục 6 của docs/OPERATIONS.md.
       - key: RESEND_API_KEY
         sync: false
-      - key: ALERT_EMAIL_TO
+      - key: OWNER_EMAIL
         sync: false
 
   - type: web

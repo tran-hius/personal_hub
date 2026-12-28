@@ -36,7 +36,7 @@ const saved = async () => {
   return context.repositories.securityAlerts.alerts;
 };
 const kinds = async () => (await saved()).map(({ kind }) => kind);
-const emails = () => context.alertSender.attempts;
+const emails = () => context.mailSender.attempts;
 const summary = async () =>
   dataOf(securitySummarySchema).parse((await admin.call('get', '/security/summary')).body).data;
 
@@ -161,7 +161,7 @@ describe('email', () => {
   });
 
   test('dịch vụ email treo thì thông báo sau vẫn được ghi', async () => {
-    vi.spyOn(context.alertSender, 'send').mockReturnValue(new Promise(() => undefined));
+    vi.spyOn(context.mailSender, 'send').mockReturnValue(new Promise(() => undefined));
     note('session_reuse');
     note('password_guessing');
     expect(await saved()).toHaveLength(2);
@@ -172,7 +172,7 @@ describe('email', () => {
     [1, 'sent', 2],
     [2, 'failed', 2],
   ] as const)('gửi thử: hỏng %i lần thì kết quả là %s', async (failures, email, attempts) => {
-    context.alertSender.failures = failures;
+    context.mailSender.failures = failures;
     const response = await admin.call('post', '/security/alerts/test').expect(200);
     expect(dataOf(testAlertResultSchema).parse(response.body).data).toEqual({ email });
     expect(emails()).toHaveLength(attempts);

@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { OptionSelect } from '../../components/option-select.tsx';
 import type { ArticleFilter } from '../../services/articles-api.ts';
 import { useTopics } from '../topics/use-topics.ts';
+import { ARTICLE_TYPE_OPTIONS } from './article-types.ts';
 
 type Option = { value: string; label: string };
 type FilterSelectProps = {
@@ -33,10 +34,6 @@ const STATUSES = [
   { value: 'published', label: 'Published' },
   { value: 'draft', label: 'Draft' },
 ];
-const TYPES = [
-  { value: 'post', label: 'Post' },
-  { value: 'project', label: 'Project' },
-];
 
 type ArticleFiltersProps = {
   filter: ArticleFilter;
@@ -47,7 +44,7 @@ export function ArticleFilters({ filter, onChange }: ArticleFiltersProps) {
   const { data: topics = [] } = useTopics();
   const selects = [
     { name: 'status', label: 'Status', options: STATUSES },
-    { name: 'type', label: 'Type', options: TYPES },
+    { name: 'type', label: 'Type', options: ARTICLE_TYPE_OPTIONS },
     {
       name: 'topicId',
       label: 'Topic',

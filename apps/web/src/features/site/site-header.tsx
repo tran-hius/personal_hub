@@ -6,6 +6,7 @@ import { sitePaths } from './site-paths.ts';
 
 const NAV = [
   { to: sitePaths.posts, label: 'Posts' },
+  { to: sitePaths.notes, label: 'Notes' },
   { to: sitePaths.projects, label: 'Projects' },
   { to: sitePaths.topics, label: 'Topics' },
   { to: sitePaths.series, label: 'Series' },

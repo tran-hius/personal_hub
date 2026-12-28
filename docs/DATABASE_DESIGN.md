@@ -11,6 +11,7 @@
 | Bài viết, dự án | `articles` | Phân biệt bằng trường `type` |
 | Nguồn | Nằm trong `articles.references` | Không có collection riêng |
 | Chủ đề | `topics` | Bài giữ danh sách `topicIds` |
+| Ý tưởng | `ideas` | Tối đa 500 ý, chỉ chủ trang thấy |
 | Chuỗi bài | `series` | Giữ danh sách `articleIds` theo thứ tự đọc |
 | Ảnh | `media` | File nằm trên Cloudinary |
 | Thiết lập, trang giới thiệu | `settings` | Chỉ một document |
@@ -282,7 +283,7 @@ Lưu ý:
 
 - Đọc mọi collection tại đúng một thời điểm, ghi ra một file nén có dòng tổng ở cuối. File thiếu dòng hoặc bị cắt thì không dùng để khôi phục được.
 - Không sao lưu `admins`, `refresh_tokens`, `auth_attempts`, `known_devices`, `security_alerts`, `security_counts`, để file sao lưu không chứa gì dùng để đăng nhập.
-- Khôi phục ghi vào các collection tạm rồi mới đổi tên vào chỗ thật. Đứt mạng giữa chừng thì dữ liệu cũ còn nguyên. Nhật ký chỉ được thêm vào, không bị thay.
+- Khôi phục ghi vào các collection tạm rồi mới đổi tên vào chỗ thật. Đứt mạng giữa chừng thì dữ liệu cũ còn nguyên. Nhật ký và ý tưởng chỉ được thêm vào, không bị thay, vì file sao lưu cũ không có ý tưởng nào.
 - `contentVersion` sau khi khôi phục lớn hơn mọi số từng dùng, để trang công khai được tạo lại.
 
 ## 9. Ước tính dung lượng
@@ -355,6 +356,10 @@ Theo [SECURITY_PLAN](SECURITY_PLAN.md) và ADR-054.
 | `auth_attempts` | Thêm `resetAt`, `strikes`. `expiresAt` nay chỉ là lúc được xóa | Phải nhớ các lần bị khóa trước thêm 24 giờ để khóa lâu dần, nên lúc hết khóa và lúc xóa không còn trùng nhau |
 | `known_devices` | Mới: `tokenHash`, `lastUsedAt`, `expiresAt` | Nhận ra trình duyệt từng đăng nhập đúng |
 | `admins` | Thêm `twoFactor`: `null` hoặc `{ sealedSecret, recoveryHashes, lastStep, enabledAt }` | Đăng nhập 2 lớp (ADR-057). Khóa đã mã hóa, mã dự phòng chỉ có bản băm. Thiếu trường này là đang tắt |
+| `admins` | `twoFactor.sealedSecret` có thể là `null`: 2 lớp chỉ dùng email. Thêm `emailCodes`: `{ known, strangers }`, mỗi chỗ một mã `{ hash, expiresAt }` | Mã đăng nhập qua email (ADR-058). Máy lạ có chỗ riêng nên không làm hỏng mã của chủ trang |
+| `ideas` | Mới: `text`, `createdAt` | Hộp ý tưởng (ADR-059) |
+| `articles` | `type` có thêm giá trị `note` | Ghi chú ngắn. Bài cũ không đổi |
+| `settings` | Thêm `nowLearning`, `nowLearningAt` | Mục "Now learning" ở trang chủ. Tự bổ sung cho thiết lập cũ lúc khởi động |
 | `security_alerts` | Mới: `kind`, `severity`, `count`, `firstAt`, `lastAt`, `readAt` | Thông báo bất thường (ADR-056) |
 | `security_counts` | Mới: `hour`, `failedLogins`, `blockedCalls`, `serverErrors` | Con số 24 giờ qua, còn nguyên khi API ngủ dậy |
 

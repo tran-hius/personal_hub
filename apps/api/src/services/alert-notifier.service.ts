@@ -1,6 +1,6 @@
 import { ALERT_TEXTS, SITE_NAME, type TestAlertResult } from '@personal-hub/shared';
 import { ALERT_RULES, type SecurityAlert } from '../entities/security-alert.ts';
-import type { AlertMessage, AlertSender } from '../interfaces/alert-sender.ts';
+import type { MailMessage, MailSender } from '../interfaces/mail-sender.ts';
 import type { Logger } from '../interfaces/logger.ts';
 import type { Clock } from '../types/clock.ts';
 import { FixedWindowCounter } from '../utils/fixed-window-counter.ts';
@@ -13,7 +13,7 @@ const MAX_SEPARATE_PER_DAY = 10;
 
 type Dependencies = {
   /** `null` là chưa cài email. Thông báo trong trang quản trị vẫn có. */
-  sender: AlertSender | null;
+  sender: MailSender | null;
   siteUrl: string;
   clock: Clock;
   logger: Logger;
@@ -54,7 +54,7 @@ export class AlertNotifier {
     }
   }
 
-  #messageFor({ kind, severity, count, firstAt }: SecurityAlert): AlertMessage {
+  #messageFor({ kind, severity, count, firstAt }: SecurityAlert): MailMessage {
     const { title, advice } = ALERT_TEXTS[kind];
     const lines = [
       title,

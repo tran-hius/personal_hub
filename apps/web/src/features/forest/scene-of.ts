@@ -2,6 +2,7 @@ import type { SceneName } from './scene-kit.ts';
 
 const SCENE_BY_SECTION: Record<string, SceneName> = {
   posts: 'posts',
+  notes: 'posts',
   projects: 'projects',
   topics: 'topics',
   series: 'series',

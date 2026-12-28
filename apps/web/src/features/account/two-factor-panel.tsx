@@ -8,55 +8,81 @@ import { plural } from '../../components/plural.ts';
 import { QueryState } from '../../components/query-state.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { accountApi } from '../../services/account-api.ts';
-import { messageOf } from '../../services/api-error.ts';
+import { describeAttempt } from '../auth/describe-attempt.ts';
 import { ConfirmOwnerDialog } from './confirm-owner-dialog.tsx';
 import { RecoveryCodesDialog } from './recovery-codes.tsx';
-import { SetupDialog } from './two-factor-setup.tsx';
+import { AppSetupDialog, EmailSetupDialog } from './two-factor-setup.tsx';
 import { useRefreshTwoFactor, useTwoFactor } from './use-two-factor.ts';
 
 const FEW_CODES = 3;
 
 type Step =
-  | { name: 'setup'; setup: TwoFactorSetup }
+  | { name: 'app'; setup: TwoFactorSetup }
+  | { name: 'email' }
   | { name: 'codes'; codes: string[] }
   | { name: 'renew' }
   | { name: 'disable' };
 type ViewProps = { onStep: (step: Step) => void };
 
-function TurnedOff({ onStep }: ViewProps) {
-  const { mutate, isPending, error } = useMutation({
+function TurnedOff({ canEmail, onStep }: ViewProps & { canEmail: boolean }) {
+  const app = useMutation({
     mutationFn: accountApi.beginTwoFactor,
     onSuccess: (setup) => {
-      onStep({ name: 'setup', setup });
+      onStep({ name: 'app', setup });
     },
   });
+  const email = useMutation({
+    mutationFn: accountApi.sendEmailCode,
+    onSuccess: () => {
+      onStep({ name: 'email' });
+    },
+  });
+  const isPending = app.isPending || email.isPending;
+  const error = app.error ?? email.error;
   return (
     <div className="grid justify-items-start gap-3">
       <p className="text-sm text-muted-foreground">
-        Off. Anyone who learns your password can sign in. Turn this on to also ask for a code from
-        your phone.
+        Off. Anyone who learns your password can sign in. Turn this on to also ask for a code, from
+        an app on your phone{canEmail && ' or from your email'}.
       </p>
-      {error && <Notice tone="error">{messageOf(error)}</Notice>}
-      <Button
-        disabled={isPending}
-        onClick={() => {
-          mutate();
-        }}
-      >
-        {isPending ? 'Preparing...' : 'Turn on'}
-      </Button>
+      {error && <Notice tone="error">{describeAttempt(error)}</Notice>}
+      <div className="flex flex-wrap gap-3">
+        <Button
+          disabled={isPending}
+          onClick={() => {
+            app.mutate();
+          }}
+        >
+          {app.isPending ? 'Preparing...' : 'Use an app'}
+        </Button>
+        {canEmail && (
+          <Button
+            variant="outline"
+            disabled={isPending}
+            onClick={() => {
+              email.mutate();
+            }}
+          >
+            {email.isPending ? 'Sending a code...' : 'Use email'}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
 
+type TurnedOnProps = ViewProps & { status: TwoFactorStatus; enabledAt: string };
+
 const TurnedOn = ({
   enabledAt,
-  codesLeft,
+  status: { hasApp, recoveryCodesLeft: codesLeft },
   onStep,
-}: ViewProps & { enabledAt: string; codesLeft: number }) => (
+}: TurnedOnProps) => (
   <div className="grid gap-3">
     <p className="text-sm text-muted-foreground">
-      On since {formatDateTime(enabledAt)}. {plural(codesLeft, 'recovery code')} left.
+      On since {formatDateTime(enabledAt)}. Codes come{' '}
+      {hasApp ? 'from your authenticator app' : 'by email'}. {plural(codesLeft, 'recovery code')}{' '}
+      left.
       {codesLeft <= FEW_CODES && ' Make new ones soon, or a lost phone could lock you out.'}
     </p>
     <div className="flex flex-wrap gap-3">
@@ -80,14 +106,11 @@ const TurnedOn = ({
   </div>
 );
 
-const TwoFactorView = ({
-  status: { enabledAt, recoveryCodesLeft },
-  onStep,
-}: ViewProps & { status: TwoFactorStatus }) =>
-  enabledAt === null ? (
-    <TurnedOff onStep={onStep} />
+const TwoFactorView = ({ status, onStep }: ViewProps & { status: TwoFactorStatus }) =>
+  status.enabledAt === null ? (
+    <TurnedOff canEmail={status.canEmail} onStep={onStep} />
   ) : (
-    <TurnedOn enabledAt={enabledAt} codesLeft={recoveryCodesLeft} onStep={onStep} />
+    <TurnedOn enabledAt={status.enabledAt} status={status} onStep={onStep} />
   );
 
 type StepDialogProps = { step: Step; onStep: (step: Step) => void; onClose: () => void };
@@ -96,8 +119,9 @@ function StepDialog({ step, onStep, onClose }: StepDialogProps) {
   const showCodes = (codes: string[]) => {
     onStep({ name: 'codes', codes });
   };
-  if (step.name === 'setup')
-    return <SetupDialog setup={step.setup} onEnabled={showCodes} onClose={onClose} />;
+  if (step.name === 'app')
+    return <AppSetupDialog setup={step.setup} onEnabled={showCodes} onClose={onClose} />;
+  if (step.name === 'email') return <EmailSetupDialog onEnabled={showCodes} onClose={onClose} />;
   if (step.name === 'codes') return <RecoveryCodesDialog codes={step.codes} onClose={onClose} />;
   if (step.name === 'renew')
     return (

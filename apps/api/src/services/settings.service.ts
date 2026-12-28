@@ -1,4 +1,5 @@
-import type { Settings, UpdateSettingsInput } from '@personal-hub/shared';
+import type { Settings, SiteInfo, UpdateSettingsInput } from '@personal-hub/shared';
+import type { SiteSettings } from '../entities/site-settings.ts';
 import type { SettingsRepository } from '../interfaces/settings-repository.ts';
 import type { Clock } from '../types/clock.ts';
 import { AppError } from '../utils/app-error.ts';
@@ -11,6 +12,33 @@ type Dependencies = {
   contentChange: ContentChangeService;
   clock: Clock;
 };
+
+/** Phần của thiết lập mà cả trang quản trị lẫn người đọc đều thấy. */
+export const toSiteInfo = ({
+  defaultSort,
+  aboutContent,
+  slogan,
+  intro,
+  nowLearning,
+  nowLearningAt,
+}: Pick<SiteSettings, Exclude<keyof SiteInfo, 'name'>>): Omit<SiteInfo, 'name'> => ({
+  defaultSort,
+  aboutContent,
+  slogan,
+  intro,
+  nowLearning,
+  nowLearningAt: nowLearningAt?.toISOString() ?? null,
+});
+
+/** Ngày của riêng ô "Đang học gì", để người đọc biết nó còn mới hay không. */
+function nowLearningDate(
+  current: SiteSettings,
+  { nowLearning = current.nowLearning }: Omit<UpdateSettingsInput, 'version'>,
+  now: Date,
+): Pick<SiteSettings, 'nowLearningAt'> | null {
+  if (nowLearning === current.nowLearning) return null;
+  return { nowLearningAt: nowLearning === '' ? null : now };
+}
 
 /** Lời mở đầu trang chủ, trang giới thiệu và kiểu sắp xếp mặc định. */
 export class SettingsService {
@@ -27,16 +55,8 @@ export class SettingsService {
   }
 
   async get(): Promise<Settings> {
-    const { defaultSort, aboutContent, slogan, intro, version, updatedAt } =
-      await this.#dependencies.settings.find();
-    return {
-      defaultSort,
-      aboutContent,
-      slogan,
-      intro,
-      version,
-      updatedAt: updatedAt.toISOString(),
-    };
+    const { version, updatedAt, ...settings } = await this.#dependencies.settings.find();
+    return { ...toSiteInfo(settings), version, updatedAt: updatedAt.toISOString() };
   }
 
   async update({ version, ...input }: UpdateSettingsInput): Promise<Settings> {
@@ -50,7 +70,9 @@ export class SettingsService {
         input.aboutContent === undefined
           ? previousIds
           : await mediaLinks.link({ texts: [input.aboutContent], previousIds }, transaction);
-      await settings.update({ ...input, aboutMediaIds }, clock(), transaction);
+      const now = clock();
+      const edit = { ...input, ...nowLearningDate(current, input, now), aboutMediaIds };
+      await settings.update(edit, now, transaction);
       markPublic();
     });
     return this.get();

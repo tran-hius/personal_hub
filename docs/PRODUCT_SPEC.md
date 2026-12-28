@@ -53,7 +53,7 @@ HieuTran.in là nơi một người viết, sắp xếp, đăng và lưu giữ k
 | Mã | Yêu cầu | TT |
 |---|---|---|
 | FR-08 | Tạo, sửa bài với đủ các trường ở FR-03, kèm danh sách nguồn | XN |
-| FR-09 | Chọn loại bài: bài viết hoặc dự án. Dự án có sẵn dàn ý "là gì, làm thế nào, học được gì" | XN |
+| FR-09 | Chọn loại bài: bài viết, ghi chú hoặc dự án. Dự án có sẵn dàn ý "là gì, làm thế nào, học được gì" | XN |
 | FR-10 | Trạng thái nháp và đã đăng. Gỡ bài đã đăng về nháp được | XN |
 | FR-11 | Slug tự tạo từ tiêu đề, sửa được trước lần đăng đầu tiên, cố định sau đó | XN phần cố định, DĐX phần tự tạo |
 | FR-12 | Bài mới đăng tự lên đầu. Ghim được bài. Chọn được kiểu sắp xếp mặc định | XN |
@@ -156,6 +156,10 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | FR-61 | Đăng nhập 2 lớp bằng mã 6 số và mã dự phòng, tự bật tắt trong trang Security. Quy tắc BR-20 đến BR-27 ở [spec riêng](specs/2026-12-29-dang-nhap-2-lop.md) | XN |
 | FR-62 | Đổi mật khẩu ngay trên web, các thiết bị khác bị đăng xuất | XN |
 | FR-63 | Nút xử lý ngay trong từng cảnh báo | XN |
+| FR-64 | Mã đăng nhập qua email, làm lớp thứ hai hoặc dự phòng cho ứng dụng. Quy tắc BR-30 đến BR-36 ở [spec riêng](specs/2026-12-29-ma-qua-email.md) | XN |
+| FR-65 | Bài nháp tự lưu lên máy chủ, hộp ý tưởng, ghi chú ngắn, năm mẫu bài. Quy tắc BR-37 đến BR-41 ở [spec riêng](specs/2026-12-29-viet-nhanh-va-trang-chu.md) | XN |
+| FR-66 | Trang chủ có bài nổi bật, ghi chú, khám phá theo chủ đề, đang học gì, đọc tiếp. Không có mục Start here | XN |
+| FR-67 | RSS, ảnh bìa vẽ từ tiêu đề, nhờ trợ lý viết bài đăng mạng xã hội | XN |
 
 ## 5. Quy tắc nghiệp vụ
 
@@ -222,7 +226,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 
 ## 8. Phạm vi bản đầu
 
-**Trong phạm vi:** FR-01 đến FR-63, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
+**Trong phạm vi:** FR-01 đến FR-67, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
 
 **Để sau:** kéo thả thứ tự từng bài, xóa hẳn nhiều bài, tải PDF lên, tự động lưu lên máy chủ, bài liên quan, RSS, bình luận, lượt thích, đăng ký thành viên, tiếng Anh, hẹn giờ đăng, bản tin qua email.
 
@@ -276,6 +280,8 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | AC-44 | FR-59 | Rê chuột trên nút và link: vẫn bấm được, chữ vẫn đọc rõ. Chuột rời trang: đèn tắt dần. Bật giảm chuyển động: không có gì |
 | AC-45 | BR-08 | Người lạ dò mật khẩu từ 30 địa chỉ: máy lạ phải đợi, máy bạn từng đăng nhập vẫn vào được. Đặt lại mật khẩu thì mở khóa hết |
 | AC-46 | FR-60 | Đăng nhập từ máy mới: có thông báo, lần sau thì không. 100.000 lần sai mật khẩu trong một giờ: một thông báo, một email. Dịch vụ email treo: đăng nhập không chậm đi |
+| AC-53 đến AC-57 | FR-64 | Xem mục 5 của [spec](specs/2026-12-29-ma-qua-email.md) |
+| AC-58 đến AC-64 | FR-65, FR-66, FR-67 | Xem mục 7 của [spec](specs/2026-12-29-viet-nhanh-va-trang-chu.md) |
 | AC-47 đến AC-52 | FR-61, FR-62 | Xem mục 7 của [spec](specs/2026-12-29-dang-nhap-2-lop.md) |
 
 ## 10. Ràng buộc

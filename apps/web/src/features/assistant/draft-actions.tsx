@@ -14,7 +14,7 @@ const editorOf = (id: string) => `/admin/articles/${id}`;
 
 /** Lưu bằng quyền của chủ trang, qua đúng đường mà trình soạn vẫn dùng. Luôn là bản nháp. */
 async function saveAsDraft(draft: AssistantDraft): Promise<string> {
-  const { id, version } = await articlesApi.create('post');
+  const { id, version } = await articlesApi.create({ type: 'post' });
   await articlesApi.update(id, { version, ...draft });
   return id;
 }

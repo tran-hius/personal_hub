@@ -16,6 +16,7 @@ import { useOpenArticle } from './open-article.ts';
 import { ReviewTab } from './review-tab.tsx';
 import { SaveProblems } from './save-problems.tsx';
 import { useArticleForm, type ArticleForm } from './use-article-form.ts';
+import { useAutosave } from './use-autosave.ts';
 import { useBackup } from './use-backup.ts';
 import { useLeaveGuard } from './use-leave-guard.ts';
 import { useSaveArticle } from './use-save-article.ts';
@@ -113,6 +114,7 @@ export function ArticleEditor({ initial }: { initial: AdminArticle }) {
   const form = useArticleForm(initial);
   const backup = useBackup(form);
   const saving = useSaveArticle(form);
+  useAutosave(form, saving);
   const [tab, setTab] = useState<TabName>('content');
   const [dialog, setDialog] = useState<'trash' | 'import' | null>(null);
   const blocker = useLeaveGuard(form.isDirty && dialog !== 'trash');

@@ -10,6 +10,9 @@ export const loginSchema = z.strictObject({
   code: secondFactorSchema.optional(),
 });
 
+/** Xin mã qua email. Phải đúng mật khẩu, nên người lạ không làm ngập hộp thư được. */
+export const emailCodeSchema = loginSchema.omit({ code: true });
+
 export const sessionSchema = z.strictObject({
   accessToken: z.string().min(1),
   expiresInSeconds: z.int().min(1),
@@ -17,4 +20,5 @@ export const sessionSchema = z.strictObject({
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;
+export type EmailCodeInput = z.infer<typeof emailCodeSchema>;
 export type Session = z.infer<typeof sessionSchema>;

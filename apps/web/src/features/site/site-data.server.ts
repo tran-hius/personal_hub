@@ -1,6 +1,7 @@
 import type { PublicArticle, PublicSeries, Snapshot } from '@personal-hub/shared';
 
 const HOME_POSTS = 5;
+const HOME_NOTES = 4;
 const HOME_PROJECTS = 4;
 
 /** Phần của một bài mà danh sách cần. Bỏ nội dung, vì nó làm mỗi trang danh sách nặng thêm nhiều lần. */
@@ -42,13 +43,49 @@ function newest(all: ArticleCardData[], limit: number) {
 }
 export type RecentArticles = ReturnType<typeof newest>;
 
-export const homeOf = (snapshot: Snapshot) => ({
-  slogan: snapshot.site.slogan,
-  intro: snapshot.site.intro,
-  posts: newest(recentOf(snapshot, 'post'), HOME_POSTS),
-  projects: newest(recentOf(snapshot, 'project'), HOME_PROJECTS),
-  series: seriesListOf(snapshot),
-});
+/** Ghi chú mới nhất trước, kèm cả nội dung vì trang ghi chú hiện đủ. */
+export const notesOf = ({ articles }: Snapshot): PublicArticle[] =>
+  articles
+    .filter(({ type }) => type === 'note')
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
+/** Bài nên đọc đầu tiên: bài ghim, không có thì bài cũ nhất, vì bài sau hay dựa vào bài trước. */
+function firstToRead(articles: ArticleCardData[], topic: string): ArticleCardData | undefined {
+  return articles
+    .filter(({ topics }) => topics.some(({ slug }) => slug === topic))
+    .sort(
+      (a, b) => Number(b.pinned) - Number(a.pinned) || a.publishedAt.localeCompare(b.publishedAt),
+    )[0];
+}
+
+function topicPathsOf(snapshot: Snapshot) {
+  const articles = cardsOf(snapshot).filter(({ type }) => type !== 'note');
+  return snapshot.topics.map((topic) => {
+    const first = firstToRead(articles, topic.slug);
+    return { ...topic, startWith: first ? { slug: first.slug, title: first.title } : null };
+  });
+}
+export type TopicPath = ReturnType<typeof topicPathsOf>[number];
+
+export function homeOf(snapshot: Snapshot) {
+  const { slogan, intro, nowLearning, nowLearningAt } = snapshot.site;
+  // Bài ghim đứng đầu danh sách này, nên bài đầu tiên không ghim nghĩa là chưa ghim bài nào.
+  const [top] = recentOf(snapshot).filter(({ type }) => type !== 'note');
+  const featured = top?.pinned ? top : null;
+  const withoutFeatured = (type: PublicArticle['type']) =>
+    recentOf(snapshot, type).filter(({ slug }) => slug !== featured?.slug);
+  return {
+    slogan,
+    intro,
+    featured,
+    posts: newest(withoutFeatured('post'), HOME_POSTS),
+    notes: notesOf(snapshot).slice(0, HOME_NOTES).map(toCard),
+    projects: newest(withoutFeatured('project'), HOME_PROJECTS),
+    series: seriesListOf(snapshot),
+    topics: topicPathsOf(snapshot),
+    now: nowLearning === '' ? null : { text: nowLearning, updatedAt: nowLearningAt },
+  };
+}
 
 export function topicPageOf(snapshot: Snapshot, slug: string | undefined) {
   const topic = snapshot.topics.find((candidate) => candidate.slug === slug);

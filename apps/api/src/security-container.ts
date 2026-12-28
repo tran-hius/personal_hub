@@ -1,4 +1,4 @@
-import type { AlertSender } from './interfaces/alert-sender.ts';
+import type { MailSender } from './interfaces/mail-sender.ts';
 import type { Logger } from './interfaces/logger.ts';
 import type { Repositories } from './interfaces/repositories.ts';
 import { AlertNotifier } from './services/alert-notifier.service.ts';
@@ -12,7 +12,7 @@ export type SecurityOptions = {
   clock: Clock;
   logger: Logger;
   /** Email báo động. `sender` là `null` khi chưa cài. */
-  alerting: { sender: AlertSender | null; siteUrl: string };
+  alerting: { sender: MailSender | null; siteUrl: string };
 };
 
 /** Phần giám sát. Tạo trước mọi phần khác, vì các phần đó báo chuyện bất thường vào đây. */

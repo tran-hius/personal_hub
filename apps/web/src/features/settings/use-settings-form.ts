@@ -6,13 +6,23 @@ import { settingsApi } from '../../services/site-api.ts';
 import { siteBuildKey } from '../articles/article-keys.ts';
 import { hasChanges, mergeAfterSave, pickChanges } from '../editor/field-changes.ts';
 
-export type SettingsFields = Pick<Settings, 'defaultSort' | 'aboutContent' | 'slogan' | 'intro'>;
+export type SettingsFields = Pick<
+  Settings,
+  'defaultSort' | 'aboutContent' | 'slogan' | 'intro' | 'nowLearning'
+>;
 
-const toFields = ({ defaultSort, aboutContent, slogan, intro }: Settings): SettingsFields => ({
+const toFields = ({
   defaultSort,
   aboutContent,
   slogan,
   intro,
+  nowLearning,
+}: Settings): SettingsFields => ({
+  defaultSort,
+  aboutContent,
+  slogan,
+  intro,
+  nowLearning,
 });
 
 /** Hai tab cùng sửa thì lần lưu sau bị máy chủ từ chối, và chủ trang chọn giữ bản nào. */

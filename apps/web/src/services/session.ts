@@ -1,4 +1,4 @@
-import type { LoginInput, Session } from '@personal-hub/shared';
+import type { EmailCodeInput, LoginInput, Session } from '@personal-hub/shared';
 import { isApiError } from './api-error.ts';
 import { send } from './http.ts';
 import { ownerDevice } from './owner-device.ts';
@@ -71,3 +71,7 @@ export class SessionStore {
 }
 
 export const session = new SessionStore();
+
+/** Xin mã của lớp thứ hai qua email, trong lúc chưa đăng nhập. */
+export const requestEmailCode = (credentials: EmailCodeInput) =>
+  send<undefined>('POST', '/auth/email-code', { body: credentials });

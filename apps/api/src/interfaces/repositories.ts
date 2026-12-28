@@ -4,6 +4,8 @@ import type { ArticleRepository } from './article-repository.ts';
 import type { AssistantConfigRepository } from './assistant-config-repository.ts';
 import type { AuditLogRepository } from './audit-log-repository.ts';
 import type { AuthAttemptRepository } from './auth-attempt-repository.ts';
+import type { EmailCodeRepository } from './email-code-repository.ts';
+import type { IdeaRepository } from './idea-repository.ts';
 import type { KnownDeviceRepository } from './known-device-repository.ts';
 import type { MediaQueries } from './media-queries.ts';
 import type { MediaRepository } from './media-repository.ts';
@@ -25,6 +27,8 @@ export type Repositories = {
   assistantConfig: AssistantConfigRepository;
   auditLogs: AuditLogRepository;
   authAttempts: AuthAttemptRepository;
+  emailCodes: EmailCodeRepository;
+  ideas: IdeaRepository;
   knownDevices: KnownDeviceRepository;
   media: MediaRepository;
   mediaQueries: MediaQueries;

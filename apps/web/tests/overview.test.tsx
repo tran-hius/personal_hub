@@ -27,6 +27,14 @@ const trashed: TrashItem = {
 };
 beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', VisibleObserver);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = () => undefined;
+      unobserve = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
   vi.stubGlobal('matchMedia', () => ({
     matches: true,
     addEventListener: () => undefined,
@@ -47,6 +55,7 @@ function serve(articles: ArticleListItem[], trash: TrashItem[] = []) {
       return ok(found, { ...page, total: found.length });
     },
     'GET /api/admin/topics': () => ok([topic]),
+    'GET /api/admin/ideas': () => ok([]),
     'GET /api/admin/trash': () => ok(trash, { ...page, total: trash.length, serverTime: NOW }),
     'GET /api/admin/audit-logs': () => ok([], { ...page, total: 0 }),
     'GET /api/admin/stats': () => failure(500, 'INTERNAL_ERROR'),
@@ -94,6 +103,18 @@ test('thanh bên hiện số bài, số chủ đề và số bài trong thùng r
   await screen.findByRole('link', { name: /Topics\s*1/ });
   await screen.findByRole('link', { name: /Trash\s*1/ });
   await screen.findByText('Site is up to date');
+});
+
+test('màn hình thấp thì chỉ menu cuộn, tên trang và nút đăng xuất luôn ở yên', async () => {
+  serve([]);
+  renderAdmin('/admin', <AdminSidebar />);
+  await screen.findByText('Site is up to date');
+  const scrolling = screen
+    .getByRole('navigation', { name: 'Admin' })
+    .closest('[data-radix-scroll-area-viewport]');
+  expect(scrolling?.contains(screen.getByRole('link', { name: 'Settings' }))).toBe(true);
+  expect(scrolling?.contains(screen.getByRole('button', { name: 'Sign out' }))).toBe(false);
+  expect(scrolling?.contains(screen.getByText('HieuTran.in'))).toBe(false);
 });
 
 test.each([

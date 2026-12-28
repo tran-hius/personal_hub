@@ -6,6 +6,7 @@ import {
   FileText,
   Images,
   LayoutDashboard,
+  Lightbulb,
   ListOrdered,
   Settings,
   Tags,
@@ -13,10 +14,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { NavLink } from 'react-router';
+import { ScrollArea } from '../../components/ui/scroll-area.tsx';
 import { useCurrentInView } from '../../components/use-current-in-view.ts';
 import { useArticles, useTrash } from '../articles/article-lists.ts';
 import { SignOutButton } from '../auth/sign-out-button.tsx';
 import { CommandButton } from '../command/command-button.tsx';
+import { useIdeas } from '../ideas/use-ideas.ts';
 import { useSecurityWatch } from '../security/use-security.ts';
 import { SiteBuildStatus } from '../settings/site-build-status.tsx';
 import { useTopics } from '../topics/use-topics.ts';
@@ -32,12 +35,14 @@ type NavItem = {
 
 function useNavItems(): NavItem[] {
   const articles = useArticles({ page: 1 });
+  const ideas = useIdeas();
   const topics = useTopics();
   const trash = useTrash(1);
   const security = useSecurityWatch();
   return [
     { to: '/admin', label: 'Overview', Icon: LayoutDashboard },
     { to: '/admin/articles', label: 'Posts', Icon: FileText, count: articles.data?.meta.total },
+    { to: '/admin/ideas', label: 'Ideas', Icon: Lightbulb, count: ideas.data?.length },
     { to: '/admin/topics', label: 'Topics', Icon: Tags, count: topics.data?.length },
     { to: '/admin/series', label: 'Series', Icon: ListOrdered },
     { to: '/admin/media', label: 'Images', Icon: Images },
@@ -69,7 +74,7 @@ const NavItemLink = ({ to, label, Icon, count, unread = 0 }: NavItem) => (
   </NavLink>
 );
 
-/** Thanh bên trên máy tính. Trên điện thoại là phần đầu trang, menu cuộn ngang. */
+/** Thanh bên trên máy tính, menu cuộn dọc khi màn hình thấp. Trên điện thoại là phần đầu trang, menu cuộn ngang. */
 export function AdminSidebar() {
   const items = useNavItems();
   const menuRef = useCurrentInView(items.map(({ count, unread }) => `${count}/${unread}`).join());
@@ -77,16 +82,18 @@ export function AdminSidebar() {
     <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b p-4 lg:sticky lg:top-0 lg:h-dvh lg:flex-col lg:flex-nowrap lg:items-stretch lg:overflow-y-auto lg:border-r lg:border-b-0">
       <p className="mr-auto px-3 font-serif text-2xl font-semibold lg:mr-0 lg:py-3">{SITE_NAME}</p>
       <CommandButton />
-      <nav
-        ref={menuRef}
-        aria-label="Admin"
-        className="order-2 flex w-full gap-1 overflow-x-auto lg:order-none lg:flex-col"
+      <ScrollArea
+        type="auto"
+        viewportRef={menuRef}
+        className="order-2 w-full lg:order-none lg:min-h-28 lg:flex-1"
       >
-        {items.map((item) => (
-          <NavItemLink key={item.to} {...item} />
-        ))}
-      </nav>
-      <div className="order-3 w-full lg:order-none lg:mt-auto">
+        <nav aria-label="Admin" className="flex gap-1 pb-3 lg:flex-col lg:pr-3 lg:pb-0">
+          {items.map((item) => (
+            <NavItemLink key={item.to} {...item} />
+          ))}
+        </nav>
+      </ScrollArea>
+      <div className="order-3 w-full lg:order-none">
         <SiteBuildStatus />
       </div>
       <SignOutButton />

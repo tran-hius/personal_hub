@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CloudinaryImageStorage } from '../../src/repositories/cloudinary-image-storage.ts';
 import { HttpSitePublisher } from '../../src/repositories/http-site-publisher.ts';
-import { ResendAlertSender } from '../../src/repositories/resend-alert-sender.ts';
+import { ResendMailSender } from '../../src/repositories/resend-mail-sender.ts';
 
 const NOW = new Date('2026-12-27T02:00:00.000Z');
 const ID = '0123456789abcdef01234567';
@@ -127,7 +127,7 @@ describe('nơi đăng web', () => {
 });
 
 describe('email báo động', () => {
-  const sender = new ResendAlertSender({ apiKey: 're_bimat', to: 'hieu@example.com' });
+  const sender = new ResendMailSender({ apiKey: 're_bimat', to: 'hieu@example.com' });
   const message = { subject: 'Tiêu đề', text: 'Nội dung' };
 
   test('gửi đúng một email chữ thường tới chủ trang', async () => {

@@ -1,12 +1,16 @@
 import type { AdminArticle, UpdateArticleInput } from '@personal-hub/shared';
-import { act as inReact, cleanup, screen, waitFor } from '@testing-library/react';
+import { act as inReact, cleanup, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { assistant } from '../src/features/assistant/assistant-store.ts';
 import type { MarkdownInput } from '../src/features/editor/markdown-input.tsx';
 import { ArticleEditor } from '../src/features/editor/article-editor.tsx';
 import { localBackup } from '../src/features/editor/local-backup.ts';
 import { unsavedWork } from '../src/features/auth/unsaved-work.ts';
 import type { ArticleFields } from '../src/features/editor/article-fields.ts';
+import type { ArticleForm } from '../src/features/editor/use-article-form.ts';
+import { useAutosave } from '../src/features/editor/use-autosave.ts';
+import type { SaveArticle } from '../src/features/editor/use-save-article.ts';
 import { ARTICLE_ID, articleOf } from './support/article.ts';
 import { failure, fakeApi, ok } from './support/fake-api.ts';
 import { renderAdmin } from './support/render-admin.tsx';
@@ -26,6 +30,21 @@ vi.mock('../src/features/editor/markdown-input.tsx', () => ({
       }}
     />
   ),
+}));
+
+// jsdom không vẽ được canvas. Ảnh thật được xem trên trình duyệt.
+vi.mock('../src/features/media/draw-cover.ts', () => ({
+  drawCover: (title: string) => Promise.resolve(new File([title], 'cover.jpg')),
+}));
+vi.mock('../src/services/media-api.ts', () => ({
+  uploadImage: (_file: File, alt: string) =>
+    Promise.resolve({
+      id: 'c'.repeat(24),
+      url: 'https://a.vn/c.jpg',
+      alt,
+      width: 1200,
+      height: 630,
+    }),
 }));
 
 const PATH = `/api/admin/articles/${ARTICLE_ID}`;
@@ -211,6 +230,107 @@ describe('lưu', () => {
     screen.getByText(/Line 7: this citation has no/);
     button('Go to line 7');
   });
+});
+
+describe('tự lưu bài nháp', () => {
+  const PATIENT = { timeout: 10_000 };
+  const later = (milliseconds: number) =>
+    inReact(() => new Promise((resolve) => setTimeout(resolve, milliseconds)));
+
+  test('ngừng gõ thì tự lưu, gõ tiếp thì lưu tiếp', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    await user.type(excerpt(), ' a');
+    await waitFor(() => {
+      expect(api.stored()).toMatchObject({ excerpt: 'Mô tả a' });
+    }, PATIENT);
+    await saved();
+    await user.type(excerpt(), 'b');
+    await waitFor(() => {
+      expect(api.stored()).toMatchObject({ excerpt: 'Mô tả ab' });
+    }, PATIENT);
+  });
+
+  test('đang gõ liên tục thì đợi, mỗi lần gõ là hẹn lại từ đầu', () => {
+    vi.useFakeTimers();
+    const run = vi.fn();
+    const stateOf = (excerptText: string) => ({
+      article: articleOf(),
+      fields: { excerpt: excerptText },
+      isDirty: true,
+    });
+    const saving = { hasConflict: false, run } as unknown as SaveArticle;
+    const { rerender } = renderHook(
+      (form) => {
+        useAutosave(form as unknown as ArticleForm, saving);
+      },
+      { initialProps: stateOf('a') },
+    );
+    vi.advanceTimersByTime(2900);
+    rerender(stateOf('ab'));
+    vi.advanceTimersByTime(2900);
+    expect(run).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(200);
+    expect(run).toHaveBeenCalledExactlyOnceWith('save');
+    vi.advanceTimersByTime(60_000);
+    expect(run).toHaveBeenCalledOnce();
+    vi.useRealTimers();
+  });
+
+  test('bài đã đăng thì không bao giờ tự lưu', async () => {
+    const published = articleOf({ status: 'published' });
+    const api = serve(published);
+    openEditor(published);
+    await user.type(excerpt(), ' dở');
+    await later(3500);
+    expect(api.sent(SAVE)).toHaveLength(0);
+  });
+
+  test('lưu hỏng hoặc có xung đột thì không tự thử lại cho tới khi gõ tiếp', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    api.editElsewhere({ title: 'Người khác sửa' });
+    await user.type(excerpt(), ' a');
+    await later(3300);
+    await screen.findByRole('dialog');
+    await later(3300);
+    expect(api.sent(SAVE)).toHaveLength(1);
+    await user.keyboard('{Escape}');
+    await later(3300);
+    expect(api.sent(SAVE)).toHaveLength(1);
+  });
+});
+
+test('ghi chú không hỏi tiêu đề và mô tả, và phần kiểm tra không đòi hai thứ đó', async () => {
+  const note = articleOf({ type: 'note', title: '', excerpt: '', content: 'Mẹo nhỏ' });
+  serve(note);
+  openEditor(note);
+  expect(screen.queryByLabelText('Title')).toBeNull();
+  expect(screen.queryByLabelText('Excerpt')).toBeNull();
+  await user.click(screen.getByRole('tab', { name: 'Review' }));
+  expect(screen.queryByText(/title|excerpt|cover/i, { selector: 'li *' })).toBeNull();
+});
+
+test('tạo ảnh bìa từ tiêu đề: ảnh hiện ra để xem trước, lưu thì mới gắn vào bài', async () => {
+  const api = serve(articleOf());
+  openEditor(articleOf());
+  await user.click(screen.getByRole('tab', { name: 'Details' }));
+  await user.click(button('Make a cover from the title'));
+  await screen.findByRole('img', { name: /Post/ });
+  expect(api.sent(SAVE)).toHaveLength(0);
+  await user.click(button('Save'));
+  await saved();
+  expect(api.sent(SAVE)[0]?.body).toMatchObject({ coverMediaId: 'c'.repeat(24) });
+});
+
+test('viết bài đăng mạng xã hội: mở trợ lý với câu lệnh soạn sẵn, chưa gửi gì', async () => {
+  serve(articleOf());
+  openEditor(articleOf());
+  await user.click(button('More actions'));
+  await user.click(await screen.findByRole('menuitem', { name: 'Write a social post' }));
+  const { isOpen, input, sharesDraft, conversation } = assistant.state.get();
+  expect([isOpen, sharesDraft, conversation.messages]).toEqual([true, true, []]);
+  expect(input).toMatch(/Facebook/);
 });
 
 describe('gỡ và ghim', () => {

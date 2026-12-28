@@ -5,6 +5,7 @@ import '@fontsource/be-vietnam-pro/700.css';
 import '@fontsource-variable/source-serif-4/wght.css';
 import '@fontsource-variable/source-serif-4/wght-italic.css';
 import './styles/app.css';
+import { SITE_NAME } from '@personal-hub/shared';
 import type { ReactNode } from 'react';
 import touchIcon from './brand/icon-180.png';
 import icon from './brand/icon.svg';
@@ -21,6 +22,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" type="image/svg+xml" href={icon} />
         <link rel="apple-touch-icon" href={touchIcon} />
+        <link rel="alternate" type="application/rss+xml" title={SITE_NAME} href="/rss.xml" />
         <Meta />
         <Links />
       </head>

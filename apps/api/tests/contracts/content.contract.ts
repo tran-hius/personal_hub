@@ -15,7 +15,14 @@ const FIRST_PAGE = { page: 1, pageSize: 20 };
 
 type Subject = Pick<
   Repositories,
-  'articles' | 'articleQueries' | 'topics' | 'series' | 'media' | 'settings' | 'transactions'
+  | 'articles'
+  | 'articleQueries'
+  | 'ideas'
+  | 'topics'
+  | 'series'
+  | 'media'
+  | 'settings'
+  | 'transactions'
 >;
 
 const draft = (slug: string, change: Partial<Article> = {}): Article => ({
@@ -321,6 +328,8 @@ export function describeContent(subject: () => Subject, reset: () => Promise<voi
       aboutContent: '',
       aboutMediaIds: [],
       ...DEFAULT_WELCOME,
+      nowLearning: '',
+      nowLearningAt: null,
       version: 1,
       contentVersion: 0,
       buildRequestedAt: null,
@@ -341,6 +350,30 @@ export function describeContent(subject: () => Subject, reset: () => Promise<voi
       buildRequestedAt: null,
       buildError: null,
     });
+  });
+
+  test('ý tưởng: mới nhất trước, xóa báo có hay không, hủy transaction thì ý trở lại', async () => {
+    const { ideas, transactions } = subject();
+    const make = (text: string, hours: number) => ({
+      id: createId(at(hours)),
+      text,
+      createdAt: at(hours),
+    });
+    const [old, fresh] = [make('cũ', 0), make('mới', 1)];
+    await ideas.insert(old);
+    await ideas.insert(fresh);
+    expect(await ideas.list()).toEqual([fresh, old]);
+    expect(await ideas.find(old.id)).toEqual(old);
+    expect(await ideas.count()).toBe(2);
+    const cancelled = transactions.run(async (tx) => {
+      await ideas.delete(old.id, tx);
+      throw new Error('hủy');
+    });
+    await expect(cancelled).rejects.toThrow('hủy');
+    expect(await ideas.count()).toBe(2);
+    expect(await ideas.delete(old.id)).toBe(true);
+    expect(await ideas.delete(old.id)).toBe(false);
+    expect(await ideas.find(old.id)).toBeNull();
   });
 
   test('transaction bị hủy thì không phần nào được giữ lại', async () => {

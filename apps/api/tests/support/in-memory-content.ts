@@ -1,8 +1,10 @@
+import type { Idea } from '../../src/entities/idea.ts';
 import { isActive, type Media } from '../../src/entities/media.ts';
 import { defaultSettings, type SiteSettings } from '../../src/entities/site-settings.ts';
 import type { Series } from '../../src/entities/series.ts';
 import type { Topic } from '../../src/entities/topic.ts';
 import { DuplicateKeyError } from '../../src/interfaces/duplicate-key-error.ts';
+import type { IdeaRepository } from '../../src/interfaces/idea-repository.ts';
 import type { MediaQueries } from '../../src/interfaces/media-queries.ts';
 import type {
   MediaFile,
@@ -82,6 +84,30 @@ export class InMemorySeriesRepository
     }
     return Promise.resolve();
   };
+}
+
+export class InMemoryIdeaRepository implements IdeaRepository, Restorable {
+  #ideas = new Map<string, Idea>();
+
+  snapshot = () => {
+    const ideas = new Map(this.#ideas);
+    return () => {
+      this.#ideas = ideas;
+    };
+  };
+
+  list = () => Promise.resolve([...this.#ideas.values()].sort((a, b) => (a.id < b.id ? 1 : -1)));
+
+  count = () => Promise.resolve(this.#ideas.size);
+
+  find = (id: string) => Promise.resolve(this.#ideas.get(id) ?? null);
+
+  insert = (idea: Idea) => {
+    this.#ideas.set(idea.id, idea);
+    return Promise.resolve();
+  };
+
+  delete = (id: string) => Promise.resolve(this.#ideas.delete(id));
 }
 
 export class InMemoryMediaRepository implements MediaRepository, MediaQueries, Restorable {

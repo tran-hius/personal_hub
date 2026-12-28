@@ -5,6 +5,8 @@ import type { ImageStorage } from '../interfaces/image-storage.ts';
 import { AppError } from '../utils/app-error.ts';
 
 const REQUIRED_FIELDS = ['title', 'excerpt', 'content'] as const;
+/** Tên và mô tả của ghi chú do máy chủ tự đặt, và mô tả có thể trống khi ghi chú chỉ có một câu. */
+const REQUIRED_IN_NOTES = ['content'] as const;
 
 /** Điều kiện để người đọc được thấy một bài. Kiểm tra lúc đăng và mỗi lần lưu bài đang đăng. */
 export class PublishCheckService {
@@ -53,11 +55,16 @@ function analyze(content: string): MarkdownAnalysis {
 }
 
 const missingFields = (article: Article): PublishIssue[] =>
-  REQUIRED_FIELDS.filter((field) => article[field].trim() === '').map((field) => ({
-    field,
-    issue: 'REQUIRED',
-    line: null,
-  }));
+  (article.type === 'note' ? REQUIRED_IN_NOTES : REQUIRED_FIELDS)
+    .filter((field) => article[field].trim() === '')
+    .map((field) => ({
+      field,
+      issue: 'REQUIRED',
+      line: null,
+    }));
 
-const slugIssues = ({ id, slug }: Article): PublishIssue[] =>
-  slug === temporarySlug(id) ? [{ field: 'slug', issue: 'SLUG_INVALID', line: null }] : [];
+/** Ghi chú trống chưa có slug vì chưa có chữ nào. Báo thiếu nội dung là đủ. */
+const slugIssues = ({ id, slug, type }: Article): PublishIssue[] =>
+  slug === temporarySlug(id) && type !== 'note'
+    ? [{ field: 'slug', issue: 'SLUG_INVALID', line: null }]
+    : [];

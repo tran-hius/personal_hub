@@ -6,6 +6,8 @@ export type SiteSettings = {
   aboutMediaIds: string[];
   slogan: string;
   intro: string;
+  nowLearning: string;
+  nowLearningAt: Date | null;
   /** Tăng mỗi lần chủ trang lưu thiết lập, để phát hiện hai cửa sổ cùng sửa. */
   version: number;
   /** Tăng trong cùng transaction với mọi thay đổi người đọc nhìn thấy. */
@@ -31,7 +33,12 @@ export const RETIRED_WELCOME = {
 };
 
 /** Trường thêm vào sau bản đầu tiên. Thiết lập tạo từ trước chưa có thì nhận giá trị này. */
-export const ADDED_FIELDS = { version: 1, ...DEFAULT_WELCOME };
+export const ADDED_FIELDS = {
+  version: 1,
+  ...DEFAULT_WELCOME,
+  nowLearning: '',
+  nowLearningAt: null,
+};
 
 export const defaultSettings = (now: Date): SiteSettings => ({
   defaultSort: 'newest',

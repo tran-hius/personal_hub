@@ -4,6 +4,7 @@ import { pageMeta } from '../src/features/site/page-meta.ts';
 import {
   cardsOf,
   homeOf,
+  notesOf,
   seriesPageOf,
   seriesPlaceOf,
   topicPageOf,
@@ -33,7 +34,7 @@ describe('dữ liệu của các trang', () => {
     expect(cardsOf(sampleSnapshot)[0]).not.toHaveProperty('content');
   });
 
-  test('trang chủ: bài ghim trước, rồi bài mới đăng, dù máy chủ xếp cũ nhất trước', () => {
+  test('trang chủ: bài ghim lên đầu và không lặp lại, rồi bài mới đăng, dù máy chủ xếp cũ nhất trước', () => {
     const [first] = sampleSnapshot.articles;
     if (!first) throw new Error('thiếu bài mẫu');
     const articles = ['01', '02', '03'].map((day) => ({
@@ -43,10 +44,28 @@ describe('dữ liệu của các trang', () => {
       pinned: day === '02',
       publishedAt: `2026-12-${day}T00:00:00.000Z`,
     }));
-    const { posts, projects } = homeOf({ ...sampleSnapshot, articles });
-    expect(slugsOf(posts.articles)).toEqual(['ngay-02', 'ngay-03', 'ngay-01']);
+    const { featured, posts, projects } = homeOf({ ...sampleSnapshot, articles });
+    expect(featured?.slug).toBe('ngay-02');
+    expect(slugsOf(posts.articles)).toEqual(['ngay-03', 'ngay-01']);
     expect(posts.hasMore).toBe(false);
     expect(projects.articles).toEqual([]);
+  });
+
+  test('AC-60: ghi chú không lẫn vào danh sách bài, và có danh sách riêng', () => {
+    const { posts, notes } = homeOf(sampleSnapshot);
+    expect(slugsOf(posts.articles)).not.toContain('meo-git-stash');
+    expect(slugsOf(notes)).toEqual(['meo-git-stash']);
+    expect(notesOf(sampleSnapshot)).toMatchObject([
+      { slug: 'meo-git-stash', content: expect.stringContaining('`git stash`') as string },
+    ]);
+  });
+
+  test('mỗi chủ đề gợi ý một bài nên đọc đầu tiên: bài ghim, không có thì bài cũ nhất', () => {
+    const { topics } = homeOf(sampleSnapshot);
+    expect(topics.map(({ slug, startWith }) => [slug, startWith?.slug])).toEqual([
+      ['hoc-may', 'duong-di-cua-mot-no-ron'],
+      ['cong-cu-ai', 'website-nay-duoc-lam-the-nao'],
+    ]);
   });
 
   test('AC-03: bài có hai chủ đề nằm ở cả hai trang chủ đề', () => {
@@ -70,7 +89,7 @@ describe('dữ liệu của các trang', () => {
   });
 
   test('chưa có nội dung thì vẫn đủ các trang chính', () => {
-    expect(contentPaths(empty)).toHaveLength(6);
+    expect(contentPaths(empty)).toHaveLength(7);
   });
 
   test('ngày tính theo giờ Việt Nam, dù máy tạo trang ở nước khác', () => {

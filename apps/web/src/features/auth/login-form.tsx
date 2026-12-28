@@ -5,15 +5,23 @@ import { Field } from '../../components/field.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Input } from '../../components/ui/input.tsx';
-import { isApiError } from '../../services/api-error.ts';
-import { session } from '../../services/session.ts';
-import { CodeField } from './code-field.tsx';
+import { detailsOf, isApiError } from '../../services/api-error.ts';
+import { requestEmailCode, session } from '../../services/session.ts';
+import { CodeField, type CodeSources } from './code-field.tsx';
 import { describeAttempt } from './describe-attempt.ts';
 import { PasswordInput } from './password-input.tsx';
+import { useEmailCode, type EmailCode } from './use-email-code.ts';
 
 type StepProps = { isPending: boolean; error: unknown };
 type PasswordStepProps = StepProps & { onSubmit: (credentials: LoginInput) => void };
-type CodeStepProps = StepProps & { onSubmit: (code: string) => void; onBack: () => void };
+type CodeStepProps = StepProps & {
+  sources: CodeSources;
+  email: EmailCode;
+  onSubmit: (code: string) => void;
+  onBack: () => void;
+};
+type Credentials = Pick<LoginInput, 'username' | 'password'>;
+type Awaiting = { credentials: Credentials; sources: CodeSources };
 
 function PasswordStep({ isPending, error, onSubmit }: PasswordStepProps) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -38,7 +46,7 @@ function PasswordStep({ isPending, error, onSubmit }: PasswordStepProps) {
   );
 }
 
-function CodeStep({ isPending, error, onSubmit, onBack }: CodeStepProps) {
+function CodeStep({ isPending, error, onSubmit, onBack, ...codeProps }: CodeStepProps) {
   const [code, setCode] = useState('');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -49,6 +57,7 @@ function CodeStep({ isPending, error, onSubmit, onBack }: CodeStepProps) {
   return (
     <form onSubmit={submit} className="grid gap-4">
       <CodeField
+        {...codeProps}
         value={code}
         onChange={setCode}
         autoFocus
@@ -66,25 +75,41 @@ function CodeStep({ isPending, error, onSubmit, onBack }: CodeStepProps) {
 
 /** Hỏi mật khẩu trước, rồi chỉ hỏi mã khi máy chủ đòi. Mật khẩu chỉ nằm trong bộ nhớ của trang tới lúc đó. */
 export function LoginForm() {
-  const [awaitingCode, setAwaitingCode] = useState<LoginInput | null>(null);
+  const [awaiting, setAwaiting] = useState<Awaiting | null>(null);
+  const emailCode = useEmailCode<Credentials>(requestEmailCode);
   const { mutate, reset, isPending, error } = useMutation({
     mutationFn: (credentials: LoginInput) => session.signIn(credentials),
-    onError: (problem, { username, password }) => {
-      if (isApiError(problem, 'TWO_FACTOR_REQUIRED')) setAwaitingCode({ username, password });
+    onError: (problem, { username, password, code }) => {
+      const asked = detailsOf(problem, 'TWO_FACTOR_REQUIRED');
+      if (asked === null || code !== undefined) return;
+      const credentials = { username, password };
+      setAwaiting({ credentials, sources: { ...asked, hasRecovery: true } });
+      // Chỉ dùng email thì chắc chắn cần mã, nên gửi luôn cho đỡ một lần bấm.
+      if (asked.hasEmail && !asked.hasApp) emailCode.mutate(credentials);
     },
   });
-  if (awaitingCode === null)
+  if (awaiting === null)
     return <PasswordStep isPending={isPending} error={error} onSubmit={mutate} />;
+  const { credentials, sources } = awaiting;
   return (
     <CodeStep
       isPending={isPending}
       error={error}
+      sources={sources}
+      email={{
+        ...emailCode,
+        send: () => {
+          reset();
+          emailCode.mutate(credentials);
+        },
+      }}
       onSubmit={(code) => {
-        mutate({ ...awaitingCode, code });
+        mutate({ ...credentials, code });
       }}
       onBack={() => {
         reset();
-        setAwaitingCode(null);
+        emailCode.reset();
+        setAwaiting(null);
       }}
     />
   );

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Modal, ModalActions } from '../../components/modal.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { NO_PROOF, OwnerFields } from './owner-fields.tsx';
+import { useCodeSources } from './use-two-factor.ts';
 
 type ConfirmOwnerDialogProps<T> = {
   title: string;
@@ -19,6 +20,7 @@ type ConfirmOwnerDialogProps<T> = {
 export function ConfirmOwnerDialog<T>(props: ConfirmOwnerDialogProps<T>) {
   const { title, description, action, isDangerous = false, run, onDone, onClose } = props;
   const [proof, setProof] = useState(NO_PROOF);
+  const sources = useCodeSources();
   const { mutate, isPending, error } = useMutation({
     mutationFn: () => run(proof),
     onSuccess: onDone,
@@ -35,7 +37,7 @@ export function ConfirmOwnerDialog<T>(props: ConfirmOwnerDialogProps<T>) {
       onClose={isPending ? undefined : onClose}
     >
       <form onSubmit={submit} className="grid gap-4">
-        <OwnerFields proof={proof} onChange={setProof} error={error} />
+        <OwnerFields proof={proof} onChange={setProof} error={error} sources={sources} />
         <ModalActions>
           <Button variant="outline" disabled={isPending} onClick={onClose}>
             Cancel

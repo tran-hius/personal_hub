@@ -74,6 +74,7 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | 500 | `INTERNAL_ERROR` | Lỗi ngoài dự kiến. Chi tiết chỉ nằm trong log | `{ requestId }` |
 | 502 | `UPSTREAM_FAILED` | Cloudinary hoặc nơi đăng web không phản hồi | |
 | 409 | `SKILL_NAME_TAKEN` | Trùng tên kỹ năng, không phân biệt hoa thường | |
+| 409 | `IDEA_LIMIT_REACHED` | Hộp ý tưởng đã đủ 500 ý | |
 | 409 | `SKILL_LIMIT_REACHED` | Vượt 60 kỹ năng, tính cả trong plugin | |
 | 422 | `ASSISTANT_KEY_MISPLACED` | Khóa là của dịch vụ AI kia. Khóa chưa được gửi đi đâu | |
 | 422 | `ASSISTANT_KEY_REJECTED` | Dịch vụ AI không nhận khóa vừa nhập | |
@@ -101,6 +102,7 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | Đường dẫn | Gửi | Trả về |
 |---|---|---|
 | `POST /api/auth/login` | `{ username, password }` | `Session` và cookie refresh token |
+| `POST /api/auth/email-code` | `{ username, password }` | `204`, mã 6 số nằm trong email. Sai mật khẩu thì trả lời giống hệt lúc đăng nhập sai |
 | `POST /api/auth/refresh` | Không có body, dùng cookie | `Session` và cookie mới |
 | `POST /api/auth/logout` | Không có body, dùng cookie | `204`, kể cả khi phiên đã hết |
 
@@ -109,7 +111,11 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | Đường dẫn | Gửi | Trả về |
 |---|---|---|
 | `GET /api/admin/articles` | Lọc `status`, `type`, `topicId` | Danh sách `ArticleListItem`, mới sửa trước. Không gồm thùng rác |
-| `POST /api/admin/articles` | `{ type }` | `201`, `AdminArticle`. Dự án có sẵn dàn ý trong `content` |
+| `POST /api/admin/articles` | `{ type, content }`, `content` không bắt buộc | `201`, `AdminArticle`. Dự án không gửi `content` thì có sẵn dàn ý |
+| `GET /api/admin/ideas` | | Mảng `Idea`, mới nhất trước |
+| `POST /api/admin/ideas` | `{ text }`, 1 đến 2.000 ký tự | `201`, `Idea`. Đủ 500 ý thì nhận `409 IDEA_LIMIT_REACHED` |
+| `DELETE /api/admin/ideas/:id` | | `204`. Xóa hẳn, không vào thùng rác |
+| `POST /api/admin/ideas/:id/draft` | | `201`, `AdminArticle`. Bài hiện ra và ý biến mất trong cùng một transaction |
 | `GET /api/admin/articles/:id` | | `AdminArticle` |
 | `PATCH /api/admin/articles/:id` | `version` và các trường của `ArticleInput`. Đổi phần chữ của bài thì bản đang lưu được cất vào lịch sử | `AdminArticle` |
 | `GET /api/admin/articles/:id/revisions` | | Mảng `RevisionItem`, mới nhất trước, tối đa 30 |
@@ -162,7 +168,7 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | Đường dẫn | Gửi | Trả về |
 |---|---|---|
 | `GET /api/admin/settings` | | `Settings` |
-| `PATCH /api/admin/settings` | `version` và `{ defaultSort, aboutContent, slogan, intro }`, gửi trường cần đổi | `Settings`. Khác `version` đang lưu thì nhận `409 VERSION_CONFLICT` |
+| `PATCH /api/admin/settings` | `version` và `{ defaultSort, aboutContent, slogan, intro, nowLearning }`, gửi trường cần đổi | `Settings`. Khác `version` đang lưu thì nhận `409 VERSION_CONFLICT` |
 | `GET /api/admin/site-build` | | `SiteBuild` |
 | `POST /api/admin/site-build` | Không có body | `202`, `SiteBuild` |
 
@@ -179,14 +185,16 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | `GET /api/admin/security/alerts` | `page`, `pageSize` | Trang `SecurityAlert`, mới trước |
 | `POST /api/admin/security/alerts/read` | `{ ids }`, 1 đến 100 mã | `204` |
 | `POST /api/admin/security/alerts/test` | | `{ email }`: `sent`, `off`, `failed` hoặc `limited`. Tối đa 5 lần mỗi phút |
-| `GET /api/admin/account/two-factor` | | `{ enabledAt, recoveryCodesLeft }` |
+| `GET /api/admin/account/two-factor` | | `{ enabledAt, recoveryCodesLeft, hasApp, canEmail }` |
+| `POST /api/admin/account/two-factor/email-code` | | `204`, gửi mã vào email để xác nhận hoặc để bật |
+| `POST /api/admin/account/two-factor/enable-email` | `{ password, code }` | `{ recoveryCodes }`. Bật 2 lớp chỉ bằng email |
 | `POST /api/admin/account/two-factor/setup` | | `{ secret, uri }`, chưa lưu gì |
 | `POST /api/admin/account/two-factor/enable` | `{ password, secret, code }` | `{ recoveryCodes }`, chỉ trả một lần |
 | `POST /api/admin/account/two-factor/recovery-codes` | `{ password, code }` | `{ recoveryCodes }`, mã cũ hết dùng được |
 | `POST /api/admin/account/two-factor/disable` | `{ password, code }` | `204` |
 | `POST /api/admin/account/password` | `{ currentPassword, newPassword, code? }` | `204`. Thiết bị khác bị đăng xuất |
 
-Đăng nhập nhận thêm `code` tùy chọn. Mã lỗi mới: `TWO_FACTOR_REQUIRED` (401), `TWO_FACTOR_INCORRECT` (403, kèm `attemptsLeft`), `TWO_FACTOR_ALREADY_ON` và `TWO_FACTOR_NOT_ON` (409). Nhóm `/api/admin/account` tối đa 30 lần mỗi phút.
+Đăng nhập nhận thêm `code` tùy chọn. Mã lỗi mới: `TWO_FACTOR_REQUIRED` (401, kèm `{ hasApp, hasEmail }`), `EMAIL_NOT_CONFIGURED` (409), `TWO_FACTOR_INCORRECT` (403, kèm `attemptsLeft`), `TWO_FACTOR_ALREADY_ON` và `TWO_FACTOR_NOT_ON` (409). Nhóm `/api/admin/account` tối đa 30 lần mỗi phút.
 
 
 ### 4.9 Trợ lý viết bài
@@ -225,7 +233,7 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 
 | Tên | Giá trị |
 |---|---|
-| `ArticleType` | `post`, `project` |
+| `ArticleType` | `post`, `project`, `note`. Tiêu đề và mô tả của `note` do máy chủ lấy từ nội dung |
 | `ArticleStatus` | `draft`, `published` |
 | `SortMode` | `newest`, `oldest`, `recently_updated` |
 | `ReferenceType` | `web`, `documentation`, `paper`, `pdf`, `publication`, `manual` |
@@ -276,8 +284,9 @@ Nháp lưu được khi còn trống các trường. Gửi `references` hoặc `
 | `PublicSeries` | `slug`, `name`, `description`, `articles` (mảng slug của các bài đã đăng, theo thứ tự đọc, ít nhất một bài) |
 | `AdminSeries` | `id`, `slug`, `name`, `description`, `articles` (mảng `{ id, title, status, inTrash }`), `version` |
 | `Session` | `accessToken`, `expiresInSeconds`, `username` |
-| `Settings` | `defaultSort`, `aboutContent`, `slogan`, `intro`, `version`, `updatedAt` |
-| `SiteInfo` | `name`, `slogan`, `intro`, `aboutContent`, `defaultSort` |
+| `Idea` | `id`, `text`, `createdAt` |
+| `Settings` | `defaultSort`, `aboutContent`, `slogan`, `intro`, `nowLearning`, `nowLearningAt` (`null` khi ô trống), `version`, `updatedAt` |
+| `SiteInfo` | `name`, `slogan`, `intro`, `nowLearning`, `nowLearningAt`, `aboutContent`, `defaultSort` |
 | `Snapshot` | `contentVersion`, `generatedAt`, `articleCount`, `site` (`SiteInfo`), `topics` (mảng `PublicTopic`), `series` (mảng `PublicSeries`), `articles` (mảng `PublicArticle` đã sắp đúng thứ tự) |
 | `AssistantSettings` | `service`, `accounts` (`gemini` và `claude`, mỗi bên là một `AiAccount`), `plugins` (mảng `WriterPlugin`), `skills` (mảng `WriterSkill`) |
 | `AiAccount` | `keySource` (`saved`, `env` hoặc `null`), `keyHint` (bốn ký tự cuối hoặc `null`), `model` |

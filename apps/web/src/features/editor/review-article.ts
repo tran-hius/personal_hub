@@ -56,7 +56,17 @@ function reviewSlug({ title, slug }: ArticleFields): ReviewItem[] {
     : [];
 }
 
-function reviewContent({ content, references, cover }: ArticleFields, words: number): ReviewItem[] {
+/** Ghi chú không có phần này, vì máy chủ tự đặt tên và mô tả theo nội dung. */
+const reviewHeadline = (fields: ArticleFields): ReviewItem[] => [
+  ...reviewTitle(fields),
+  ...reviewSlug(fields),
+  ...reviewExcerpt(fields),
+];
+
+function reviewContent(
+  { type, content, references, cover }: ArticleFields,
+  words: number,
+): ReviewItem[] {
   const analysis = tryAnalyze(content);
   if (!analysis)
     return [{ level: 'error', text: 'The content has too many nested marks to read.' }];
@@ -79,7 +89,7 @@ function reviewContent({ content, references, cover }: ArticleFields, words: num
     [isHardToScan, { level: 'warning', text: 'This is a long post with no headings.' }],
     [unused > 0, { level: 'warning', text: `${plural(unused, 'source')} not cited in the post.` }],
     [
-      cover === null,
+      cover === null && type !== 'note',
       { level: 'warning', text: 'No cover image, so the share card will be text only.' },
     ],
   ];
@@ -93,9 +103,7 @@ export function reviewArticle(fields: ArticleFields): Review {
     words,
     minutes: readingMinutes(fields.content),
     items: [
-      ...reviewTitle(fields),
-      ...reviewSlug(fields),
-      ...reviewExcerpt(fields),
+      ...(fields.type === 'note' ? [] : reviewHeadline(fields)),
       ...required(fields.content, 'content'),
       ...reviewContent(fields, words),
     ],

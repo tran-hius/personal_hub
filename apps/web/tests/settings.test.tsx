@@ -43,6 +43,8 @@ test('hai cửa sổ: lưu đè chỉ đè phần mình sửa', async () => {
     defaultSort: 'newest',
     aboutContent: 'cũ',
     slogan: 'Slogan cũ',
+    nowLearning: '',
+    nowLearningAt: null,
     intro: '',
     version: 1,
     updatedAt: NOW,
@@ -63,12 +65,14 @@ test('hai cửa sổ: lưu đè chỉ đè phần mình sửa', async () => {
   stored = { ...stored, defaultSort: 'oldest', version: 2 };
   await user.type(about, ' và mới');
   await user.type(screen.getByLabelText('Slogan'), ' sửa');
+  await user.type(screen.getByLabelText('Now learning'), 'RAG');
   await user.click(screen.getByRole('button', { name: 'Save settings' }));
   await user.click(await screen.findByRole('button', { name: 'Overwrite with this version' }));
   await screen.findByText('Saved');
   expect(stored).toMatchObject({
     aboutContent: 'cũ và mới',
     slogan: 'Slogan cũ sửa',
+    nowLearning: 'RAG',
     defaultSort: 'oldest',
   });
 });

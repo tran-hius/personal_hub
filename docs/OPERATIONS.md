@@ -123,11 +123,12 @@ Lệnh thứ hai hiện nơi sắp ghi và bắt gõ lại tên database. Hãy n
 4. Đổi `hieutran-api.onrender.com` thành `api.hieutrann.id.vn` ở `render.yaml`, đẩy lên. Kiểm tra `SNAPSHOT_URL` của `hieutran-web` trên Render đã đổi theo.
 5. Đăng nhập lại một lần, vì cookie cũ thuộc địa chỉ cũ. Trang **Security** phải hiện đúng địa chỉ mạng của bạn. Sẽ có một thông báo máy mới, đó là chính bạn. Đừng đổi lúc đang có người dò mật khẩu, vì máy lạ phải đợi tới một giờ.
 
-**Email báo động** (không bắt buộc): tạo tài khoản ở resend.com bằng đúng email muốn nhận tin, tạo một API key chỉ có quyền gửi. Trên **hieutran-api > Environment**, thêm `RESEND_API_KEY` và `ALERT_EMAIL_TO`, lưu. Vào trang **Security**, bấm **Send test alert**.
+**Email báo động và mã đăng nhập** (không bắt buộc): tạo tài khoản ở resend.com bằng đúng email muốn nhận tin, tạo một API key chỉ có quyền gửi. Trên **hieutran-api > Environment**, thêm `RESEND_API_KEY` và `OWNER_EMAIL`, lưu. Vào trang **Security**, bấm **Send test alert**.
 
-**Đăng nhập 2 lớp:** bật ở trang **Security**. Cất 10 mã dự phòng ở nơi khác điện thoại.
+**Đăng nhập 2 lớp:** bật ở trang **Security**, chọn **Use an app** hoặc **Use email**. Nút **Use email** chỉ hiện khi đã cài email ở trên. Cất 10 mã dự phòng ở nơi khác điện thoại.
 
 - Mất điện thoại: ở bước hỏi mã, bấm **Use a recovery code**. Vào được rồi thì tắt và bật lại với điện thoại mới.
+- Không nhận được email: xem thư mục spam, rồi dùng mã dự phòng. Máy lạ chỉ xin được 5 mã mỗi giờ và 20 mã mỗi ngày.
 - Mất cả điện thoại lẫn mã dự phòng: trên máy có dự án và file `.env.online`, chạy `pnpm account:turn-off-two-factor:online`, rồi đăng nhập bằng mật khẩu.
 - **Trước khi đổi `ACCESS_TOKEN_SECRET`** trên Render thì tắt 2 lớp, đổi xong bật lại. Quên thì dùng lệnh ở trên.
 - Đặt lại mật khẩu bằng lệnh không tắt 2 lớp.

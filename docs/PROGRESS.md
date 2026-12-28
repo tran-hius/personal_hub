@@ -1,6 +1,6 @@
 # PROGRESS: Tiến độ dự án
 
-Cập nhật: 27/12/2026
+Cập nhật: 29/12/2026
 
 ## Giai đoạn hiện tại
 
@@ -52,6 +52,9 @@ M5 (trang công khai) và phần chuẩn bị của M6 đã làm xong trên máy
 | Bảo mật đợt 1 | Nhận đúng địa chỉ người gọi, ba lớp chống dò mật khẩu, trần chung cho API, khóa cho `/snapshot`, bộ test tấn công cố định. Xem ADR-054 và [SECURITY_PLAN](SECURITY_PLAN.md) |
 | Bảo mật đợt 2 | Giám sát trong API, trang Security, số chưa đọc, dải đỏ, email tùy chọn. Đã thử trên Chrome thật với API chạy trên máy. Email mới thử với dịch vụ giả. Agent review tìm bảy điểm, đã sửa hết. Điểm mã phiên cũ bị báo nhầm khi mạng rớt thì chỉ sửa lời giải thích, vì nới thời gian cho phép sẽ làm phiên kém an toàn hơn. Xem ADR-056 |
 | Đăng nhập 2 lớp, đổi mật khẩu trên web | Viết spec và kế hoạch trước, rồi viết test trước code. Đã thử cả luồng trên Chrome thật, mã QR quét từ ảnh chụp màn hình. Agent review tìm sáu điểm, trong đó hai điểm mức cao, đã sửa hết và có test. Mặc định tắt. Xem ADR-057 |
+| Mã đăng nhập qua email | Lớp thứ hai không cần ứng dụng, hoặc dự phòng khi không có điện thoại. Đã thử trên Chrome thật với hộp thư giả, **chưa gửi email thật** vì chưa có khóa Resend. Agent review không tìm được cách lách, nhưng chỉ ra ba điểm mức vừa: kẻ biết mật khẩu làm hỏng được mã của chủ trang, làm hết hạn mức email trong ngày, và thử mật khẩu mà không để lại dấu vết. Đã sửa cả ba. Xem ADR-058 |
+| Viết nhanh, trang chủ mới, đưa bài đi xa | Đợt 1, 2, 3 của [kế hoạch](plans/2026-12-29-big-update-noi-dung.md). Đã thử trên Chrome thật. Xem ADR-059 |
+| Thanh cuộn ở menu quản trị | Dùng ScrollArea của Radix, có sẵn trong `radix-ui` nên không thêm thư viện. Tên trang và nút đăng xuất đứng yên, chỉ menu cuộn |
 | Gọi thẳng API | Code đã sẵn, tự bật khi API nằm dưới tên miền website. Đã đăng nhập, tải lại, đăng xuất trên Chrome thật với hai tên miền giả. Xem ADR-055 |
 | Kiểm tra trên GitHub | Hai lần đẩy đầu bị đỏ vì ba test đo thời gian bằng đồng hồ, mà máy kiểm tra chậm. Nay đo bằng thời gian CPU |
 | Tên miền | Web chạy ở `https://hieutrann.id.vn`, `www` tự chuyển về đó. `render.yaml` đã dùng địa chỉ này |

@@ -12,7 +12,7 @@ import {
 import { referenceSchema } from './references.ts';
 import { adminTopicSchema, publicTopicSchema } from './topics.ts';
 
-export const articleTypeSchema = z.enum(['post', 'project']);
+export const articleTypeSchema = z.enum(['post', 'project', 'note']);
 export const articleStatusSchema = z.enum(['draft', 'published']);
 
 const titleSchema = z.string().max(200);
@@ -22,7 +22,11 @@ const referencesSchema = uniqueBy(referenceSchema, ({ key }) => key).max(100);
 
 // Request
 
-export const createArticleSchema = z.strictObject({ type: articleTypeSchema });
+/** `content` là nội dung có sẵn, ví dụ của một mẫu bài. */
+export const createArticleSchema = z.strictObject({
+  type: articleTypeSchema,
+  content: contentSchema.optional(),
+});
 
 /** Body của mọi hành động trên một bài: đăng, gỡ, ghim, bỏ ghim, xóa, khôi phục. */
 export const versionSchema = z.strictObject({ version: positiveIntSchema });

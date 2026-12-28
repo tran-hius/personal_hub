@@ -5,6 +5,7 @@ import type { Transaction, TransactionRunner } from '../interfaces/transaction-r
 import { AppError } from '../utils/app-error.ts';
 import type { AuditService } from './audit.service.ts';
 import type { DeviceSessionService } from './device-session.service.ts';
+import { OWNER_LANE, type EmailCodeService } from './email-code.service.ts';
 import type { PasswordCheckService } from './password-check.service.ts';
 import type { AttemptLimit, PasswordGuard } from './password-guard.service.ts';
 import type { TwoFactorService } from './two-factor.service.ts';
@@ -14,6 +15,7 @@ type Dependencies = {
   passwordCheck: PasswordCheckService;
   passwordGuard: PasswordGuard;
   twoFactor: TwoFactorService;
+  emailCodes: EmailCodeService;
   deviceSessions: DeviceSessionService;
   transactions: TransactionRunner;
   audit: AuditService;
@@ -53,8 +55,14 @@ export class OwnerChangeService {
     const result = await passwordCheck.check({ limit, password });
     if (!result.admin)
       throw new AppError('PASSWORD_INCORRECT', { attemptsLeft: result.attemptsLeft });
-    await twoFactor.verify(result.admin, code, this.codeLimit());
+    await twoFactor.verify(result.admin, { code, limit: this.codeLimit(), slot: 'known' });
     return result.admin;
+  }
+
+  /** Gửi mã vào email để dùng ở bước xác nhận, hoặc để bật 2 lớp bằng email. */
+  async sendCode(sessionId: string | null): Promise<void> {
+    await this.assertSignedIn(sessionId);
+    await this.#dependencies.emailCodes.send(OWNER_LANE);
   }
 
   codeLimit(): AttemptLimit {

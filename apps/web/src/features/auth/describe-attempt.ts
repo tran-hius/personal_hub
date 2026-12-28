@@ -6,7 +6,7 @@ import { detailsOf, messageOf } from '../../services/api-error.ts';
 export function describeAttempt(error: unknown): string {
   const wrong = detailsOf(error, 'PASSWORD_INCORRECT') ?? detailsOf(error, 'TWO_FACTOR_INCORRECT');
   if (wrong) return `${messageOf(error)} ${plural(wrong.attemptsLeft, 'attempt')} left.`;
-  const blocked = detailsOf(error, 'TOO_MANY_ATTEMPTS');
+  const blocked = detailsOf(error, 'TOO_MANY_ATTEMPTS') ?? detailsOf(error, 'RATE_LIMITED');
   if (blocked)
     return `${messageOf(error)} Try again in ${formatDuration(blocked.retryAfterSeconds * 1000)}.`;
   return messageOf(error);

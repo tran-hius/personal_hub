@@ -238,7 +238,7 @@ test('bản nháp có trích dẫn không nguồn thì model phải sửa, chủ
 
 test('đọc được bài của trang, kể cả bản nháp', async () => {
   const { ask, model, services } = await setup();
-  const { id, version } = await services.articles.create('post');
+  const { id, version } = await services.creation.create({ type: 'post' });
   await services.articles.update(id, { version, title: 'Bài nháp', content: 'Bí mật nhỏ' });
   model.steps = [
     {

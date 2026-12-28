@@ -1,12 +1,17 @@
 import { expect, test } from 'vitest';
 import type { TwoFactor } from '../../src/entities/admin.ts';
 import type { AdminRepository } from '../../src/interfaces/admin-repository.ts';
+import type { EmailCodeRepository } from '../../src/interfaces/email-code-repository.ts';
 import type { TransactionRunner } from '../../src/interfaces/transaction-runner.ts';
 
 const NOW = new Date('2026-12-27T02:00:00.000Z');
 const LATER = new Date('2026-12-27T03:00:00.000Z');
 
-type Subject = { admins: AdminRepository; transactions: TransactionRunner };
+type Subject = {
+  admins: AdminRepository;
+  emailCodes: EmailCodeRepository;
+  transactions: TransactionRunner;
+};
 
 /** Cần một database chưa có tài khoản. */
 export function describeAdmins(subject: () => Subject) {
@@ -58,7 +63,8 @@ export function describeAdmins(subject: () => Subject) {
     await set(twoFactor);
     const { passwordHash } = (await admins.find()) ?? { passwordHash: '' };
     expect(await confirm(passwordHash)).toBe(false);
-    expect(await confirm(passwordHash, { ...twoFactor, sealedSecret: 'khóa khác' })).toBe(false);
+    // Bật bằng email thì không có khóa của ứng dụng, nên phải nhận ra qua lúc bật.
+    expect(await confirm(passwordHash, { ...twoFactor, enabledAt: NOW })).toBe(false);
     expect(await confirm(passwordHash, twoFactor)).toBe(true);
     expect((await admins.find())?.twoFactor).toEqual(twoFactor);
     expect(await admins.useStep(9)).toBe(false);
@@ -82,5 +88,27 @@ export function describeAdmins(subject: () => Subject) {
     await transactions.run((transaction) => admins.replaceRecoveryHashes(['e'], transaction));
     expect((await admins.find())?.twoFactor).toBeNull();
     expect(await admins.useStep(99)).toBe(false);
+  });
+
+  test('mã qua email: dùng một lần, có hạn, mã mới thay mã cũ, hai phần không đụng nhau', async () => {
+    const { emailCodes } = subject();
+    const save = (hash: string) => emailCodes.save('known', { hash, expiresAt: LATER });
+    await save('cũ');
+    await save('mới');
+    expect(await emailCodes.use('known', 'cũ', NOW)).toBe(false);
+    expect(await emailCodes.use('known', 'mới', LATER)).toBe(false);
+    const uses = await Promise.all([
+      emailCodes.use('known', 'mới', NOW),
+      emailCodes.use('known', 'mới', NOW),
+    ]);
+    expect(uses.toSorted()).toEqual([false, true]);
+    expect(await emailCodes.use('known', 'mới', NOW)).toBe(false);
+
+    await save('của mình');
+    await emailCodes.save('strangers', { hash: 'của lạ', expiresAt: LATER });
+    expect(await emailCodes.use('strangers', 'của mình', NOW)).toBe(false);
+    expect(await emailCodes.use('known', 'của lạ', NOW)).toBe(false);
+    expect(await emailCodes.use('known', 'của mình', NOW)).toBe(true);
+    expect(await emailCodes.use('strangers', 'của lạ', NOW)).toBe(true);
   });
 }

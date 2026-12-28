@@ -1,4 +1,4 @@
-import { RecordedEvents } from '../support/in-memory-security.ts';
+import { FakeMailSender, RecordedEvents } from '../support/in-memory-security.ts';
 import { beforeAll, expect, test } from 'vitest';
 import { createAccountServices } from '../../src/account-container.ts';
 import { ensureIndexes } from '../../src/repositories/indexes.ts';
@@ -11,8 +11,10 @@ const USERNAME = 'hieu';
 const passwordOf = (round: number) => `mat khau so ${round} rat dai`;
 
 const { client, db } = useTestDatabase();
-const { accounts, accountSecurity, auth, deviceSessions } = createAccountServices({
+const mailer = new FakeMailSender();
+const { accounts, ownerChange, twoFactorSettings, auth, deviceSessions } = createAccountServices({
   events: new RecordedEvents(),
+  mailer,
   repositories: createMongoRepositories(client, db),
   clock: () => new Date(),
   accessTokenSecret: 's'.repeat(64),
@@ -78,17 +80,47 @@ test('đăng nhập bằng mỗi mật khẩu cùng lúc với bật 2 lớp: kh
   for (let round = 0; round < ROUNDS; round++) {
     await signIn();
     const sessionId = (await deviceSessions.list(null))[0]?.id ?? null;
-    const { secret } = await accountSecurity.begin(sessionId);
+    const { secret } = await twoFactorSettings.begin(sessionId);
     const code = codeAt(secret, Math.floor(Date.now() / 30_000));
     const [late] = await Promise.all([
       tokenOrNull(signIn()),
-      accountSecurity.enable(sessionId, { password, secret, code }),
+      twoFactorSettings.enable(sessionId, { password, secret, code }),
     ]);
     if (late)
       await expect(auth.refresh({ refreshToken: late })).rejects.toMatchObject({
         code: 'UNAUTHENTICATED',
       });
     // Tắt để làm lại vòng sau, và mở khóa số lần thử của các máy lạ.
+    await accounts.turnOffTwoFactor();
+  }
+}, 60_000);
+
+test('bật bằng email cùng lúc với đăng nhập, rồi hai máy cùng gửi một mã: chỉ một máy vào được', async () => {
+  const password = 'mat khau cho phan email';
+  await accounts.resetPassword(password);
+  const client = () => ({ network: `10.2.0.${++networks % 250}` });
+  const credentials = { username: USERNAME, password };
+  const lastCode = () => /^\d{6}$/m.exec(mailer.attempts.at(-1)?.text ?? '')?.[0] ?? '';
+  for (let round = 0; round < ROUNDS; round++) {
+    await auth.login(credentials, client());
+    const sessionId = (await deviceSessions.list(null))[0]?.id ?? null;
+    await ownerChange.sendCode(sessionId);
+    const [late] = await Promise.all([
+      tokenOrNull(auth.login(credentials, client())),
+      twoFactorSettings.enableByEmail(sessionId, { password, code: lastCode() }),
+    ]);
+    if (late)
+      await expect(auth.refresh({ refreshToken: late })).rejects.toMatchObject({
+        code: 'UNAUTHENTICATED',
+      });
+
+    await auth.sendEmailCode(credentials, client());
+    const withCode = { ...credentials, code: lastCode() };
+    const signedIn = await Promise.all([
+      tokenOrNull(auth.login(withCode, client())),
+      tokenOrNull(auth.login(withCode, client())),
+    ]);
+    expect(signedIn.filter((token) => token !== null)).toHaveLength(1);
     await accounts.turnOffTwoFactor();
   }
 }, 60_000);

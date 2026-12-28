@@ -1,8 +1,8 @@
 import type { Collection, Db, MongoClient } from 'mongodb';
 import {
-  AUDIT_COLLECTION,
   BACKUP_COLLECTIONS,
   CONTENT_COLLECTIONS,
+  MERGED_COLLECTIONS,
   prepareRestore,
   type BackupCollection,
   type BackupData,
@@ -38,7 +38,6 @@ export class MongoBackupStore {
 
   /**
    * Ghi hết vào các collection tạm rồi mới đổi tên vào chỗ thật. Đứt mạng lúc đang ghi thì dữ liệu cũ còn nguyên.
-   * Nhật ký chỉ được thêm vào, không bị thay, để không mất dấu những gì đã làm sau lần sao lưu.
    */
   async replace(backup: BackupData): Promise<void> {
     const data = prepareRestore(backup, await this.#currentState());
@@ -46,7 +45,7 @@ export class MongoBackupStore {
     // Bài về trước ảnh, để không lúc nào ảnh trông như không còn bài nào dùng.
     for (const name of CONTENT_COLLECTIONS)
       await this.#collection(stagingName(name)).rename(name, { dropTarget: true });
-    await this.#addMissing(data[AUDIT_COLLECTION]);
+    for (const name of MERGED_COLLECTIONS) await this.#addMissing(name, data[name]);
   }
 
   async #fillStaging(name: BackupCollection, documents: RawDocument[]): Promise<void> {
@@ -58,16 +57,16 @@ export class MongoBackupStore {
     if (documents.length > 0) await this.#collection(staging).insertMany(documents);
   }
 
-  async #addMissing(documents: RawDocument[]): Promise<void> {
-    const audits = this.#collection(AUDIT_COLLECTION);
-    const saved = await audits.find({}, { projection: { _id: 1 } }).toArray();
+  async #addMissing(name: BackupCollection, documents: RawDocument[]): Promise<void> {
+    const collection = this.#collection(name);
+    const saved = await collection.find({}, { projection: { _id: 1 } }).toArray();
     const known = new Set(saved.map(({ _id }) => String(_id)));
     const missing = documents.filter(({ _id }) => !known.has(String(_id)));
-    if (missing.length > 0) await audits.insertMany(missing);
+    if (missing.length > 0) await collection.insertMany(missing);
   }
 
   async #currentState(): Promise<CurrentState> {
-    const purges = await this.#collection(AUDIT_COLLECTION)
+    const purges = await this.#collection('audit_logs')
       .find({ action: 'article_purge', result: 'success' })
       .toArray();
     const hidden = await this.#collection('articles')

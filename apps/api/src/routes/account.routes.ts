@@ -1,6 +1,7 @@
 import {
   changePasswordSchema,
   confirmOwnerSchema,
+  enableEmailSchema,
   enableTwoFactorSchema,
 } from '@personal-hub/shared';
 import { Router } from 'express';
@@ -8,35 +9,51 @@ import type { AccountController } from '../controllers/account.controller.ts';
 import { sessionIdOf } from '../middlewares/require-access-token.ts';
 import { withInput } from '../middlewares/with-input.ts';
 
-/** Mật khẩu và đăng nhập 2 lớp của chủ trang. */
-export function accountRoutes(account: AccountController): Router {
+function twoFactorRoutes(account: AccountController): Router {
   const router = Router();
   router.get(
-    '/two-factor',
+    '/',
     withInput({}, (_input, _req, res) => account.showTwoFactor(res)),
   );
   router.post(
-    '/two-factor/setup',
+    '/setup',
     withInput({}, (_input, _req, res) => account.beginTwoFactor(sessionIdOf(res), res)),
   );
   router.post(
-    '/two-factor/enable',
+    '/enable',
     withInput({ body: enableTwoFactorSchema }, ({ body }, _req, res) =>
       account.enableTwoFactor(sessionIdOf(res), body, res),
     ),
   );
   router.post(
-    '/two-factor/recovery-codes',
+    '/email-code',
+    withInput({}, (_input, _req, res) => account.sendCode(sessionIdOf(res), res)),
+  );
+  router.post(
+    '/enable-email',
+    withInput({ body: enableEmailSchema }, ({ body }, _req, res) =>
+      account.enableByEmail(sessionIdOf(res), body, res),
+    ),
+  );
+  router.post(
+    '/recovery-codes',
     withInput({ body: confirmOwnerSchema }, ({ body }, _req, res) =>
       account.renewRecoveryCodes(sessionIdOf(res), body, res),
     ),
   );
   router.post(
-    '/two-factor/disable',
+    '/disable',
     withInput({ body: confirmOwnerSchema }, ({ body }, _req, res) =>
       account.disableTwoFactor(sessionIdOf(res), body, res),
     ),
   );
+  return router;
+}
+
+/** Mật khẩu và đăng nhập 2 lớp của chủ trang. */
+export function accountRoutes(account: AccountController): Router {
+  const router = Router();
+  router.use('/two-factor', twoFactorRoutes(account));
   router.post(
     '/password',
     withInput({ body: changePasswordSchema }, ({ body }, _req, res) =>

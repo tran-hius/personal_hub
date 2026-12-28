@@ -62,6 +62,18 @@ test('sao lưu ra file, đổi hết dữ liệu, rồi khôi phục lại đún
   expect(await audits.find().toArray()).toEqual([purge]);
 });
 
+test('ý ghi sau lần sao lưu vẫn còn, ý trong file thì trở lại', async () => {
+  const ideas = db.collection<{ text: string }>('ideas');
+  await settings.insertOne({ _id: 'site', contentVersion: 1 });
+  await ideas.insertOne({ text: 'trong file' });
+  const data = await store.read();
+  await ideas.deleteMany({});
+  await ideas.insertOne({ text: 'ghi sau' });
+  await store.replace(data);
+  const texts = (await ideas.find().toArray()).map(({ text }) => text);
+  expect(texts.toSorted()).toEqual(['ghi sau', 'trong file']);
+});
+
 test('khôi phục hai lần không nhân đôi nhật ký, index vẫn đủ, không còn collection tạm', async () => {
   await articles.insertOne(article('a'));
   await audits.insertOne(purgeOf(article('b')));

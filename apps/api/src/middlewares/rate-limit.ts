@@ -28,6 +28,7 @@ const LIMITS: CallLimit[] = [
   // Không có trần chung: người không có khóa mà làm đầy được thì không tạo lại trang được nữa.
   { path: '/api/public/snapshot', limit: 10, windowMs: MINUTE_MS },
   { path: '/api/auth/login', limit: 10, windowMs: MINUTE_MS },
+  { path: '/api/auth/email-code', limit: 10, windowMs: MINUTE_MS },
   { path: '/api/auth/refresh', limit: 30, windowMs: MINUTE_MS },
   { path: '/api/auth/logout', limit: 30, windowMs: MINUTE_MS },
   { path: '/api/admin', limit: 300, windowMs: MINUTE_MS },

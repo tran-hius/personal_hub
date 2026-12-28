@@ -61,7 +61,7 @@ export const RecentPosts = ({ articles }: { articles: ArticleCardData[] }) => (
       </p>
       <h2 className="text-4xl sm:text-5xl">Recent posts</h2>
       <p className="max-w-[52ch] text-lg text-muted-foreground">
-        Notes on what I'm learning, making and thinking about.
+        What I'm learning, making and thinking about.
       </p>
     </header>
     {articles.length > 0 ? (

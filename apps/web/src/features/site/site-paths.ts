@@ -4,11 +4,13 @@ import type { Snapshot } from '@personal-hub/shared';
 export const sitePaths = {
   home: '/',
   posts: '/posts',
+  notes: '/notes',
   projects: '/projects',
   topics: '/topics',
   series: '/series',
   about: '/about',
   search: '/search',
+  feed: '/rss.xml',
   article: (slug: string) => `/posts/${slug}`,
   topic: (slug: string) => `/topics/${slug}`,
   oneSeries: (slug: string) => `/series/${slug}`,
@@ -20,6 +22,7 @@ const slugsOf = (items: { slug: string }[]) => items.map(({ slug }) => slug);
 export const contentPaths = ({ articles, topics, series }: Snapshot): string[] => [
   sitePaths.home,
   sitePaths.posts,
+  sitePaths.notes,
   sitePaths.projects,
   sitePaths.topics,
   sitePaths.series,
@@ -33,6 +36,7 @@ export const contentPaths = ({ articles, topics, series }: Snapshot): string[] =
 export const TOOL_PATHS = [
   sitePaths.search,
   '/404',
+  sitePaths.feed,
   '/search-index.json',
   '/build-info.json',
   '/sitemap.xml',

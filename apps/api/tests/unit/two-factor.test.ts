@@ -29,7 +29,7 @@ describe('bật', () => {
     const response = await device.call('post', '/account/two-factor/setup').expect(200);
     const { secret, uri } = dataOf(twoFactorSetupSchema).parse(response.body).data;
     expect(uri).toBe(`otpauth://totp/HieuTran.in?secret=${secret}&issuer=HieuTran.in`);
-    expect(await status()).toEqual({ enabledAt: null, recoveryCodesLeft: 0 });
+    expect(await status()).toMatchObject({ enabledAt: null, recoveryCodesLeft: 0 });
     await loginTo(context).expect(200);
   });
 
@@ -40,6 +40,8 @@ describe('bật', () => {
     expect(await status()).toEqual({
       enabledAt: '2026-12-27T02:00:00.000Z',
       recoveryCodesLeft: 10,
+      hasApp: true,
+      canEmail: true,
     });
     expect(actions()).toContain('two_factor_enable');
   });
@@ -275,7 +277,7 @@ test('khóa, mã và bản rõ của mã dự phòng không nằm trong database
     admins.admin,
     auditLogs.entries,
     securityAlerts.alerts,
-    context.alertSender.attempts,
+    context.mailSender.attempts,
     context.logs.text(),
   ]);
   const plain = recoveryCodes.flatMap((text) => [text, text.replace('-', '')]);

@@ -1,4 +1,4 @@
-import type { LoginInput } from '@personal-hub/shared';
+import type { EmailCodeInput, LoginInput } from '@personal-hub/shared';
 import type { CookieOptions, Request, Response } from 'express';
 import type { AuthService, SignedIn } from '../services/auth.service.ts';
 import { KNOWN_DEVICE_SECONDS } from '../services/known-device.service.ts';
@@ -24,6 +24,12 @@ const tokensOf = (req: Request) => ({
   deviceToken: cookieOf(req, DEVICE_COOKIE),
 });
 
+const clientOf = (req: Request, network: string) => ({
+  network,
+  deviceToken: tokensOf(req).deviceToken,
+  userAgent: req.get('User-Agent'),
+});
+
 function sendSignedIn(res: Response, { session, refreshToken, deviceToken }: SignedIn): void {
   const lasting = (seconds: number) => ({ ...COOKIE_OPTIONS, maxAge: seconds * 1000 });
   res
@@ -44,9 +50,16 @@ export class AuthController {
     req: Request,
     res: Response,
   ): Promise<void> {
-    const { deviceToken } = tokensOf(req);
-    const client = { network, deviceToken, userAgent: req.get('User-Agent') };
-    sendSignedIn(res, await this.#authService.login(credentials, client));
+    sendSignedIn(res, await this.#authService.login(credentials, clientOf(req, network)));
+  }
+
+  async sendEmailCode(
+    { network, ...credentials }: EmailCodeInput & { network: string },
+    req: Request,
+    res: Response,
+  ): Promise<void> {
+    await this.#authService.sendEmailCode(credentials, clientOf(req, network));
+    res.status(204).end();
   }
 
   async refresh(req: Request, res: Response): Promise<void> {

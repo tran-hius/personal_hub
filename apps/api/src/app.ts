@@ -12,6 +12,7 @@ import { WriterSkillController } from './controllers/writer-skill.controller.ts'
 import { AuthController, DEVICE_COOKIE } from './controllers/auth.controller.ts';
 import { CleanupController } from './controllers/cleanup.controller.ts';
 import { HealthController } from './controllers/health.controller.ts';
+import { IdeaController } from './controllers/idea.controller.ts';
 import { MediaController } from './controllers/media.controller.ts';
 import { PublicContentController } from './controllers/public-content.controller.ts';
 import { PublishingController } from './controllers/publishing.controller.ts';
@@ -64,7 +65,8 @@ function createSettingsControllers({ assistantKey: key, skills, plugins }: Conta
 }
 
 const adminControllers = (services: Container): AdminControllers => ({
-  articles: new ArticleController(services.articles),
+  articles: new ArticleController(services.articles, services.creation),
+  ideas: new IdeaController(services.ideas),
   publishing: new PublishingController(services.publishing),
   trash: new TrashController(services.trash),
   topics: new TopicController(services.topics),
@@ -73,7 +75,7 @@ const adminControllers = (services: Container): AdminControllers => ({
   settings: new SettingsController(services.settings),
   siteBuild: new SiteBuildController(services.siteBuild),
   revisions: new RevisionController(services.articles, services.revisions),
-  account: new AccountController(services.accountSecurity),
+  account: new AccountController(services),
   activity: new ActivityController(services.audit, services.deviceSessions),
   stats: new StatsController(services.stats),
   security: new SecurityController(services.security),

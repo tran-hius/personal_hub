@@ -4,6 +4,7 @@ import { formatDateTime } from '../../components/format-date.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { ActionMenu } from '../../components/action-menu.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
+import { askForSocialPost } from '../assistant/ask-for-social-post.ts';
 import { downloadArticle } from './file-actions.tsx';
 import type { ArticleForm } from './use-article-form.ts';
 import type { SaveArticle } from './use-save-article.ts';
@@ -93,6 +94,7 @@ export function EditorBar({ form, saving, onImport, onTrash }: EditorBarProps) {
         >
           Download as .md
         </DropdownMenuItem>
+        <DropdownMenuItem onSelect={askForSocialPost}>Write a social post</DropdownMenuItem>
         <DropdownMenuItem onSelect={onImport}>Import from .md</DropdownMenuItem>
         <DropdownMenuItem className="text-destructive" onSelect={onTrash}>
           Move to trash

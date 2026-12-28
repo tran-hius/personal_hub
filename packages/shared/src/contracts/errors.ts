@@ -30,9 +30,15 @@ export const ERRORS = {
   INVALID_CREDENTIALS: { status: 401, details: noDetails },
   PASSWORD_INCORRECT: { status: 403, details: z.strictObject({ attemptsLeft: countSchema }) },
   /** Mật khẩu đúng, còn thiếu mã của lớp thứ hai. */
-  TWO_FACTOR_REQUIRED: { status: 401, details: noDetails },
+  TWO_FACTOR_REQUIRED: {
+    status: 401,
+    /** Những nơi lấy được mã, để trang đăng nhập biết hỏi gì. Mã dự phòng thì lúc nào cũng được. */
+    details: z.strictObject({ hasApp: z.boolean(), hasEmail: z.boolean() }),
+  },
   TWO_FACTOR_INCORRECT: { status: 403, details: z.strictObject({ attemptsLeft: countSchema }) },
   TWO_FACTOR_ALREADY_ON: { status: 409, details: noDetails },
+  IDEA_LIMIT_REACHED: { status: 409, details: noDetails },
+  EMAIL_NOT_CONFIGURED: { status: 409, details: noDetails },
   TWO_FACTOR_NOT_ON: { status: 409, details: noDetails },
   ORIGIN_NOT_ALLOWED: { status: 403, details: noDetails },
   NOT_FOUND: { status: 404, details: noDetails },

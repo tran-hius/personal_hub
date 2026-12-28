@@ -20,8 +20,10 @@ export class MongoArticleRepository implements ArticleRepository {
     this.#collection = db.collection('articles');
   }
 
-  async insert(article: Article): Promise<void> {
-    await translateDuplicateKey(this.#collection.insertOne(toArticleDocument(article)));
+  async insert(article: Article, transaction?: Transaction): Promise<void> {
+    await translateDuplicateKey(
+      this.#collection.insertOne(toArticleDocument(article), optionsOf(transaction)),
+    );
   }
 
   async find(id: string, transaction?: Transaction): Promise<Article | null> {

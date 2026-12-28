@@ -125,7 +125,12 @@ test('chủ đề và thông tin trang', async () => {
   expect(saved).toMatchObject(input);
   expect((await admin.call('get', '/settings')).body).toEqual({ data: saved });
   const site = dataOf(siteInfoSchema).parse((await open('/site').expect(200)).body).data;
-  expect(site).toEqual({ name: 'HieuTran.in', ...input });
+  expect(site).toEqual({
+    name: 'HieuTran.in',
+    ...input,
+    nowLearning: '',
+    nowLearningAt: null,
+  });
   await admin.call('patch', '/settings', { version: saved.version }).expect(400);
 });
 

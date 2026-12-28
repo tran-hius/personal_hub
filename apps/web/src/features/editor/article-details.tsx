@@ -1,20 +1,22 @@
 import { toSlug, type AdminTopic } from '@personal-hub/shared';
+import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/button.tsx';
 import { Field } from '../../components/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
+import { Notice } from '../../components/notice.tsx';
 import { OptionSelect } from '../../components/option-select.tsx';
+import { messageOf } from '../../services/api-error.ts';
+import { uploadImage } from '../../services/media-api.ts';
+import { ARTICLE_TYPE_OPTIONS } from '../articles/article-types.ts';
+import { drawCover } from '../media/draw-cover.ts';
 import { ImageDialog } from '../media/image-dialog.tsx';
 import { useTopics } from '../topics/use-topics.ts';
 import type { ArticleFields } from './article-fields.ts';
 import type { ArticleForm, SetField } from './use-article-form.ts';
 
 const MAX_TOPICS = 10;
-const ARTICLE_TYPES = [
-  { value: 'post', label: 'Post' },
-  { value: 'project', label: 'Project' },
-] as const;
 const MAX_SLUG_LENGTH = 120;
 
 type TopicChoiceProps = {
@@ -55,13 +57,21 @@ const TopicChoice = ({ topics, chosen, setField }: TopicChoiceProps) => (
   </fieldset>
 );
 
-function CoverChoice({ cover, setField }: { cover: ArticleFields['cover']; setField: SetField }) {
+type CoverChoiceProps = { cover: ArticleFields['cover']; title: string; setField: SetField };
+
+function CoverChoice({ cover, title, setField }: CoverChoiceProps) {
   const [isUploading, setIsUploading] = useState(false);
+  const drawing = useMutation({
+    mutationFn: async () => uploadImage(await drawCover(title), `${title}, over a forest at night`),
+    onSuccess: (image) => {
+      setField('cover', image);
+    },
+  });
   return (
     <div className="grid gap-2">
       <p className="text-sm font-semibold">Cover image</p>
       {cover && <img src={cover.url} alt={cover.alt} className="max-h-56 w-fit border" />}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
           size="sm"
@@ -70,6 +80,16 @@ function CoverChoice({ cover, setField }: { cover: ArticleFields['cover']; setFi
           }}
         >
           {cover ? 'Change image' : 'Add cover image'}
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={drawing.isPending || title.trim() === ''}
+          onClick={() => {
+            drawing.mutate();
+          }}
+        >
+          {drawing.isPending ? 'Drawing...' : 'Make a cover from the title'}
         </Button>
         {cover && (
           <Button
@@ -83,6 +103,7 @@ function CoverChoice({ cover, setField }: { cover: ArticleFields['cover']; setFi
           </Button>
         )}
       </div>
+      {drawing.error && <Notice tone="error">{messageOf(drawing.error)}</Notice>}
       {isUploading && (
         <ImageDialog
           onClose={() => {
@@ -143,12 +164,15 @@ export function ArticleDetails({ article, fields, setField }: ArticleForm) {
   const topics = useTopicOptions(fields.topicIds);
   return (
     <div className="grid max-w-2xl gap-6">
-      <Field label="Post type">
+      <Field
+        label="Post type"
+        hint="A note takes its title and excerpt from the first lines, and shows up on the Notes page."
+      >
         {(control) => (
           <OptionSelect
             {...control}
             value={fields.type}
-            options={ARTICLE_TYPES}
+            options={ARTICLE_TYPE_OPTIONS}
             onChange={(type) => {
               setField('type', type);
             }}
@@ -157,7 +181,7 @@ export function ArticleDetails({ article, fields, setField }: ArticleForm) {
       </Field>
       <SlugField article={article} fields={fields} setField={setField} />
       <TopicChoice topics={topics} chosen={fields.topicIds} setField={setField} />
-      <CoverChoice cover={fields.cover} setField={setField} />
+      <CoverChoice cover={fields.cover} title={fields.title} setField={setField} />
     </div>
   );
 }

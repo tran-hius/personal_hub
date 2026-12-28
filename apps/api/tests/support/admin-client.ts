@@ -11,6 +11,7 @@ import {
   type AdminArticle,
   type AdminSeries,
   type AdminTopic,
+  type ArticleType,
   type ErrorResponse,
   type Media,
   type TrashItem,
@@ -45,7 +46,7 @@ export async function createAdminClient(context: ReturnType<typeof createTestApp
     renewToken: async () => {
       token = await services.accessTokens.issue();
     },
-    create: (type: 'post' | 'project' = 'post') => article('/articles', { type }),
+    create: (type: ArticleType = 'post') => article('/articles', { type }),
     get: async (id: string): Promise<AdminArticle> =>
       dataOf(adminArticleSchema).parse((await call('get', `/articles/${id}`).expect(200)).body)
         .data,

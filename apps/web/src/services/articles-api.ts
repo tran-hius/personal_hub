@@ -3,6 +3,7 @@ import type {
   ArticleListItem,
   ArticleStatus,
   ArticleType,
+  CreateArticleInput,
   PageMeta,
   Revision,
   RevisionItem,
@@ -46,7 +47,7 @@ export const articlesApi = {
       `/articles?${toQuery(filter)}`,
     ),
   get: (id: string) => adminData<AdminArticle>('GET', `/articles/${id}`),
-  create: (type: ArticleType) => adminData<AdminArticle>('POST', '/articles', { type }),
+  create: (input: CreateArticleInput) => adminData<AdminArticle>('POST', '/articles', input),
   update: (id: string, input: UpdateArticleInput) =>
     adminData<AdminArticle>('PATCH', `/articles/${id}`, input),
   act: ({ id, version }: ArticleRef, action: ArticleAction) =>

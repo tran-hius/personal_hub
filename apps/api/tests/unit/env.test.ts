@@ -15,7 +15,7 @@ const defaults = {
   deployHookUrl: null,
   cleanupKey: null,
   buildKey: null,
-  alertEmail: null,
+  ownerMail: null,
   gemini: { apiKey: null, model: 'gemini-3.8-flash' },
 };
 
@@ -153,15 +153,15 @@ test.each([
 });
 
 test('email báo động chỉ bật khi đủ khóa và địa chỉ nhận, và lỗi không lộ giá trị', () => {
-  const [RESEND_API_KEY, ALERT_EMAIL_TO] = ['re_0123456789abc', 'hieu@example.com'];
-  const read = (change: Record<string, string>) => readEnv({ ...valid, ...change }).alertEmail;
-  expect(read({ RESEND_API_KEY, ALERT_EMAIL_TO })).toEqual({
+  const [RESEND_API_KEY, OWNER_EMAIL] = ['re_0123456789abc', 'hieu@example.com'];
+  const read = (change: Record<string, string>) => readEnv({ ...valid, ...change }).ownerMail;
+  expect(read({ RESEND_API_KEY, OWNER_EMAIL })).toEqual({
     apiKey: RESEND_API_KEY,
-    to: ALERT_EMAIL_TO,
+    to: OWNER_EMAIL,
   });
-  expect(read({ RESEND_API_KEY, ALERT_EMAIL_TO: '' })).toBeNull();
-  expect(read({ ALERT_EMAIL_TO })).toBeNull();
-  expect(() => read({ RESEND_API_KEY: 'sai-khoa', ALERT_EMAIL_TO: 'sai-email' })).toThrow(
+  expect(read({ RESEND_API_KEY, OWNER_EMAIL: '' })).toBeNull();
+  expect(read({ OWNER_EMAIL })).toBeNull();
+  expect(() => read({ RESEND_API_KEY: 'sai-khoa', OWNER_EMAIL: 'sai-email' })).toThrow(
     expect.objectContaining({
       message: expect.not.stringMatching(/sai-khoa|sai-email/) as string,
     }) as Error,

@@ -24,6 +24,10 @@ export const twoFactorStatusSchema = z.strictObject({
   /** `null` là đang tắt. */
   enabledAt: timestampSchema.nullable(),
   recoveryCodesLeft: countSchema,
+  /** Có ứng dụng xác thực. Đang bật mà không có thì chỉ dùng mã qua email. */
+  hasApp: z.boolean(),
+  /** Máy chủ đã cài email, nên gửi được mã. */
+  canEmail: z.boolean(),
 });
 
 export const twoFactorSetupSchema = z.strictObject({
@@ -36,6 +40,12 @@ export const enableTwoFactorSchema = z.strictObject({
   password: passwordInputSchema,
   secret: twoFactorSetupSchema.shape.secret,
   /** Phải là mã của ứng dụng, để chắc chắn ứng dụng đã lưu đúng khóa rồi mới bật. */
+  code: appCodeSchema,
+});
+
+/** Bật bằng email. Phải nhập mã vừa nhận, để chắc chắn thư tới được nơi rồi mới bật. */
+export const enableEmailSchema = z.strictObject({
+  password: passwordInputSchema,
   code: appCodeSchema,
 });
 
@@ -60,6 +70,7 @@ export const changePasswordSchema = z
 export type TwoFactorStatus = z.infer<typeof twoFactorStatusSchema>;
 export type TwoFactorSetup = z.infer<typeof twoFactorSetupSchema>;
 export type EnableTwoFactorInput = z.infer<typeof enableTwoFactorSchema>;
+export type EnableEmailInput = z.infer<typeof enableEmailSchema>;
 export type ConfirmOwnerInput = z.infer<typeof confirmOwnerSchema>;
 export type RecoveryCodes = z.infer<typeof recoveryCodesSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

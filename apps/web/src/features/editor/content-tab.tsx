@@ -46,6 +46,34 @@ function fillFromPaste({ fields, replaceText }: ArticleForm, text: string): stri
   return parts.filter(Boolean).join(', ');
 }
 
+/** Tiêu đề và mô tả ngắn. Ghi chú không có phần này, vì máy chủ lấy từ những dòng đầu của nội dung. */
+const Headline = ({ fields, setField }: Pick<ArticleForm, 'fields' | 'setField'>) => (
+  <>
+    <textarea
+      aria-label="Title"
+      placeholder="Title"
+      rows={1}
+      maxLength={200}
+      value={fields.title}
+      onChange={({ target }) => {
+        setField('title', target.value.replace(/\n/g, ' '));
+      }}
+      className={`${QUIET_INPUT} font-serif text-3xl leading-tight font-semibold sm:text-4xl`}
+    />
+    <textarea
+      aria-label="Excerpt"
+      placeholder="Excerpt, shown under the title and when the link is shared"
+      rows={1}
+      maxLength={300}
+      value={fields.excerpt}
+      onChange={({ target }) => {
+        setField('excerpt', target.value.replace(/\n/g, ' '));
+      }}
+      className={`${QUIET_INPUT} text-lg text-muted-foreground`}
+    />
+  </>
+);
+
 /** Tiêu đề, mô tả ngắn và nội dung, xếp như chính bài báo sẽ hiện ra. */
 export function ContentTab({ form, inputRef, statusBar, onImport }: ContentTabProps) {
   const { fields, setField } = form;
@@ -53,28 +81,7 @@ export function ContentTab({ form, inputRef, statusBar, onImport }: ContentTabPr
   const [pasted, setPasted] = useState<string | null>(null);
   return (
     <div className="grid gap-4">
-      <textarea
-        aria-label="Title"
-        placeholder="Title"
-        rows={1}
-        maxLength={200}
-        value={fields.title}
-        onChange={({ target }) => {
-          setField('title', target.value.replace(/\n/g, ' '));
-        }}
-        className={`${QUIET_INPUT} font-serif text-3xl leading-tight font-semibold sm:text-4xl`}
-      />
-      <textarea
-        aria-label="Excerpt"
-        placeholder="Excerpt, shown under the title and when the link is shared"
-        rows={1}
-        maxLength={300}
-        value={fields.excerpt}
-        onChange={({ target }) => {
-          setField('excerpt', target.value.replace(/\n/g, ' '));
-        }}
-        className={`${QUIET_INPUT} text-lg text-muted-foreground`}
-      />
+      {fields.type !== 'note' && <Headline {...form} />}
       {pasted && <Notice>Read from the pasted file: {pasted}.</Notice>}
       <MarkdownWorkspace
         label="Post content"

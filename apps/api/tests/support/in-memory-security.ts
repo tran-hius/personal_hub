@@ -6,7 +6,7 @@ import type {
   SecurityAlertRepository,
 } from '../../src/interfaces/security-alert-repository.ts';
 import type { SecurityCountRepository } from '../../src/interfaces/security-count-repository.ts';
-import type { AlertMessage, AlertSender } from '../../src/interfaces/alert-sender.ts';
+import type { MailMessage, MailSender } from '../../src/interfaces/mail-sender.ts';
 import type { Page } from '../../src/interfaces/paging.ts';
 import { createId } from '../../src/utils/create-id.ts';
 import { pageOf } from './in-memory-articles.ts';
@@ -20,12 +20,12 @@ export class RecordedEvents implements SecurityEvents {
 }
 
 /** Dịch vụ email giả. */
-export class FakeAlertSender implements AlertSender {
-  readonly attempts: AlertMessage[] = [];
+export class FakeMailSender implements MailSender {
+  readonly attempts: MailMessage[] = [];
   /** Số lần gửi hỏng tiếp theo. */
   failures = 0;
 
-  send = (message: AlertMessage) => {
+  send = (message: MailMessage) => {
     this.attempts.push(message);
     if (this.failures === 0) return Promise.resolve();
     this.failures--;

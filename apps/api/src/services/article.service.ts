@@ -1,17 +1,10 @@
 import type {
   AdminArticle,
   ArticleListItem,
-  ArticleType,
   ListArticlesQuery,
   UpdateArticleInput,
 } from '@personal-hub/shared';
-import {
-  assertNotInTrash,
-  createArticle,
-  editArticle,
-  isPublic,
-  type Article,
-} from '../entities/article.ts';
+import { assertNotInTrash, editArticle, isPublic, type Article } from '../entities/article.ts';
 import { isExpired } from '../entities/article-lifecycle.ts';
 import type { ArticleQueries } from '../interfaces/article-queries.ts';
 import type { PageOf } from '../interfaces/paging.ts';
@@ -20,11 +13,9 @@ import type { TopicRepository } from '../interfaces/topic-repository.ts';
 import type { Transaction } from '../interfaces/transaction-runner.ts';
 import type { Clock } from '../types/clock.ts';
 import { AppError } from '../utils/app-error.ts';
-import { createId } from '../utils/create-id.ts';
 import type { ArticleChangeService } from './article-change.service.ts';
-import type { ArticleSlugService } from './article-slug.service.ts';
+import type { ArticleFieldsService } from './article-fields.service.ts';
 import type { ArticleViewService } from './article-view.service.ts';
-import type { MediaLinkService } from './media-link.service.ts';
 import type { PublishCheckService } from './publish-check.service.ts';
 import type { RevisionService } from './revision.service.ts';
 
@@ -33,15 +24,14 @@ type Dependencies = {
   queries: ArticleQueries;
   topics: TopicRepository;
   changes: ArticleChangeService;
-  slugs: ArticleSlugService;
-  mediaLinks: MediaLinkService;
+  fields: ArticleFieldsService;
   publishCheck: PublishCheckService;
   revisions: RevisionService;
   view: ArticleViewService;
   clock: Clock;
 };
 
-/** Viết bài: tạo, đọc, sửa. */
+/** Đọc và sửa bài. */
 export class ArticleService {
   readonly #dependencies: Dependencies;
 
@@ -68,41 +58,18 @@ export class ArticleService {
     return article;
   }
 
-  async create(type: ArticleType): Promise<AdminArticle> {
-    const { articles, view, clock } = this.#dependencies;
-    const now = clock();
-    const article = createArticle(createId(now), type, now);
-    await articles.insert(article);
-    return view.detail(article);
-  }
-
   async update(id: string, { version, ...input }: UpdateArticleInput): Promise<AdminArticle> {
-    const { changes, publishCheck, revisions, view, clock } = this.#dependencies;
+    const { changes, fields, publishCheck, revisions, view, clock } = this.#dependencies;
     const article = await changes.apply({ id, version }, async (current, transaction) => {
       assertNotInTrash(current);
       await this.#assertTopicsExist(input.topicIds, transaction);
-      const edit = { ...input, ...(await this.#derivedFields(current, input, transaction)) };
+      const edit = { ...input, ...(await fields.derive(current, input, transaction)) };
       const next = editArticle(current, edit, clock());
       if (isPublic(next)) publishCheck.assertPublishable(next);
       await revisions.keep(current, next, transaction);
       return next;
     });
     return view.detail(article);
-  }
-
-  /** Các trường đi theo những gì vừa sửa: slug theo tiêu đề, danh sách ảnh theo nội dung và ảnh bìa. */
-  async #derivedFields(
-    current: Article,
-    input: Omit<UpdateArticleInput, 'version'>,
-    transaction: Transaction,
-  ): Promise<Pick<Article, 'slug' | 'mediaIds'>> {
-    const { slugs, mediaLinks } = this.#dependencies;
-    const { title, content, references, coverMediaId } = { ...current, ...input };
-    const slug = input.slug ?? (await slugs.forTitle(current, title, transaction));
-    const texts = [content, ...references.flatMap(({ url }) => url ?? [])];
-    const previousIds = current.mediaIds;
-    const mediaIds = await mediaLinks.link({ texts, coverMediaId, previousIds }, transaction);
-    return { slug, mediaIds };
   }
 
   async #assertTopicsExist(topicIds: string[] = [], transaction: Transaction): Promise<void> {

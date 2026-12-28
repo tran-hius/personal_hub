@@ -2,11 +2,18 @@ import {
   InMemorySecurityAlertRepository,
   InMemorySecurityCountRepository,
 } from './in-memory-security.ts';
-import type { Admin, SignInRules, TwoFactor } from '../../src/entities/admin.ts';
+import type {
+  Admin,
+  EmailCode,
+  EmailCodeSlot,
+  SignInRules,
+  TwoFactor,
+} from '../../src/entities/admin.ts';
 import type { AuditEntry, SavedAuditEntry } from '../../src/entities/audit-entry.ts';
 import type { RefreshToken } from '../../src/entities/refresh-token.ts';
 import type { AdminRepository } from '../../src/interfaces/admin-repository.ts';
 import type { AuditLogRepository } from '../../src/interfaces/audit-log-repository.ts';
+import type { EmailCodeRepository } from '../../src/interfaces/email-code-repository.ts';
 import type { KnownDevice } from '../../src/entities/known-device.ts';
 import {
   STRIKE_MEMORY_MS,
@@ -22,6 +29,7 @@ import { InMemoryAssistantConfigRepository } from './in-memory-assistant.ts';
 import { InMemoryArticles, pageOf } from './in-memory-articles.ts';
 import { InMemoryRevisionRepository, InMemoryViewRepository } from './in-memory-insights.ts';
 import {
+  InMemoryIdeaRepository,
   InMemoryMediaRepository,
   InMemorySeriesRepository,
   InMemorySettingsRepository,
@@ -56,7 +64,7 @@ export class InMemoryAdminRepository implements AdminRepository, Restorable {
   confirmUnchanged = ({ passwordHash, twoFactor }: SignInRules) =>
     Promise.resolve(
       this.admin?.passwordHash === passwordHash &&
-        this.admin.twoFactor?.sealedSecret === twoFactor?.sealedSecret,
+        this.admin.twoFactor?.enabledAt.getTime() === twoFactor?.enabledAt.getTime(),
     );
 
   setTwoFactor = (twoFactor: TwoFactor | null) => {
@@ -87,6 +95,22 @@ export class InMemoryAdminRepository implements AdminRepository, Restorable {
   updatePasswordHash = (passwordHash: string, updatedAt: Date) => {
     if (this.admin) this.admin = { ...this.admin, passwordHash, updatedAt };
     return Promise.resolve();
+  };
+}
+
+export class InMemoryEmailCodeRepository implements EmailCodeRepository {
+  readonly codes = new Map<EmailCodeSlot, EmailCode>();
+
+  save = (slot: EmailCodeSlot, code: EmailCode) => {
+    this.codes.set(slot, code);
+    return Promise.resolve();
+  };
+
+  use = (slot: EmailCodeSlot, hash: string, now: Date) => {
+    const code = this.codes.get(slot);
+    const isRight = code?.hash === hash && code.expiresAt > now;
+    if (isRight) this.codes.delete(slot);
+    return Promise.resolve(isRight);
   };
 }
 
@@ -257,6 +281,7 @@ export function createInMemoryRepositories() {
   const refreshTokens = new InMemoryRefreshTokenRepository();
   const auditLogs = new InMemoryAuditLogRepository();
   const articles = new InMemoryArticles();
+  const ideas = new InMemoryIdeaRepository();
   const topics = new InMemoryTopicRepository();
   const series = new InMemorySeriesRepository();
   const media = new InMemoryMediaRepository();
@@ -266,16 +291,18 @@ export function createInMemoryRepositories() {
   const authAttempts = new InMemoryAuthAttemptRepository();
   const knownDevices = new InMemoryKnownDeviceRepository();
   const accountStores = [admins, authAttempts, knownDevices, refreshTokens, auditLogs];
-  const contentStores = [articles, topics, series, media, settings, revisions, views];
+  const contentStores = [articles, ideas, topics, series, media, settings, revisions, views];
   return {
     admins,
     refreshTokens,
     authAttempts,
     knownDevices,
     auditLogs,
+    emailCodes: new InMemoryEmailCodeRepository(),
     assistantConfig: new InMemoryAssistantConfigRepository(),
     articles,
     articleQueries: articles,
+    ideas,
     topics,
     series,
     media,

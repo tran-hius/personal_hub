@@ -6,10 +6,12 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   UNAUTHENTICATED: 'You need to sign in again.',
   INVALID_CREDENTIALS: 'Wrong username or password.',
   PASSWORD_INCORRECT: 'Wrong password.',
-  TWO_FACTOR_REQUIRED: 'Enter the code from your authenticator app.',
+  TWO_FACTOR_REQUIRED: 'Enter your sign-in code.',
   TWO_FACTOR_INCORRECT:
     'That code is wrong or was already used. Wait for a new one, then try again.',
   TWO_FACTOR_ALREADY_ON: 'Two-step sign-in is already on.',
+  IDEA_LIMIT_REACHED: 'The idea box is full. Turn some ideas into drafts, or delete a few.',
+  EMAIL_NOT_CONFIGURED: "Email isn't set up on the server yet.",
   TWO_FACTOR_NOT_ON: 'Two-step sign-in is off.',
   ORIGIN_NOT_ALLOWED: "This request didn't come from this site.",
   NOT_FOUND: "This content wasn't found.",

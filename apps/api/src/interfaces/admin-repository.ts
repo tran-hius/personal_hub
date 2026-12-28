@@ -6,7 +6,7 @@ export interface AdminRepository {
   /** Ném lỗi khi đã có tài khoản. */
   insert(admin: Admin, transaction: Transaction): Promise<void>;
   /**
-   * Trả `false` nếu mật khẩu hoặc khóa 2 lớp đã khác với lúc đọc. Luôn ghi vào tài khoản khi trả `true`, để
+   * Trả `false` nếu mật khẩu hoặc 2 lớp đã khác với lúc đọc. Luôn ghi vào tài khoản khi trả `true`, để
    * đăng nhập và đổi cách đăng nhập cùng lúc bị coi là xung đột, một bên phải chạy lại.
    */
   confirmUnchanged(rules: SignInRules, transaction: Transaction): Promise<boolean>;

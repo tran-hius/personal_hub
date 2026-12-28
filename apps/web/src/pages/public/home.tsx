@@ -1,9 +1,15 @@
-import type { ReactNode } from 'react';
 import { useLoaderData } from 'react-router';
+import { cn } from '../../components/ui/cn.ts';
 import '../../styles/home.css';
 import { Ascent } from '../../features/home/ascent.tsx';
+import { FeaturedPost } from '../../features/home/featured-post.tsx';
+import { HomeSection } from '../../features/home/home-section.tsx';
 import { Homecoming } from '../../features/home/homecoming.tsx';
+import { NowLearning } from '../../features/home/now-learning.tsx';
+import { RecentNotes } from '../../features/home/recent-notes.tsx';
 import { RecentPosts } from '../../features/home/recent-posts.tsx';
+import { TopicPaths } from '../../features/home/topic-paths.tsx';
+import { ContinueReading } from '../../features/reading/continue-reading.tsx';
 import { ArticleList } from '../../features/site/article-list.tsx';
 import { pageMeta } from '../../features/site/page-meta.ts';
 import { SectionLink } from '../../features/site/section-link.tsx';
@@ -24,18 +30,6 @@ export const meta = ({ loaderData }: { loaderData: HomeData | undefined }) =>
       (loaderData?.intro ?? loaderData?.slogan) || 'Posts, notes and projects on HieuTran.in.',
   });
 
-type HomeSectionProps = { title: string; action?: ReactNode; children: ReactNode };
-
-const HomeSection = ({ title, action, children }: HomeSectionProps) => (
-  <section className="scroll-reveal">
-    <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-      <h2 className="text-3xl sm:text-4xl">{title}</h2>
-      {action}
-    </div>
-    {children}
-  </section>
-);
-
 const RecentProjects = ({ articles, hasMore }: RecentArticles) => (
   <HomeSection
     title="Recent projects"
@@ -45,19 +39,46 @@ const RecentProjects = ({ articles, hasMore }: RecentArticles) => (
   </HomeSection>
 );
 
+type WritingProps = Pick<HomeData, 'featured' | 'posts' | 'notes'>;
+
+/** Bài và ghi chú đứng cạnh nhau. Chỉ nói "chưa có bài" khi thật sự chưa có gì để đọc. */
+function Writing({ featured, posts: { articles }, notes }: WritingProps) {
+  const isEmpty = !featured && articles.length + notes.length === 0;
+  const parts = [
+    (articles.length > 0 || isEmpty) && <RecentPosts key="posts" articles={articles} />,
+    notes.length > 0 && <RecentNotes key="notes" notes={notes} />,
+  ].filter((part) => part !== false);
+  if (parts.length === 0) return null;
+  return (
+    <div
+      className={cn(
+        'grid grid-cols-1 gap-20',
+        parts.length > 1 && 'xl:grid-cols-[minmax(0,1fr)_18rem] xl:gap-16',
+      )}
+    >
+      {parts}
+    </div>
+  );
+}
+
 export default function HomePage() {
-  const { slogan, intro, posts, projects, series } = useLoaderData<typeof loader>();
+  const { slogan, intro, projects, series, topics, now, ...writing } =
+    useLoaderData<typeof loader>();
   return (
     <>
       <Ascent slogan={slogan} intro={intro} />
       <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-20 px-4 pt-16 pb-12 sm:gap-28 sm:px-6 sm:pt-24">
-        <RecentPosts articles={posts.articles} />
+        <ContinueReading />
+        {writing.featured && <FeaturedPost article={writing.featured} />}
+        <Writing {...writing} />
         {projects.articles.length > 0 && <RecentProjects {...projects} />}
         {series.length > 0 && (
           <HomeSection title="Read in series">
             <SeriesLinks series={series} />
           </HomeSection>
         )}
+        {topics.length > 0 && <TopicPaths topics={topics} />}
+        {now && <NowLearning {...now} />}
       </div>
       <Homecoming />
     </>

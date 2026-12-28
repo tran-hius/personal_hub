@@ -66,6 +66,8 @@
 | ADR-055 | Trang web gọi thẳng API dưới cùng tên miền | PROPOSED |
 | ADR-056 | Tự giám sát trong API, báo qua trang quản trị và email | PROPOSED |
 | ADR-057 | Đăng nhập 2 lớp bằng mã 6 số, tự viết, mặc định tắt | PROPOSED |
+| ADR-058 | Mã đăng nhập qua email là lớp thứ hai, không thay mật khẩu | FINAL, phần kỹ thuật PROPOSED |
+| ADR-059 | Ghi chú là một loại bài, ảnh bìa vẽ trong trình duyệt | PROPOSED |
 
 ---
 
@@ -605,4 +607,31 @@
   - Email: phụ thuộc dịch vụ ngoài.
 - **Final Decision:** mã 6 số theo RFC 6238 và 10 mã dự phòng. Tự viết phần tính mã bằng `crypto` có sẵn, đối chiếu với mẫu trong RFC. Mã QR vẽ ngay trong trình duyệt, đã giải mã thử bằng OpenCV. Mặc định tắt. Có lệnh tắt cho lúc mất hết. Chi tiết ở [spec](specs/2026-12-29-dang-nhap-2-lop.md).
 - **Reasoning:** thuật toán ngắn và có mẫu chuẩn để so, nên không cần thêm thư viện. Khóa bí mật không phải đưa cho dịch vụ vẽ mã QR nào.
+- **Approval Status:** PROPOSED, 29/12/2026, bạn bảo làm luôn, chờ bạn dùng thử
+
+### ADR-058: Mã đăng nhập qua email là lớp thứ hai, không thay mật khẩu
+- **Context:** bạn muốn đăng nhập 2 lớp mà không phải cài ứng dụng.
+- **Available Options:** mã email sau mật khẩu; mã email thay mật khẩu; đăng nhập bằng Google; tin nhắn SMS.
+- **Pros and Cons:**
+  - Sau mật khẩu: kẻ chiếm được email vẫn cần mật khẩu. Đổi lại phụ thuộc một dịch vụ email.
+  - Thay mật khẩu: tiện hơn, nhưng mất email là mất trang quản trị.
+  - Google: phải tạo ứng dụng bên Google và phụ thuộc tài khoản Google. Bạn đã bỏ.
+  - SMS: tốn tiền, SIM bị chiếm là mất.
+- **Final Decision:** mã 6 số sống 10 phút, gửi tới đúng một địa chỉ đặt trên máy chủ. Mã của máy quen và của máy lạ nằm ở hai chỗ, để kẻ biết mật khẩu không làm hỏng được mã của bạn. Máy lạ tối đa 20 mã mỗi ngày, vì cảnh báo bảo mật dùng chung hạn mức email. Chi tiết ở [spec](specs/2026-12-29-ma-qua-email.md).
+- **Reasoning:** dùng lại dịch vụ email của phần cảnh báo, nên không thêm thư viện.
+- **Approval Status:** FINAL phần chọn email và bỏ Google, 29/12/2026. PROPOSED phần giới hạn và cách lưu.
+
+### ADR-059: Ghi chú là một loại bài, ảnh bìa vẽ trong trình duyệt
+- **Context:** cần chỗ cho ý ngắn, và link chia sẻ của mỗi bài cần có ảnh riêng.
+- **Available Options:**
+  - Ghi chú: một loại bài mới; một collection riêng.
+  - Ảnh: vẽ lúc tạo trang; vẽ bằng địa chỉ đặc biệt của Cloudinary; vẽ trong trình duyệt lúc soạn bài.
+- **Pros and Cons:**
+  - Loại bài mới: dùng lại được lịch sử, thùng rác, tìm kiếm, chủ đề. Đổi lại ghi chú cũng phải có tiêu đề, nên máy chủ tự lấy từ dòng đầu.
+  - Collection riêng: gọn hơn, nhưng phải viết lại từng ấy thứ.
+  - Vẽ lúc tạo trang: tự động hoàn toàn, nhưng phải thêm thư viện.
+  - Cloudinary: không cần thư viện, nhưng phụ thuộc cấu hình tài khoản và khó kiểm tra.
+  - Trong trình duyệt: phải bấm một nút, nhưng xem được ảnh trước khi đăng.
+- **Final Decision:** ghi chú là loại bài `note`. Ảnh bìa vẽ bằng canvas khi bấm nút, dùng đúng các đường đồi núi của trang chủ. Tự lưu chỉ áp dụng cho bài nháp.
+- **Reasoning:** không thêm thư viện, và không có đường nào đưa phần viết dở của bài đã đăng ra công khai.
 - **Approval Status:** PROPOSED, 29/12/2026, bạn bảo làm luôn, chờ bạn dùng thử

@@ -1,4 +1,4 @@
-import type { ArticleListItem } from '@personal-hub/shared';
+import type { ArticleListItem, ArticleType } from '@personal-hub/shared';
 import { useEffect, useId, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Notice } from '../../components/notice.tsx';
@@ -9,6 +9,7 @@ import { messageOf } from '../../services/api-error.ts';
 import { useArticles } from '../articles/article-lists.ts';
 import { titleOf } from '../articles/title-of.ts';
 import { unsavedWork } from '../auth/unsaved-work.ts';
+import { useAddIdea } from '../ideas/use-ideas.ts';
 import { useCreateArticle } from '../articles/use-create-article.ts';
 import { matches } from './match-command.ts';
 
@@ -17,6 +18,7 @@ type Command = { id: string; label: string; hint: string; run: () => void };
 const PAGES = [
   { to: '/admin', label: 'Overview' },
   { to: '/admin/articles', label: 'Posts' },
+  { to: '/admin/ideas', label: 'Ideas' },
   { to: '/admin/topics', label: 'Topics' },
   { to: '/admin/series', label: 'Series' },
   { to: '/admin/media', label: 'Images' },
@@ -39,16 +41,17 @@ function useCommands(close: () => void) {
     close();
     void navigate(to);
   };
-  const create = (type: 'post' | 'project') => () => {
+  const create = (type: ArticleType) => () => {
     // Tạo trước rồi mới hỏi rời trang thì bấm Ở lại sẽ để sót một bài nháp trống.
     const hasUnsaved = unsavedWork.get();
     setIsBlocked(hasUnsaved);
     if (hasUnsaved || isPending) return;
     // Đóng sau khi tạo xong, để lỗi còn chỗ hiện ra.
-    mutate(type, { onSuccess: close });
+    mutate({ type }, { onSuccess: close });
   };
   const commands: Command[] = [
     { id: 'post', label: 'New post', hint: 'Create', run: create('post') },
+    { id: 'note', label: 'New note', hint: 'Create', run: create('note') },
     { id: 'project', label: 'New project', hint: 'Create', run: create('project') },
     ...PAGES.map(({ to, label }) => ({ id: to, label, hint: 'Page', run: go(to) })),
     ...(data?.data ?? NO_ARTICLES).map((article) => ({
@@ -62,13 +65,36 @@ function useCommands(close: () => void) {
   return { commands, problem: problem ?? (error && messageOf(error)) };
 }
 
-/** Gõ để mở nhanh một bài hay một trang. Tìm trong 100 bài sửa gần nhất. */
+/** Lưu chữ đang gõ thành một ý. Không rời trang, nên đang viết dở bài vẫn ghi được. */
+function useIdeaCommand(typed: string, onSaved: () => void) {
+  const { mutate, isPending, isSuccess, error } = useAddIdea();
+  const text = typed.trim();
+  const command: Command = {
+    id: 'idea',
+    label: `Save as an idea: ${text}`,
+    hint: 'Ideas',
+    run: () => {
+      if (!isPending) mutate(text, { onSuccess: onSaved });
+    },
+  };
+  return {
+    commands: text === '' ? [] : [command],
+    problem: error && messageOf(error),
+    isSaved: isSuccess && text === '',
+  };
+}
+
+/** Gõ để mở nhanh một bài hay một trang, hoặc ghi vội một ý. Tìm trong 100 bài sửa gần nhất. */
 export function CommandPalette({ onClose }: { onClose: () => void }) {
   const [typed, setTyped] = useState('');
   const [active, setActive] = useState(0);
   const listId = useId();
   const { commands, problem } = useCommands(onClose);
-  const found = commands.filter(({ label }) => matches(label, typed)).slice(0, MAX_VISIBLE);
+  const idea = useIdeaCommand(typed, () => {
+    setTyped('');
+  });
+  const matching = commands.filter(({ label }) => matches(label, typed)).slice(0, MAX_VISIBLE);
+  const found = [...matching, ...idea.commands];
   const optionId = (index: number) => `${listId}-${index}`;
   const activeId = optionId(active);
   useEffect(() => {
@@ -92,7 +118,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         aria-expanded="true"
         aria-controls={listId}
         aria-activedescendant={found.length > 0 ? activeId : undefined}
-        placeholder="Type a post or page name..."
+        placeholder="Find a post or page, or type an idea to save..."
         value={typed}
         onKeyDown={onKeyDown}
         onChange={({ target }) => {
@@ -123,8 +149,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-      {problem && <Notice tone="error">{problem}</Notice>}
-      {found.length === 0 && <p role="status">Nothing found.</p>}
+      {(problem ?? idea.problem) && <Notice tone="error">{problem ?? idea.problem}</Notice>}
+      {idea.isSaved && <Notice>Saved to Ideas. Type another one, or press Esc to close.</Notice>}
     </Modal>
   );
 }

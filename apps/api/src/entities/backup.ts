@@ -9,8 +9,12 @@ export const CONTENT_COLLECTIONS = [
   'article_views',
   'referrer_views',
 ] as const;
-export const AUDIT_COLLECTION = 'audit_logs';
-export const BACKUP_COLLECTIONS = [...CONTENT_COLLECTIONS, AUDIT_COLLECTION] as const;
+/**
+ * Khôi phục chỉ thêm những dòng còn thiếu, không thay cả bảng: nhật ký để không mất dấu những gì đã làm,
+ * ý tưởng vì file sao lưu cũ không có, mà thay bằng danh sách trống là mất hết.
+ */
+export const MERGED_COLLECTIONS = ['audit_logs', 'ideas'] as const;
+export const BACKUP_COLLECTIONS = [...CONTENT_COLLECTIONS, ...MERGED_COLLECTIONS] as const;
 
 export type BackupCollection = (typeof BACKUP_COLLECTIONS)[number];
 /** Document giữ nguyên như trong database, vì sao lưu không cần biết bên trong có gì. */

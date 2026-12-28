@@ -2,7 +2,7 @@ import type { SiteSettings } from '../entities/site-settings.ts';
 import type { Transaction } from './transaction-runner.ts';
 
 export type SettingsEdit = Partial<
-  Pick<SiteSettings, 'defaultSort' | 'aboutContent' | 'aboutMediaIds' | 'slogan' | 'intro'>
+  Omit<SiteSettings, 'version' | 'contentVersion' | 'buildRequestedAt' | 'buildError' | 'updatedAt'>
 >;
 export type BuildRequest = Pick<SiteSettings, 'buildRequestedAt' | 'buildError'>;
 

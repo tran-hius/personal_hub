@@ -184,6 +184,27 @@ describe('mở nhanh', () => {
     });
   });
 
+  test('gõ một ý rồi lưu vào hộp, ô nhập trống để ghi ý tiếp theo', async () => {
+    const api = fakeApi({
+      'GET /api/admin/articles': () => ok([], page(0)),
+      'GET /api/admin/ideas': () => ok([]),
+      'POST /api/admin/ideas': ({ body }) =>
+        ok({ id: ARTICLE_ID, createdAt: '2026-12-29T02:00:00.000Z', ...(body as object) }),
+    });
+    // Ghi ý không rời trang, nên đang viết dở bài vẫn ghi được.
+    unsavedWork.set(true);
+    renderAdmin('/admin', <CommandButton />);
+    await user.click(screen.getByRole('button', { name: /Quick open/ }));
+    expect(screen.queryByRole('option', { name: /Save as an idea/ })).toBeNull();
+    await user.type(screen.getByRole('combobox'), 'Vì sao cần RAG');
+    screen.getByRole('option', { name: /Save as an idea/ });
+    await user.keyboard('{Enter}');
+    await screen.findByText(/Saved to Ideas/);
+    expect(api.sent('POST /api/admin/ideas')[0]?.body).toEqual({ text: 'Vì sao cần RAG' });
+    expect(screen.getByRole<HTMLInputElement>('combobox').value).toBe('');
+    unsavedWork.set(false);
+  });
+
   test('đang có phần chưa lưu thì không tạo bài mới, để không sót bài trống', async () => {
     const api = fakeApi({ 'GET /api/admin/articles': () => ok([], page(0)) });
     unsavedWork.set(true);
@@ -204,7 +225,7 @@ describe('mở nhanh', () => {
     await user.click(screen.getByRole('button', { name: /Quick open/ }));
     await user.keyboard('{Enter}');
     await screen.findByRole('alert');
-    await user.keyboard('{ArrowDown}{ArrowDown}');
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
     expect(screen.getByRole('option', { selected: true }).textContent).toContain('Overview');
   });
 });

@@ -44,6 +44,10 @@ const snapshot = {
   articles: [publicArticle],
 };
 
+/** Hai trường này của `SiteInfo` có giá trị mặc định, vì trang web có thể đọc API còn là bản cũ. */
+const isAddedLater = (field: string, schema: string) =>
+  schema === 'SiteInfo' && field.startsWith('nowLearning');
+
 test.each([
   ['ArticleSummary', articleSummarySchema, articleSummary],
   ['PublicArticle', publicArticleSchema, publicArticle],
@@ -84,6 +88,8 @@ test.each([
       aboutContent: '',
       slogan: '',
       intro: '',
+      nowLearning: '',
+      nowLearningAt: null,
       version: 1,
       updatedAt: NOW,
     },
@@ -101,10 +107,10 @@ test.each([
     cleanupResultSchema,
     { purgedArticles: 0, deletedMedia: 0, buildRequested: false },
   ],
-])('%s: nhận mẫu đúng, từ chối khi thiếu hoặc thừa trường', (_name, schema, sample) => {
+])('%s: nhận mẫu đúng, từ chối khi thiếu hoặc thừa trường', (name, schema, sample) => {
   expect(schema.safeParse(sample).success).toBe(true);
   expect(schema.safeParse({ ...sample, _id: ID }).success).toBe(false);
-  for (const field of Object.keys(sample)) {
+  for (const field of Object.keys(sample).filter((field) => !isAddedLater(field, name))) {
     const incomplete = Object.fromEntries(Object.entries(sample).filter(([key]) => key !== field));
     expect(schema.safeParse(incomplete).success, `thiếu ${field}`).toBe(false);
   }

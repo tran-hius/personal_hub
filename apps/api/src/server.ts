@@ -15,7 +15,7 @@ import { HttpsPageReader } from './repositories/https-page-reader.ts';
 import { ensureIndexes } from './repositories/indexes.ts';
 import { MongoDatabaseHealth } from './repositories/mongo-database-health.ts';
 import { createMongoRepositories } from './repositories/mongo-repositories.ts';
-import { ResendAlertSender } from './repositories/resend-alert-sender.ts';
+import { ResendMailSender } from './repositories/resend-mail-sender.ts';
 import { UnconfiguredImageStorage } from './repositories/unconfigured-image-storage.ts';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
@@ -47,10 +47,10 @@ function scheduleCleanup(cleanup: Container['cleanup'], logger: Logger): NodeJS.
 }
 
 function createServices(env: Env, { client, db }: MongoConnection, logger: Logger): Container {
-  const { accessTokenSecret, alertEmail, cloudinary, deployHookUrl, gemini, webOrigin } = env;
+  const { accessTokenSecret, ownerMail, cloudinary, deployHookUrl, gemini, webOrigin } = env;
   if (!cloudinary) logger.warn({}, 'chưa có CLOUDINARY_URL, chưa tải ảnh lên được');
   if (!deployHookUrl) logger.warn({}, 'chưa có DEPLOY_HOOK_URL, trang công khai chưa tự cập nhật');
-  if (!alertEmail) logger.warn({}, 'chưa cài email báo động, thông báo chỉ có ở trang quản trị');
+  if (!ownerMail) logger.warn({}, 'chưa cài email báo động, thông báo chỉ có ở trang quản trị');
   return createContainer({
     repositories: createMongoRepositories(client, db),
     databaseHealth: new MongoDatabaseHealth(db),
@@ -60,7 +60,7 @@ function createServices(env: Env, { client, db }: MongoConnection, logger: Logge
     accessTokenSecret,
     logger,
     alerting: {
-      sender: alertEmail && new ResendAlertSender(alertEmail),
+      sender: ownerMail && new ResendMailSender(ownerMail),
       siteUrl: webOrigin,
     },
     assistant: {

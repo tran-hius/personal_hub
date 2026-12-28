@@ -10,6 +10,7 @@ export default [
   layout('pages/public/layout.tsx', [
     index('pages/public/home.tsx'),
     route('posts', 'pages/public/posts.tsx'),
+    route('notes', 'pages/public/notes.tsx'),
     route('projects', 'pages/public/projects.tsx'),
     route('topics', 'pages/public/topics.tsx'),
     route('series', 'pages/public/series-list.tsx'),
@@ -22,12 +23,14 @@ export default [
   ]),
   route('search-index.json', 'pages/files/search-index.ts'),
   route('build-info.json', 'pages/files/build-info.ts'),
+  route('rss.xml', 'pages/files/feed.ts'),
   route('sitemap.xml', 'pages/files/sitemap.ts'),
   route('robots.txt', 'pages/files/robots.ts'),
   route('admin', 'pages/admin/layout.tsx', [
     index('pages/admin/overview.tsx'),
     route('articles', 'pages/admin/articles.tsx'),
     route('articles/:id', 'pages/admin/article-editor.tsx'),
+    route('ideas', 'pages/admin/ideas.tsx'),
     route('topics', 'pages/admin/topics.tsx'),
     route('series', 'pages/admin/series.tsx'),
     route('media', 'pages/admin/media.tsx'),

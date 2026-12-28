@@ -10,7 +10,7 @@ import { accountApi } from '../../services/account-api.ts';
 import { PasswordInput } from '../auth/password-input.tsx';
 import { useUsername } from '../auth/use-session-status.ts';
 import { NO_PROOF, OwnerFields } from './owner-fields.tsx';
-import { useTwoFactor } from './use-two-factor.ts';
+import { useCodeSources, useTwoFactor } from './use-two-factor.ts';
 
 const EMPTY = { ...NO_PROOF, newPassword: '', repeated: '' };
 type Values = typeof EMPTY;
@@ -47,7 +47,8 @@ const NewPasswordField = ({ label, value, error, onChange }: NewPasswordFieldPro
   </Field>
 );
 
-function PasswordForm({ hasCode }: { hasCode: boolean }) {
+function PasswordForm() {
+  const sources = useCodeSources();
   const username = useUsername();
   const [values, setValues] = useState(EMPTY);
   const [problems, setProblems] = useState<Problems>({});
@@ -56,7 +57,7 @@ function PasswordForm({ hasCode }: { hasCode: boolean }) {
       accountApi.changePassword({
         currentPassword: password,
         newPassword,
-        ...(hasCode && { code }),
+        ...(sources && { code }),
       }),
     onSuccess: () => {
       setValues(EMPTY);
@@ -80,7 +81,7 @@ function PasswordForm({ hasCode }: { hasCode: boolean }) {
         onChange={change}
         error={error}
         passwordLabel="Current password"
-        hasCode={hasCode}
+        sources={sources}
       />
       <NewPasswordField
         label="New password"
@@ -108,8 +109,6 @@ function PasswordForm({ hasCode }: { hasCode: boolean }) {
 
 export const PasswordPanel = () => (
   <Panel title="Change password">
-    <QueryState query={useTwoFactor()}>
-      {({ enabledAt }) => <PasswordForm hasCode={enabledAt !== null} />}
-    </QueryState>
+    <QueryState query={useTwoFactor()}>{() => <PasswordForm />}</QueryState>
   </Panel>
 );

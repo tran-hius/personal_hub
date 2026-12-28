@@ -1,6 +1,7 @@
 import type {
   ChangePasswordInput,
   ConfirmOwnerInput,
+  EnableEmailInput,
   EnableTwoFactorInput,
   RecoveryCodes,
   TwoFactorSetup,
@@ -13,6 +14,9 @@ export const accountApi = {
   beginTwoFactor: () => adminData<TwoFactorSetup>('POST', '/account/two-factor/setup'),
   enableTwoFactor: (input: EnableTwoFactorInput) =>
     adminData<RecoveryCodes>('POST', '/account/two-factor/enable', input),
+  sendEmailCode: () => adminRequest<undefined>('POST', '/account/two-factor/email-code'),
+  enableEmailCodes: (input: EnableEmailInput) =>
+    adminData<RecoveryCodes>('POST', '/account/two-factor/enable-email', input),
   renewRecoveryCodes: (input: ConfirmOwnerInput) =>
     adminData<RecoveryCodes>('POST', '/account/two-factor/recovery-codes', input),
   disableTwoFactor: (input: ConfirmOwnerInput) =>

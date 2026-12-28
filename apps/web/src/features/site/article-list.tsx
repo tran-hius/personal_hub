@@ -27,7 +27,7 @@ function ArticleItem({ article, heading: Heading, number }: ItemProps) {
             {title}
           </Link>
         </Heading>
-        <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{excerpt}</p>
+        {excerpt && <p className="line-clamp-3 wrap-anywhere text-muted-foreground">{excerpt}</p>}
         <ArticleMeta article={article} className="mt-1" />
         {pinned && number === undefined && (
           <p className="flex items-center gap-1.5 text-sm">

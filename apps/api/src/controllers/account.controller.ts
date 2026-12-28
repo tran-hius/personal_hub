@@ -1,26 +1,39 @@
 import type {
   ChangePasswordInput,
   ConfirmOwnerInput,
+  EnableEmailInput,
   EnableTwoFactorInput,
 } from '@personal-hub/shared';
 import type { Response } from 'express';
-import type { AccountSecurityService } from '../services/account-security.service.ts';
+import type { OwnerChangeService } from '../services/owner-change.service.ts';
+import type { PasswordChangeService } from '../services/password-change.service.ts';
+import type { TwoFactorSettingsService } from '../services/two-factor-settings.service.ts';
 
 type SessionId = string | null;
+type Services = {
+  twoFactorSettings: TwoFactorSettingsService;
+  passwordChange: PasswordChangeService;
+  ownerChange: OwnerChangeService;
+};
 
 export class AccountController {
-  readonly #account: AccountSecurityService;
+  readonly #services: Services;
 
-  constructor(account: AccountSecurityService) {
-    this.#account = account;
+  constructor(services: Services) {
+    this.#services = services;
+  }
+
+  async sendCode(sessionId: SessionId, res: Response): Promise<void> {
+    await this.#services.ownerChange.sendCode(sessionId);
+    res.status(204).end();
   }
 
   async showTwoFactor(res: Response): Promise<void> {
-    res.json({ data: await this.#account.status() });
+    res.json({ data: await this.#services.twoFactorSettings.status() });
   }
 
   async beginTwoFactor(sessionId: SessionId, res: Response): Promise<void> {
-    res.json({ data: await this.#account.begin(sessionId) });
+    res.json({ data: await this.#services.twoFactorSettings.begin(sessionId) });
   }
 
   async enableTwoFactor(
@@ -28,7 +41,14 @@ export class AccountController {
     input: EnableTwoFactorInput,
     res: Response,
   ): Promise<void> {
-    res.json({ data: { recoveryCodes: await this.#account.enable(sessionId, input) } });
+    res.json({
+      data: { recoveryCodes: await this.#services.twoFactorSettings.enable(sessionId, input) },
+    });
+  }
+
+  async enableByEmail(sessionId: SessionId, input: EnableEmailInput, res: Response): Promise<void> {
+    const recoveryCodes = await this.#services.twoFactorSettings.enableByEmail(sessionId, input);
+    res.json({ data: { recoveryCodes } });
   }
 
   async renewRecoveryCodes(
@@ -36,7 +56,9 @@ export class AccountController {
     input: ConfirmOwnerInput,
     res: Response,
   ): Promise<void> {
-    res.json({ data: { recoveryCodes: await this.#account.renewCodes(sessionId, input) } });
+    res.json({
+      data: { recoveryCodes: await this.#services.twoFactorSettings.renewCodes(sessionId, input) },
+    });
   }
 
   async disableTwoFactor(
@@ -44,7 +66,7 @@ export class AccountController {
     input: ConfirmOwnerInput,
     res: Response,
   ): Promise<void> {
-    await this.#account.disable(sessionId, input);
+    await this.#services.twoFactorSettings.disable(sessionId, input);
     res.status(204).end();
   }
 
@@ -53,7 +75,7 @@ export class AccountController {
     input: ChangePasswordInput,
     res: Response,
   ): Promise<void> {
-    await this.#account.changePassword(sessionId, input);
+    await this.#services.passwordChange.change(sessionId, input);
     res.status(204).end();
   }
 }

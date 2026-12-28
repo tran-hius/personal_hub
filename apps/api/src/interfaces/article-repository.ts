@@ -3,7 +3,7 @@ import type { Transaction } from './transaction-runner.ts';
 
 /** Đọc và ghi từng bài. Trùng slug thì ném `DuplicateKeyError`. */
 export interface ArticleRepository {
-  insert(article: Article): Promise<void>;
+  insert(article: Article, transaction?: Transaction): Promise<void>;
   /** Mọi bài, kể cả trong thùng rác và đã quá hạn. */
   find(id: string, transaction?: Transaction): Promise<Article | null>;
   /** Thông tin chính của các bài còn trong database, theo thứ tự bất kỳ. */

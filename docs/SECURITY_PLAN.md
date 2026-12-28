@@ -348,7 +348,7 @@ Web không có trang nào trùng với các đường dẫn dò quét, nên ch�
 ### T-59. Gửi email
 
 - Tạo `interfaces/alert-sender.ts`, `repositories/resend-alert-sender.ts`, `repositories/silent-alert-sender.ts`.
-- Biến mới `RESEND_API_KEY` và `ALERT_EMAIL_TO`. Thiếu một trong hai thì không gửi, web vẫn chạy.
+- Biến mới `RESEND_API_KEY` và `OWNER_EMAIL`. Thiếu một trong hai thì không gửi, web vẫn chạy.
 - Cung cấp: `AlertSender.send(alert: SecurityAlert): Promise<void>`. Gọi bằng `fetch`, đợi tối đa 10 giây, thử lại một lần.
 - Chỉ gửi Critical và High. Mỗi loại một email mỗi giờ, tối đa 20 email mỗi ngày.
 - [ ] Test với máy chủ giả: đúng giới hạn; máy chủ treo thì yêu cầu gốc vẫn trả lời ngay; log không có khóa và không có địa chỉ email.

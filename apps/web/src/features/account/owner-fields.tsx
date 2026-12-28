@@ -1,9 +1,11 @@
 import { Field } from '../../components/field.tsx';
 import { Notice } from '../../components/notice.tsx';
 import { isApiError } from '../../services/api-error.ts';
-import { CodeField } from '../auth/code-field.tsx';
+import { accountApi } from '../../services/account-api.ts';
+import { CodeField, type CodeSources } from '../auth/code-field.tsx';
 import { describeAttempt } from '../auth/describe-attempt.ts';
 import { PasswordInput } from '../auth/password-input.tsx';
+import { useEmailCode } from '../auth/use-email-code.ts';
 
 export type OwnerProof = { password: string; code: string };
 type OwnerFieldsProps = {
@@ -11,8 +13,8 @@ type OwnerFieldsProps = {
   onChange: (proof: OwnerProof) => void;
   error: unknown;
   passwordLabel?: string;
-  hasCode?: boolean;
-  allowsRecovery?: boolean;
+  /** `null` là không phải nhập mã. */
+  sources: CodeSources | null;
 };
 
 export const NO_PROOF: OwnerProof = { password: '', code: '' };
@@ -35,10 +37,10 @@ export function OwnerFields({
   onChange,
   error,
   passwordLabel = 'Your password',
-  hasCode = true,
-  allowsRecovery = true,
+  sources,
 }: OwnerFieldsProps) {
   const problems = problemsBehind(error);
+  const emailCode = useEmailCode(accountApi.sendEmailCode);
   return (
     <>
       <Field label={passwordLabel} error={problems.password}>
@@ -55,10 +57,11 @@ export function OwnerFields({
           />
         )}
       </Field>
-      {hasCode && (
+      {sources && (
         <CodeField
           value={proof.code}
-          allowsRecovery={allowsRecovery}
+          sources={sources}
+          email={{ ...emailCode, send: emailCode.mutate }}
           error={problems.code}
           onChange={(code) => {
             onChange({ ...proof, code });

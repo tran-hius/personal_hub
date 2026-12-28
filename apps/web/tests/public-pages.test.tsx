@@ -39,7 +39,7 @@ test('mỗi bài trong danh sách có tiêu đề, ngày, thời gian đọc và
 
 test('menu luôn đủ mục, trên thanh ngang và sau nút Menu của màn hình hẹp', async () => {
   show(<SiteHeader />);
-  const pages = ['/posts', '/projects', '/topics', '/series', '/about'];
+  const pages = ['/posts', '/notes', '/projects', '/topics', '/series', '/about'];
   expect(hrefs()).toEqual(['/', ...pages]);
 
   // jsdom chưa có popover. Trình duyệt thật tự mở, đóng theo `popovertarget`.

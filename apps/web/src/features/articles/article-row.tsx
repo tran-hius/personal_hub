@@ -11,6 +11,7 @@ import { ActionMenu } from '../../components/action-menu.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
 import { isApiError, messageOf } from '../../services/api-error.ts';
 import { articlesApi, type ArticleAction } from '../../services/articles-api.ts';
+import { ARTICLE_TYPE_LABELS } from './article-types.ts';
 import { StatusLabel } from './status-label.tsx';
 import { titleOf } from './title-of.ts';
 import { useRefreshArticles } from './use-refresh-articles.ts';
@@ -120,8 +121,10 @@ export function ArticleRow({ article, colors }: { article: ArticleListItem; colo
         >
           {titleOf(article)}
         </Link>
-        {article.type === 'project' && (
-          <span className="ml-3 text-sm text-muted-foreground">Project</span>
+        {article.type !== 'post' && (
+          <span className="ml-3 text-sm text-muted-foreground">
+            {ARTICLE_TYPE_LABELS[article.type]}
+          </span>
         )}
         <div className="flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground md:hidden">
           <StatusLabel {...article} />

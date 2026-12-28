@@ -75,10 +75,14 @@ export default function PublicLayout() {
         </PageTransition>
       </main>
       <footer className="site-chrome border-t">
-        <div className="mx-auto max-w-6xl px-4 py-4 text-sm text-muted-foreground sm:px-6">
+        <div className="mx-auto flex max-w-6xl justify-between gap-6 px-4 py-4 text-sm text-muted-foreground sm:px-6">
           <Link to={sitePaths.home} className="hover:underline">
             {SITE_NAME}
           </Link>
+          {/* File này không phải một trang, nên phải mở bằng link thường. */}
+          <a href={sitePaths.feed} className="hover:underline">
+            RSS
+          </a>
         </div>
       </footer>
     </div>

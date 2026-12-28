@@ -13,6 +13,7 @@ const repositories = createMongoRepositories(client, db);
 const createServices = (auditLogs = repositories.auditLogs) =>
   createAccountServices({
     events: new RecordedEvents(),
+    mailer: null,
     repositories: { ...repositories, auditLogs },
     clock: () => new Date(),
     accessTokenSecret: 's'.repeat(64),

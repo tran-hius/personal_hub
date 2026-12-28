@@ -5,7 +5,7 @@ import type { Transaction } from '../interfaces/transaction-runner.ts';
 import { sessionOf } from './mongo-transaction-runner.ts';
 
 /** `_id` cố định, nên chính database bảo đảm chỉ có một tài khoản. */
-const OWNER_ID = 'owner';
+export const OWNER_ID = 'owner';
 type AdminDocument = Admin & { _id: typeof OWNER_ID; loginCount: number };
 const ADMIN_FIELDS = {
   _id: 0,
@@ -41,7 +41,7 @@ export class MongoAdminRepository implements AdminRepository {
   ): Promise<boolean> {
     const { matchedCount } = await this.#collection.updateOne(
       // So với `null` thì MongoDB nhận cả document chưa có trường này.
-      { _id: OWNER_ID, passwordHash, 'twoFactor.sealedSecret': twoFactor?.sealedSecret ?? null },
+      { _id: OWNER_ID, passwordHash, 'twoFactor.enabledAt': twoFactor?.enabledAt ?? null },
       { $inc: { loginCount: 1 } },
       { session: sessionOf(transaction) },
     );

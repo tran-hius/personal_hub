@@ -69,7 +69,7 @@ export function SettingsForm({ initial }: { initial: Settings }) {
   );
   return (
     <section className="grid gap-6">
-      <HomeFields slogan={fields.slogan} intro={fields.intro} onChange={setField} />
+      <HomeFields {...fields} onChange={setField} />
       <Panel className="grid">
         <div className="max-w-sm">
           <Field

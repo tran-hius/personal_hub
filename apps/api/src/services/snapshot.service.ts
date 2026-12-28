@@ -17,6 +17,7 @@ import type { SettingsRepository } from '../interfaces/settings-repository.ts';
 import type { TopicRepository } from '../interfaces/topic-repository.ts';
 import type { TransactionRunner } from '../interfaces/transaction-runner.ts';
 import type { Clock } from '../types/clock.ts';
+import { toSiteInfo } from './settings.service.ts';
 
 type Dependencies = {
   queries: ArticleQueries;
@@ -113,9 +114,8 @@ export class SnapshotService {
   #build(): Promise<Snapshot> {
     const { queries, topics, media, series, settings, transactions, clock } = this.#dependencies;
     return transactions.run(async (transaction) => {
-      const { contentVersion, defaultSort, aboutContent, slogan, intro } =
-        await settings.find(transaction);
-      const articles = await queries.listPublic(defaultSort, transaction);
+      const { contentVersion, ...site } = await settings.find(transaction);
+      const articles = await queries.listPublic(site.defaultSort, transaction);
       const allTopics = await topics.list(transaction);
       const coverIds = articles.flatMap(({ coverMediaId }) => coverMediaId ?? []);
       const found = await media.findMany([...new Set(coverIds)], transaction);
@@ -124,7 +124,7 @@ export class SnapshotService {
         contentVersion,
         generatedAt: clock().toISOString(),
         articleCount: articles.length,
-        site: { name: SITE_NAME, defaultSort, aboutContent, slogan, intro },
+        site: { name: SITE_NAME, ...toSiteInfo(site) },
         topics: toPublicTopics(allTopics, articles),
         series: toPublicSeries(await series.list(transaction), articles),
         articles: articles.map((article) => toPublicArticle(article, allTopics, covers)),

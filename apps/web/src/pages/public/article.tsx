@@ -5,6 +5,7 @@ import { cn } from '../../components/ui/cn.ts';
 import { ArticleHtml } from '../../features/markdown/article-html.tsx';
 import { renderArticle } from '../../features/markdown/render-article.server.tsx';
 import { tableOfContents } from '../../features/markdown/headings.ts';
+import { useReadingPlace } from '../../features/reading/use-reading-place.ts';
 import { ArticleEnd } from '../../features/site/article-end.tsx';
 import { ArticleMeta } from '../../features/site/article-meta.tsx';
 import { CoverImage } from '../../features/site/cover-image.tsx';
@@ -45,7 +46,7 @@ export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
   if (!loaderData) return NOT_FOUND_META;
   const { slug, title, excerpt, cover } = loaderData.article;
   const path = sitePaths.article(slug);
-  return pageMeta({ path, title, description: excerpt, image: cover, type: 'article' });
+  return pageMeta({ path, title, description: excerpt || title, image: cover, type: 'article' });
 };
 
 export { MissingPage as ErrorBoundary } from '../../features/site/not-found.tsx';
@@ -53,13 +54,23 @@ export { MissingPage as ErrorBoundary } from '../../features/site/not-found.tsx'
 type ArticleHeaderProps = Pick<ReturnType<typeof toPage>, 'article' | 'series'>;
 
 function ArticleHeader({ article, series }: ArticleHeaderProps) {
-  const { title, excerpt, publishedAt, contentUpdatedAt } = article;
+  const { type, title, excerpt, publishedAt, contentUpdatedAt } = article;
   const updatedDay = formatDay(contentUpdatedAt);
   return (
     <header className="mb-10 grid grid-cols-1 gap-5">
       {series && <SeriesLabel place={series} />}
-      <h1 className="text-4xl leading-tight wrap-anywhere sm:text-5xl sm:leading-tight">{title}</h1>
-      <p className="text-xl leading-relaxed wrap-anywhere text-muted-foreground">{excerpt}</p>
+      {/* Tên và mô tả của ghi chú lấy từ chính nội dung, nên hiện ra là lặp lại. */}
+      <h1
+        className={cn(
+          'text-4xl leading-tight wrap-anywhere sm:text-5xl sm:leading-tight',
+          type === 'note' && 'sr-only',
+        )}
+      >
+        {title}
+      </h1>
+      {type !== 'note' && (
+        <p className="text-xl leading-relaxed wrap-anywhere text-muted-foreground">{excerpt}</p>
+      )}
       <div className="grid gap-1">
         <ArticleMeta article={article} />
         {updatedDay !== formatDay(publishedAt) && (
@@ -79,6 +90,7 @@ export default function ArticlePage() {
   useEffect(() => {
     recordView(slug);
   }, [slug]);
+  const bodyRef = useReadingPlace(article);
   const hasContents = contents.length >= MIN_HEADINGS;
   return (
     <div
@@ -99,7 +111,9 @@ export default function ArticlePage() {
             className="mb-10 h-auto w-full rounded-xl"
           />
         )}
-        <ArticleHtml key={slug} html={html} />
+        <div ref={bodyRef}>
+          <ArticleHtml key={slug} html={html} />
+        </div>
         {series && <SeriesNavigation place={series} />}
         <ArticleEnd intro={page.intro} hasAbout={page.hasAbout} related={page.related} />
       </article>

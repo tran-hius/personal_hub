@@ -34,7 +34,7 @@ const services = createContainer({
     pages: new FakeResearch(),
   },
 });
-const { articles, publishing, trash, topics, media, publicContent, settings } = services;
+const { articles, creation, publishing, trash, topics, media, publicContent, settings } = services;
 
 beforeAll(async () => {
   await ensureIndexes(db);
@@ -45,7 +45,12 @@ beforeAll(async () => {
 const edit = ({ id, version }: AdminArticle, input: Omit<UpdateArticleInput, 'version'>) =>
   articles.update(id, { version, ...input });
 const written = async (title: string, input: Omit<UpdateArticleInput, 'version'> = {}) =>
-  edit(await articles.create('post'), { title, excerpt: 'ngắn', content: 'dài', ...input });
+  edit(await creation.create({ type: 'post' }), {
+    title,
+    excerpt: 'ngắn',
+    content: 'dài',
+    ...input,
+  });
 const image = async () => {
   const { mediaId } = await media.permitUpload({ contentType: 'image/png', bytes: 1, alt: '' });
   storage.upload(mediaId);
@@ -85,7 +90,7 @@ test('một vòng đời đầy đủ với MongoDB thật', async () => {
 
 test('nhiều cửa sổ lưu cùng lúc: chỉ một thành công', async () => {
   for (let round = 0; round < ROUNDS; round++) {
-    const opened = await articles.create('post');
+    const opened = await creation.create({ type: 'post' });
     const results = await outcomes(...['a', 'b', 'c'].map((content) => edit(opened, { content })));
     expect(results.sort()).toEqual(['VERSION_CONFLICT', 'VERSION_CONFLICT', 'ok']);
     expect((await articles.get(opened.id)).version).toBe(2);
@@ -94,7 +99,10 @@ test('nhiều cửa sổ lưu cùng lúc: chỉ một thành công', async () =>
 
 test('hai bài cùng lúc lấy cùng tiêu đề: slug không bao giờ trùng', async () => {
   for (let round = 0; round < ROUNDS; round++) {
-    const drafts = [await articles.create('post'), await articles.create('post')];
+    const drafts = [
+      await creation.create({ type: 'post' }),
+      await creation.create({ type: 'post' }),
+    ];
     const title = `Cùng tên ${round}`;
     const results = await outcomes(...drafts.map((draft) => edit(draft, { title })));
     for (const result of results) expect(['ok', 'SLUG_TAKEN']).toContain(result);
@@ -123,7 +131,7 @@ test('gắn ảnh vào bài khác cùng lúc với xóa hẳn bài cũ: không b
   for (let round = 0; round < ROUNDS; round++) {
     const { id: coverMediaId } = await image();
     const old = await trash.moveToTrash(await written(`Ảnh ${round}`, { coverMediaId }));
-    const other = await articles.create('post');
+    const other = await creation.create({ type: 'post' });
     const attaching = new Promise((resolve) => setTimeout(resolve, 40 + round * 5)).then(() =>
       edit(other, { coverMediaId }),
     );

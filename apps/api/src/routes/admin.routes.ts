@@ -3,6 +3,7 @@ import type { AccountController } from '../controllers/account.controller.ts';
 import type { ActivityController } from '../controllers/activity.controller.ts';
 import type { ArticleController } from '../controllers/article.controller.ts';
 import type { AssistantController } from '../controllers/assistant.controller.ts';
+import type { IdeaController } from '../controllers/idea.controller.ts';
 import type { MediaController } from '../controllers/media.controller.ts';
 import type { PublishingController } from '../controllers/publishing.controller.ts';
 import type { RevisionController } from '../controllers/revision.controller.ts';
@@ -18,6 +19,7 @@ import { activityRoutes } from './activity.routes.ts';
 import { articleRoutes } from './article.routes.ts';
 import { assistantRoutes } from './assistant.routes.ts';
 import { assistantSettingsRoutes, type SettingsControllers } from './assistant-settings.routes.ts';
+import { ideaRoutes } from './idea.routes.ts';
 import { mediaRoutes } from './media.routes.ts';
 import { publishingRoutes } from './publishing.routes.ts';
 import { revisionRoutes } from './revision.routes.ts';
@@ -30,6 +32,7 @@ import { trashRoutes } from './trash.routes.ts';
 
 export type AdminControllers = {
   articles: ArticleController;
+  ideas: IdeaController;
   publishing: PublishingController;
   trash: TrashController;
   topics: TopicController;
@@ -52,6 +55,7 @@ export function adminRoutes(controllers: AdminControllers): Router {
   router.use('/articles', articleRoutes(controllers.articles));
   router.use('/articles', publishingRoutes(controllers.publishing, controllers.trash));
   router.use('/articles', revisionRoutes(controllers.revisions));
+  router.use('/ideas', ideaRoutes(controllers.ideas));
   router.use('/trash', trashRoutes(controllers.trash));
   router.use('/topics', topicRoutes(controllers.topics));
   router.use('/series', seriesRoutes(controllers.series));
