@@ -6,6 +6,7 @@ import { MongoArticleRepository } from './mongo-article-repository.ts';
 import { MongoAssistantConfigRepository } from './mongo-assistant-config-repository.ts';
 import { MongoAuditLogRepository } from './mongo-audit-log-repository.ts';
 import { MongoAuthAttemptRepository } from './mongo-auth-attempt-repository.ts';
+import { MongoKnownDeviceRepository } from './mongo-known-device-repository.ts';
 import { MongoMediaQueries } from './mongo-media-queries.ts';
 import { MongoMediaRepository } from './mongo-media-repository.ts';
 import { MongoRefreshTokenRepository } from './mongo-refresh-token-repository.ts';
@@ -24,6 +25,7 @@ export function createMongoRepositories(client: MongoClient, db: Db): Repositori
     assistantConfig: new MongoAssistantConfigRepository(db),
     auditLogs: new MongoAuditLogRepository(db),
     authAttempts: new MongoAuthAttemptRepository(db),
+    knownDevices: new MongoKnownDeviceRepository(db),
     media: new MongoMediaRepository(db),
     mediaQueries: new MongoMediaQueries(db),
     refreshTokens: new MongoRefreshTokenRepository(db),

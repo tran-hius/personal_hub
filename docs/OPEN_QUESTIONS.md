@@ -1,15 +1,16 @@
 # OPEN QUESTIONS: Các điểm cần quyết định
 
-Cập nhật: 27/12/2026. Tám câu hỏi đợt đầu đã có câu trả lời.
+Cập nhật: 28/12/2026. Tám câu hỏi đợt đầu đã có câu trả lời.
 
 ## 1. Đang chờ bạn
 
 | Mã | Nội dung | Cần trước |
 |---|---|---|
 | Cloudinary | Tạo tài khoản miễn phí rồi thử tải một ảnh thật. Phần ảnh mới chạy với bản giả | Khi đưa lên mạng |
-| Tài khoản | Tạo GitHub, Render, Atlas theo [OPERATIONS](OPERATIONS.md), rồi đo số lớp chuyển tiếp trên Render | Khi đưa lên mạng |
+| Tài khoản | Tạo GitHub, Render, Atlas theo [OPERATIONS](OPERATIONS.md) | Khi đưa lên mạng |
 | ADR-052 | Menu điện thoại theo Staggered Menu, chạy bằng CSS thay cho GSAP | Khi xem trên điện thoại |
 | ADR-053 | Ánh sáng ấm và đom đóm đi theo chuột, tự viết, tắt trên điện thoại | Khi xem trên máy của bạn |
+| SECURITY_PLAN | Bạn nói làm đi tối 28/12. Đợt 1 đã viết. Câu 2, 3, 4 ở mục 10 của [SECURITY_PLAN](SECURITY_PLAN.md) hỏi lại khi tới đợt 2 và 3 | Trước đợt 2 và 3 |
 | ADR-050 | Câu hỏi gửi trợ lý gọi thẳng API thay vì đi qua website. Đã làm và thử trên máy, cần xác nhận trên Render thật | Khi đưa lên mạng |
 
 ## 2. Đã trả lời ngày 27/12/2026

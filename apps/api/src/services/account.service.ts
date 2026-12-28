@@ -1,4 +1,6 @@
 import type { AdminRepository } from '../interfaces/admin-repository.ts';
+import type { AuthAttemptRepository } from '../interfaces/auth-attempt-repository.ts';
+import type { KnownDeviceRepository } from '../interfaces/known-device-repository.ts';
 import type { RefreshTokenRepository } from '../interfaces/refresh-token-repository.ts';
 import type { TransactionRunner } from '../interfaces/transaction-runner.ts';
 import type { Clock } from '../types/clock.ts';
@@ -7,6 +9,8 @@ import type { AuditService } from './audit.service.ts';
 
 type Dependencies = {
   admins: AdminRepository;
+  authAttempts: AuthAttemptRepository;
+  knownDevices: KnownDeviceRepository;
   refreshTokens: RefreshTokenRepository;
   transactions: TransactionRunner;
   audit: AuditService;
@@ -50,15 +54,18 @@ export class AccountService {
     }
   }
 
-  /** Đổi mật khẩu và hủy mọi phiên đang đăng nhập. Trả `false` khi chưa có tài khoản. */
+  /** Đổi mật khẩu, hủy mọi phiên, quên thiết bị quen và mở khóa đăng nhập. Trả `false` khi chưa có tài khoản. */
   async resetPassword(password: string): Promise<boolean> {
     if (!(await this.exists())) return false;
-    const { admins, refreshTokens, transactions, audit, clock } = this.#dependencies;
+    const { admins, authAttempts, knownDevices, refreshTokens, transactions, audit, clock } =
+      this.#dependencies;
     const passwordHash = await hashPassword(password);
     const now = clock();
     await transactions.run(async (transaction) => {
       await admins.updatePasswordHash(passwordHash, now, transaction);
       await refreshTokens.revokeAll(now, transaction);
+      await knownDevices.clear(transaction);
+      await authAttempts.clearAll(transaction);
       await audit.record(
         { action: 'password_reset', actor: 'owner', result: 'success' },
         transaction,

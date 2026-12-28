@@ -127,7 +127,9 @@ describe('xóa hẳn', () => {
     await admin.edit(await admin.create(), { title: 'vẫn viết được' });
 
     const login = { username: USERNAME, password: PASSWORD };
-    await expect(context.services.auth.login(login, { ip: '10.0.0.1' })).resolves.toBeDefined();
+    await expect(
+      context.services.auth.login(login, { network: '10.0.0.1' }),
+    ).resolves.toBeDefined();
     // Đăng nhập đúng không được xóa số lần sai của việc xóa hẳn.
     await admin.purge(item, PASSWORD).expect(429);
 

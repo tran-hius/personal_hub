@@ -29,12 +29,16 @@ services:
         value: '10000'
       - key: WEB_ORIGIN
         value: https://hieutrann.id.vn
-      # Phải đo lại sau khi lên mạng, xem docs/OPERATIONS.md. Đặt sai thì người lạ giả được địa chỉ mạng.
-      - key: TRUST_PROXY_HOPS
-        value: '1'
+      # Cloudflare đứng trước Render tự ghi địa chỉ thật của người gọi vào header này. Bỏ nó đi thì API đếm
+      # theo địa chỉ của máy trung gian, và giới hạn số lần thử mật khẩu bị hở.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
       - key: ACCESS_TOKEN_SECRET
         sync: false
       - key: CLEANUP_KEY
+        sync: false
+      # Phải giống hệt BUILD_KEY của hieutran-web.
+      - key: BUILD_KEY
         sync: false
       - key: MONGODB_URI
         sync: false
@@ -66,6 +70,9 @@ services:
         value: https://hieutrann.id.vn
       - key: SNAPSHOT_URL
         value: https://hieutran-api.onrender.com/api/public/snapshot
+      # Khóa để đọc địa chỉ trên. Phải giống hệt BUILD_KEY của hieutran-api.
+      - key: BUILD_KEY
+        sync: false
     routes:
       # Web và API phải chung một địa chỉ, để cookie đăng nhập không bị trình duyệt chặn.
       - type: rewrite

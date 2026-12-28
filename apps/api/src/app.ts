@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Container } from './container.ts';
@@ -7,7 +8,7 @@ import { AssistantController } from './controllers/assistant.controller.ts';
 import { AiAccountController } from './controllers/ai-account.controller.ts';
 import { showSettings } from './controllers/show-settings.ts';
 import { WriterSkillController } from './controllers/writer-skill.controller.ts';
-import { AuthController } from './controllers/auth.controller.ts';
+import { AuthController, DEVICE_COOKIE } from './controllers/auth.controller.ts';
 import { CleanupController } from './controllers/cleanup.controller.ts';
 import { HealthController } from './controllers/health.controller.ts';
 import { MediaController } from './controllers/media.controller.ts';
@@ -23,18 +24,20 @@ import { TrashController } from './controllers/trash.controller.ts';
 import type { Logger } from './interfaces/logger.ts';
 import { allowDirectCalls } from './middlewares/allow-direct-calls.ts';
 import { errorHandler } from './middlewares/error-handler.ts';
+import { identifyClient, identifyDevice } from './middlewares/identify-client.ts';
 import { noStore } from './middlewares/no-store.ts';
 import { notFound } from './middlewares/not-found.ts';
 import { rateLimits } from './middlewares/rate-limit.ts';
 import { requestContext } from './middlewares/request-context.ts';
 import { requireAccessToken } from './middlewares/require-access-token.ts';
-import { requireCleanupKey } from './middlewares/require-cleanup-key.ts';
+import { requireKey } from './middlewares/require-key.ts';
 import { requireOrigin } from './middlewares/require-origin.ts';
 import { adminRoutes, type AdminControllers } from './routes/admin.routes.ts';
 import { authRoutes } from './routes/auth.routes.ts';
 import { healthRoutes } from './routes/health.routes.ts';
 import { internalRoutes } from './routes/internal.routes.ts';
 import { publicRoutes } from './routes/public.routes.ts';
+import type { ClientIpHeader } from './types/client-ip-header.ts';
 import type { Clock } from './types/clock.ts';
 
 export type AppOptions = {
@@ -43,7 +46,10 @@ export type AppOptions = {
   clock: Clock;
   webOrigin: string;
   trustProxyHops: number;
+  clientIpHeader: ClientIpHeader | null;
   cleanupKey: string | null;
+  /** Chưa có thì ai cũng đọc được `/snapshot`, để lần đầu đưa lên không làm hỏng việc tạo trang. */
+  buildKey: string | null;
 };
 
 function createSettingsControllers({ assistantKey: key, skills, plugins }: Container) {
@@ -78,20 +84,28 @@ export function createApp({
   clock,
   webOrigin,
   trustProxyHops,
+  clientIpHeader,
   cleanupKey,
+  buildKey,
 }: AppOptions): Express {
   const app = express();
   app.set('trust proxy', trustProxyHops);
 
-  app.use(requestContext(logger), helmet());
+  app.use(requestContext(logger), identifyClient(clientIpHeader), helmet());
   // Đứng trước mọi bước chặn, để trang web đọc được cả lời báo lỗi.
   app.use('/api/admin/assistant/messages', allowDirectCalls(webOrigin));
   // Chặn trang lạ trước khi đếm, để trang lạ không dùng hết lượt gọi của chủ trang.
-  app.use('/api/auth', requireOrigin(webOrigin));
+  app.use(
+    '/api/auth',
+    requireOrigin(webOrigin),
+    cookieParser(),
+    identifyDevice(DEVICE_COOKIE, (token) => services.devices.readSigned(token)),
+  );
   app.use(rateLimits(clock));
   app.use(['/api/health', '/api/auth', '/api/admin', '/api/internal'], noStore);
   app.use('/api/admin', requireAccessToken(services.accessTokens));
-  app.use('/api/internal', requireCleanupKey(cleanupKey));
+  app.use('/api/internal', requireKey('X-Cleanup-Key', cleanupKey));
+  if (buildKey !== null) app.use('/api/public/snapshot', requireKey('X-Build-Key', buildKey));
 
   app.use('/api/health', healthRoutes(new HealthController(services.health)));
   app.use('/api/auth', authRoutes(new AuthController(services.auth)));

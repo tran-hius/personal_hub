@@ -4,7 +4,6 @@ import type { ArticleRepository } from '../interfaces/article-repository.ts';
 import type { DayRange, ViewRepository } from '../interfaces/view-repository.ts';
 import type { Clock } from '../types/clock.ts';
 import { AppError } from '../utils/app-error.ts';
-import { clientKey } from '../utils/client-key.ts';
 import { addDays, formatDay, vietnamDay } from '../utils/day.ts';
 import { FixedWindowCounter } from '../utils/fixed-window-counter.ts';
 
@@ -26,7 +25,7 @@ type Dependencies = {
   articles: ArticleRepository;
   clock: Clock;
 };
-export type Visitor = { ip: string | undefined; userAgent: string | undefined };
+export type Visitor = { network: string; userAgent: string | undefined };
 
 const sum = (rows: { views: number }[]) => rows.reduce((total, { views }) => total + views, 0);
 
@@ -45,7 +44,7 @@ export class StatsService {
     const articleId = await queries.findPublicId(slug);
     if (articleId === null) throw new AppError('NOT_FOUND');
     if (!visitor.userAgent || BOT.test(visitor.userAgent)) return;
-    const network = clientKey(visitor.ip);
+    const { network } = visitor;
     const { count } = this.#recent.hit(`${network} ${articleId}`, clock());
     if (count > MAX_PER_NETWORK_AND_ARTICLE) return;
 

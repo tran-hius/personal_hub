@@ -327,8 +327,9 @@ describe('giới hạn số lần gọi', () => {
 
   test.each([
     ['get', '/api/health', 120],
-    ['get', '/api/public/articles', 120],
-    ['get', '/api/public/snapshot', 30],
+    ['get', '/api/public/site', 120],
+    ['get', '/api/public/articles', 60],
+    ['get', '/api/public/snapshot', 10],
     ['post', '/api/auth/login', 10],
     ['post', '/api/auth/refresh', 30],
     ['post', '/api/auth/logout', 30],
@@ -348,6 +349,19 @@ describe('giới hạn số lần gọi', () => {
     expect((await call(method, path, '203.0.113.2')).status).not.toBe(429);
     context.advance(MINUTE);
     expect((await call(method, path, '203.0.113.1')).status).not.toBe(429);
+  });
+
+  test('trần chung: nhiều địa chỉ cộng lại quá 600 lần thì ai cũng phải đợi, trừ phần khác', async () => {
+    // Lượt bị chặn của một địa chỉ không được tính, nên gọi dồn từ một nơi không làm đầy trần.
+    for (let i = 0; i < 200; i++) await call('get', '/api/public/articles', '203.0.113.1');
+    for (let i = 60; i < 600; i++) {
+      const ip = `198.51.100.${i % 250}`;
+      expect((await call('get', '/api/public/articles', ip)).status).toBe(200);
+    }
+    await call('get', '/api/public/articles', '192.0.2.1').expect(429);
+    await call('get', '/api/public/snapshot', '192.0.2.1').expect(200);
+    context.advance(MINUTE);
+    await call('get', '/api/public/articles', '192.0.2.1').expect(200);
   });
 
   test('trang lạ không dùng hết được lượt của chủ trang', async () => {

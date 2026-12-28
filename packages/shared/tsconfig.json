@@ -1,6 +1,6 @@
 {
   "extends": "@personal-hub/config/typescript/node.json",
-  "include": ["src", "tests"],
+  "include": ["src", "tests", "vitest.config.ts"],
   "compilerOptions": {
     "lib": ["ES2024", "DOM"]
   }

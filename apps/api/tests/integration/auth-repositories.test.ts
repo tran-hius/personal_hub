@@ -3,6 +3,7 @@ import { ensureIndexes } from '../../src/repositories/indexes.ts';
 import { createMongoRepositories } from '../../src/repositories/mongo-repositories.ts';
 import { describeAdmins } from '../contracts/admins.contract.ts';
 import { describeAuthAttempts } from '../contracts/auth-attempts.contract.ts';
+import { describeKnownDevices } from '../contracts/known-devices.contract.ts';
 import { describeRefreshTokens } from '../contracts/refresh-tokens.contract.ts';
 import { useTestDatabase } from './test-database.ts';
 
@@ -16,6 +17,9 @@ beforeAll(async () => {
 
 describe('số lần sai mật khẩu', () => {
   describeAuthAttempts(() => repositories.authAttempts);
+});
+describe('thiết bị quen', () => {
+  describeKnownDevices(() => repositories);
 });
 describe('refresh token', () => {
   describeRefreshTokens(() => repositories);

@@ -64,8 +64,13 @@ async function start(env: Env, logger: Logger): Promise<void> {
   const services = createServices(env, connection, logger);
   await services.settings.initialize();
 
-  const { webOrigin, trustProxyHops, cleanupKey } = env;
-  const app = createApp({ logger, services, clock, webOrigin, trustProxyHops, cleanupKey });
+  if (!env.clientIpHeader)
+    logger.warn({}, 'chưa có CLIENT_IP_HEADER, chạy sau Cloudflare thì giới hạn số lần gọi bị hở');
+  if (!env.buildKey)
+    logger.warn({}, 'chưa có BUILD_KEY, ai cũng đọc được toàn bộ nội dung một lần');
+  const { webOrigin, trustProxyHops, clientIpHeader, cleanupKey, buildKey } = env;
+  const access = { webOrigin, trustProxyHops, clientIpHeader, cleanupKey, buildKey };
+  const app = createApp({ ...access, logger, services, clock });
   const server = await listen(app, env);
   logger.info({ host: env.host, port: env.port }, 'máy chủ đã chạy');
   const cleanupTimer = scheduleCleanup(services.cleanup, logger);

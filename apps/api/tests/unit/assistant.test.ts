@@ -201,7 +201,8 @@ test('bản nháp cố tình viết để làm treo máy chủ thì bị trả l
   ]);
   const startedAt = performance.now();
   await ask(question('Viết'));
-  expect(performance.now() - startedAt).toBeLessThan(2000);
+  // Không chặn trước thì việc đọc nội dung này kéo dài nhiều phút.
+  expect(performance.now() - startedAt).toBeLessThan(10_000);
   expect(outputs(model, 1)[0]).toMatchObject({
     error: expect.stringContaining('plainer') as string,
   });

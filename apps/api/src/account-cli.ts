@@ -71,13 +71,10 @@ async function main(): Promise<void> {
     const { client, db } = await connectMongo(mongodbUri);
     try {
       await ensureIndexes(db);
-      const { admins, refreshTokens, transactions, auditLogs } = createMongoRepositories(
-        client,
-        db,
-      );
+      const repositories = createMongoRepositories(client, db);
       const clock = () => new Date();
-      const audit = new AuditService(auditLogs, clock);
-      const accounts = new AccountService({ admins, refreshTokens, transactions, audit, clock });
+      const audit = new AuditService(repositories.auditLogs, clock);
+      const accounts = new AccountService({ ...repositories, audit, clock });
       console.log(`Database: ${db.databaseName}`);
       console.log(await command(accounts, prompt));
     } finally {

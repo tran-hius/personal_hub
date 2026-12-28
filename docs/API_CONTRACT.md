@@ -69,7 +69,7 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | 409 | `MEDIA_NOT_READY` | Dùng hoặc xác nhận ảnh chưa tải xong, hoặc ảnh đang bị xóa | |
 | 413 | `PAYLOAD_TOO_LARGE` | Body quá 1 MB | |
 | 422 | `ARTICLE_NOT_PUBLISHABLE` | Đăng, hoặc lưu bài đang đăng, khi chưa đủ điều kiện | Mảng `{ field, issue, line }`, xem mục 5 |
-| 429 | `TOO_MANY_ATTEMPTS` | Sai mật khẩu 5 lần | `{ retryAfterSeconds }` |
+| 429 | `TOO_MANY_ATTEMPTS` | Hết lượt thử mật khẩu, xem mục 6 | `{ retryAfterSeconds }` |
 | 429 | `RATE_LIMITED` | Gọi API quá nhanh | `{ retryAfterSeconds }` |
 | 500 | `INTERNAL_ERROR` | Lỗi ngoài dự kiến. Chi tiết chỉ nằm trong log | `{ requestId }` |
 | 502 | `UPSTREAM_FAILED` | Cloudinary hoặc nơi đăng web không phản hồi | |
@@ -94,7 +94,7 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | `POST /api/public/articles/:slug/views` | `204`. Gửi `{ referrer }` là tên miền hoặc `null`. Trình duyệt chỉ gửi một lần mỗi ngày cho một bài |
 | `GET /api/public/topics` | Mảng `PublicTopic`, theo thứ tự bạn sắp |
 | `GET /api/public/site` | `SiteInfo` |
-| `GET /api/public/snapshot` | `Snapshot`, dùng lúc tạo trang |
+| `GET /api/public/snapshot` | `Snapshot`, dùng lúc tạo trang. Máy chủ có `BUILD_KEY` thì cần header `X-Build-Key`, thiếu hoặc sai nhận `401` |
 
 ### 4.2 Đăng nhập
 
@@ -289,17 +289,34 @@ Máy chủ trả **tất cả** lỗi trong một lần, để bạn không ph�
 
 ## 6. Giới hạn số lần gọi
 
-Tính theo địa chỉ mạng, tách biệt với giới hạn 5 lần sai mật khẩu.
+Tính theo địa chỉ mạng, tách biệt với giới hạn thử mật khẩu ở cuối mục này.
 
-| Nhóm | Mức |
-|---|---|
-| API công khai | 120 lần mỗi phút, riêng `/snapshot` 30 lần |
-| Đăng nhập | 10 lần mỗi phút |
-| Gia hạn phiên | 30 lần mỗi phút |
-| Quản trị | 300 lần mỗi phút |
-| Chữ ký tải ảnh | 30 lần mỗi phút |
-| Trợ lý | 30 lần hỏi mỗi phút, 20 lần gọi mỗi phút cho khóa và model |
-| Dọn thùng rác | 6 lần mỗi giờ |
+| Nhóm | Mỗi địa chỉ | Mọi địa chỉ cộng lại |
+|---|---|---|
+| API công khai | 120 lần mỗi phút | |
+| Danh sách, chi tiết bài và ghi lượt xem (`/articles`) | 60 lần mỗi phút | 600 lần mỗi phút |
+| `/snapshot` | 10 lần mỗi phút | |
+| Đăng nhập | 10 lần mỗi phút | xem dưới |
+| Gia hạn phiên, đăng xuất | 30 lần mỗi phút | |
+| Quản trị | 300 lần mỗi phút | |
+| Chữ ký tải ảnh | 30 lần mỗi phút | |
+| Trợ lý | 30 lần hỏi mỗi phút, 20 lần gọi mỗi phút cho khóa và model | |
+| Dọn thùng rác | 6 lần mỗi giờ | |
+
+Lượt đã bị chặn không tính vào cột cuối, nên một địa chỉ gọi dồn không dùng hết phần của mọi người. Vượt thì nhận `RATE_LIMITED`.
+
+**Thử mật khẩu**, vượt thì nhận `TOO_MANY_ATTEMPTS`:
+
+| Ai | Giới hạn | Khóa bao lâu |
+|---|---|---|
+| Một địa chỉ lạ | 5 lần sai trong 15 phút | 15 phút. Tái phạm trong 24 giờ: 1 giờ, 6 giờ, rồi 24 giờ |
+| Mọi thiết bị lạ cộng lại | 30 lần thử, kể cả lần đúng | 1 giờ. Thiết bị quen vẫn vào được |
+| Một thiết bị quen | 5 lần sai trong 15 phút | 15 phút, tái phạm thì 1 giờ |
+| Xác nhận xóa hẳn | 5 lần sai trong 15 phút | 15 phút |
+
+Các mức ở bảng đầu, với đăng nhập, gia hạn phiên và đăng xuất, cũng đếm riêng cho thiết bị quen, nên người lạ gọi dồn từ cùng một mạng không chặn được bạn.
+
+Thiết bị quen là trình duyệt có cookie `known_device`, cấp khi đăng nhập đúng hoặc gia hạn phiên, dùng trong 180 ngày. Cookie này không thay được mật khẩu.
 
 ## 7. Ngoài phạm vi bản đầu
 

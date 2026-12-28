@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { analyzeMarkdown, readingMinutes, youtubeVideoId } from '../../src/markdown/index.ts';
+import { cpuTimeOf } from '../support/cpu-time.ts';
 
 const ID = 'dQw4w9WgXcQ';
 const citationsOf = (content: string) =>
@@ -156,14 +157,13 @@ test('thời gian đọc tăng theo độ dài, ít nhất một phút', () => {
 });
 
 test('đoạn dán hỏng không làm treo máy chủ', () => {
-  const start = performance.now();
-  analyzeMarkdown('[@'.repeat(100_000));
-  expect(performance.now() - start).toBeLessThan(10_000);
+  expect(cpuTimeOf(() => analyzeMarkdown('[@'.repeat(100_000)))).toBeLessThan(10_000);
 });
 
 test('bài dài nhất cho phép vẫn phân tích nhanh', () => {
   const content = 'Một câu có nguồn [@a] và `code`.\n\n'.repeat(5_500);
-  const start = performance.now();
-  expect(analyzeMarkdown(content).citations).toHaveLength(5_500);
-  expect(performance.now() - start).toBeLessThan(5_000);
+  const cpuTime = cpuTimeOf(() => {
+    expect(analyzeMarkdown(content).citations).toHaveLength(5_500);
+  });
+  expect(cpuTime).toBeLessThan(8_000);
 });

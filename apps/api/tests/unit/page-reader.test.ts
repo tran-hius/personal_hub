@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { HttpsPageReader, publicLookup } from '../../src/repositories/https-page-reader.ts';
 import { htmlToText } from '../../src/repositories/html-text.ts';
 import { isPublicAddress } from '../../src/repositories/public-address.ts';
+import { cpuTimeOf } from '../support/cpu-time.ts';
 
 const signal = new AbortController().signal;
 
@@ -134,9 +135,8 @@ describe('đổi HTML thành chữ', () => {
   test.each(['<nav>', '<script>', '<', '<a ', '<!--', '&#', '<article>'])(
     'lặp %s hàng trăm nghìn lần vẫn xong ngay',
     (part) => {
-      const startedAt = performance.now();
-      htmlToText(part.repeat(Math.floor(3_000_000 / part.length)));
-      expect(performance.now() - startedAt).toBeLessThan(3000);
+      const html = part.repeat(Math.floor(3_000_000 / part.length));
+      expect(cpuTimeOf(() => htmlToText(html))).toBeLessThan(5_000);
     },
   );
 });

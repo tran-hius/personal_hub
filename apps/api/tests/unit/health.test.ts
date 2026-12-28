@@ -30,14 +30,11 @@ test('đường dẫn lạ trả lỗi đúng hợp đồng và không lộ tên
   expect(response.headers['x-powered-by']).toBeUndefined();
 });
 
-test('đường đi của request chỉ nằm ở mức debug, để đo số lớp proxy', async () => {
-  const { app, logs } = createTestApp({ trustProxyHops: 2 });
-  await request(app).get('/api/health').set('X-Forwarded-For', '203.0.113.9, 10.0.0.1');
-  const [route, summary] = logs.entries();
-  expect(route).toMatchObject({
-    level: 20,
-    forwardedFor: '203.0.113.9, 10.0.0.1',
-    countedAs: '203.0.113.9',
-  });
-  expect(JSON.stringify(summary)).not.toContain('203.0.113.9');
+test('log không có địa chỉ mạng của người gọi, kể cả ở mức debug', async () => {
+  const { app, logs } = createTestApp({ clientIpHeader: 'cf-connecting-ip' });
+  await request(app)
+    .get('/api/health')
+    .set({ 'X-Forwarded-For': '203.0.113.8', 'CF-Connecting-IP': '203.0.113.9' });
+  expect(logs.entries()).not.toHaveLength(0);
+  expect(logs.text()).not.toContain('203.0.113');
 });

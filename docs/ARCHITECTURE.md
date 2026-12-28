@@ -115,7 +115,9 @@ Luồng: `routes → middlewares → controllers → services → repositories �
 | `AccessTokenService` | Ký và kiểm tra access token |
 | `AccountService` | Tạo tài khoản, đặt lại mật khẩu |
 | `HealthService` | Tình trạng máy chủ và database |
-| `PasswordCheckService` | Kiểm tra mật khẩu kèm giới hạn số lần, dùng chung cho đăng nhập và xóa hẳn |
+| `PasswordCheckService` | So mật khẩu, dùng chung cho đăng nhập và xóa hẳn. Người lạ và người đã được nhận ra xếp hai hàng riêng |
+| `PasswordGuard` | Quyết định ai còn được thử mật khẩu |
+| `KnownDeviceService` | Nhận ra trình duyệt từng đăng nhập đúng |
 | `SettingsService` | Trang giới thiệu, kiểu sắp xếp |
 | `ContentChangeService` | Chạy transaction, tăng `contentVersion` khi người đọc thấy khác đi |
 | `SiteBuildService` | Yêu cầu tạo lại trang công khai, theo dõi kết quả |
@@ -228,9 +230,13 @@ apps/web/src/
 
 Trừ lượt trước khi so mật khẩu là điểm quan trọng: nếu so trước rồi mới đếm, gửi 100 yêu cầu cùng lúc sẽ thử được cả 100 mật khẩu. Hết 15 phút chặn, hoặc 15 phút không có lần sai nào, thì số đếm bắt đầu lại từ 0. Mốc này kiểm tra trong truy vấn, không chờ TTL. Số đếm nằm trong MongoDB nên khởi động lại máy chủ không làm mất.
 
-Đăng nhập đếm theo địa chỉ mạng của người thử, còn xóa hẳn đếm theo tài khoản (**[Đã duyệt]**, OQ-05). Nếu đăng nhập cũng đếm theo tài khoản, người lạ chỉ cần nhập sai 5 lần là khóa được chính bạn.
+Xóa hẳn đếm theo tài khoản (**[Đã duyệt]**, OQ-05). Đăng nhập thì có ba lớp (ADR-054):
 
-Cách đếm này chỉ đúng khi Express biết đúng số lớp chuyển tiếp phía trước. `trust proxy` phải là **con số đo được trên nơi đăng web**, không bao giờ là `true`: T-01 cho thấy với `true`, người lạ khai giả được địa chỉ mạng. Nếu API gọi thẳng được mà không qua website thì cũng có thể bị khai giả. Con số này là biến môi trường `TRUST_PROXY_HOPS`, trên máy bạn là 0. **Phải đo trên Render trước khi đăng lên mạng.**
+- **Từng địa chỉ lạ:** 5 lần sai, khóa lâu dần khi tái phạm.
+- **Mọi thiết bị lạ cộng lại:** 30 lần, nên đổi địa chỉ liên tục cũng không thử thêm được.
+- **Thiết bị quen:** đếm riêng, nên người lạ dò mật khẩu không khóa được bạn. Cách làm theo "device cookies" của OWASP. Mã có chữ ký của máy chủ, nên bước giới hạn số lần gọi nhận ra mã giả mà không cần đọc database.
+
+Nơi duy nhất đọc địa chỉ người gọi là `identifyClient`. Trên mạng, nó chỉ tin header ghi trong `CLIENT_IP_HEADER`, tức là `CF-Connecting-IP` do Cloudflare đứng trước Render ghi. Header thiếu hoặc sai dạng thì đếm chung vào một khóa, không quay về địa chỉ của máy trung gian. Trước 28/12, API đếm theo số lớp chuyển tiếp, và đo trên web thật thấy một người bị đếm thành nhiều người. Địa chỉ mạng không được ghi vào log hay database, trừ khóa đếm trong `auth_attempts`, tự xóa sau tối đa hai ngày.
 
 ### 7.4 Hiển thị Markdown [Đã duyệt] ADR-033
 
@@ -278,10 +284,12 @@ default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src
 |---|---|
 | Chèn toán tử vào truy vấn MongoDB | Zod ép đúng kiểu, repository không nhận object thô từ request |
 | Lộ mật khẩu, token qua log | Log lọc các trường nhạy cảm, có test riêng |
-| Gọi dồn dập làm sập máy chủ | Giới hạn theo địa chỉ mạng cho API công khai, đăng nhập, gia hạn, chữ ký tải ảnh và API dọn. Tối đa hai lần tính Argon2 cùng lúc, vì máy chủ miễn phí chỉ có 512 MB RAM |
+| Gọi dồn dập làm sập máy chủ | Giới hạn theo từng địa chỉ, và trần chung cho phần đọc bài với đếm lượt xem. Tối đa hai lần tính Argon2 cùng lúc, vì máy chủ miễn phí chỉ có 512 MB RAM |
+| Dò mật khẩu từ nhiều địa chỉ | Ba lớp ở mục 7.3 |
+| Tải toàn bộ nội dung liên tục để đốt băng thông | `/snapshot` cần khóa `BUILD_KEY`, chỉ nơi tạo trang có |
 | Gửi nhiều body lớn để làm cạn bộ nhớ | Chỉ API cần body mới đọc body, và chỉ đọc sau khi đã qua kiểm tra trang gọi, giới hạn số lần gọi và access token |
 | Gọi trộm API dọn | Khóa riêng `CLEANUP_KEY`, không được trùng khóa ký token. API này chỉ xóa được bài đã quá hạn, nên có lộ cũng không mất bài đang dùng |
-| Lộ khóa bí mật | Mã nguồn riêng tư, nhưng khóa vẫn chỉ nằm trong biến môi trường của máy và của nơi đăng web. File `.env` và thư mục sao lưu bị chặn khỏi Git. Thiếu biến thì máy chủ không khởi động |
+| Lộ khóa bí mật | Mã nguồn có thể công khai, vì khóa chỉ nằm trong biến môi trường của máy và của nơi đăng web. File `.env` và thư mục sao lưu bị chặn khỏi Git. Thiếu biến thì máy chủ không khởi động |
 | Tải ảnh trái phép | Chữ ký ngắn hạn, giới hạn loại file và dung lượng, máy chủ kiểm tra lại ảnh trước khi ghi nhận |
 | Ảnh nhạy cảm còn mở được bằng link | Ảnh trên Cloudinary là công khai với ai có link, kể cả khi bài là nháp hay đã vào thùng rác. Xóa hẳn thì yêu cầu Cloudinary xóa cả bản lưu tạm |
 

@@ -15,6 +15,7 @@ import type { ArticlePurgeService } from './article-purge.service.ts';
 import { toTrashItem, type ArticleViewService } from './article-view.service.ts';
 import type { AuditService } from './audit.service.ts';
 import type { PasswordCheckService } from './password-check.service.ts';
+import type { PasswordGuard } from './password-guard.service.ts';
 
 /** Đếm theo tài khoản và tách khỏi đăng nhập, nên bị chặn xóa vẫn đăng nhập và viết bài được. */
 const ATTEMPT_KEY = 'purge:owner';
@@ -24,6 +25,7 @@ type Dependencies = {
   changes: ArticleChangeService;
   purger: ArticlePurgeService;
   passwordCheck: PasswordCheckService;
+  passwordGuard: PasswordGuard;
   transactions: TransactionRunner;
   audit: AuditService;
   view: ArticleViewService;
@@ -74,8 +76,9 @@ export class TrashService {
   }
 
   async #assertPassword(password: string, target: { id: string; title: string }): Promise<void> {
-    const { passwordCheck, audit } = this.#dependencies;
-    const result = await passwordCheck.check({ attemptKey: ATTEMPT_KEY, password });
+    const { passwordCheck, passwordGuard, audit } = this.#dependencies;
+    const limit = passwordGuard.forOwner(ATTEMPT_KEY);
+    const result = await passwordCheck.check({ limit, password });
     if (result.admin) return;
     await audit.record({ action: 'article_purge', actor: 'owner', result: 'failure', target });
     throw new AppError('PASSWORD_INCORRECT', { attemptsLeft: result.attemptsLeft });

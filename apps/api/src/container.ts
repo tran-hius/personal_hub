@@ -1,12 +1,10 @@
+import { createAccountServices, type AccountOptions } from './account-container.ts';
 import type { DatabaseHealth } from './interfaces/database-health.ts';
 import type { ImageStorage } from './interfaces/image-storage.ts';
 import type { AiDefaults, LanguageModelProviders } from './interfaces/language-model.ts';
 import type { Logger } from './interfaces/logger.ts';
-import type { Repositories } from './interfaces/repositories.ts';
 import type { NewsSource, PageReader } from './interfaces/research.ts';
 import type { SitePublisher } from './interfaces/site-publisher.ts';
-import { AccessTokenService } from './services/access-token.service.ts';
-import { AccountService } from './services/account.service.ts';
 import { ArticleChangeService } from './services/article-change.service.ts';
 import { ArticlePurgeService } from './services/article-purge.service.ts';
 import { ArticleSlugService } from './services/article-slug.service.ts';
@@ -14,11 +12,8 @@ import { ArticleViewService } from './services/article-view.service.ts';
 import { ArticleService } from './services/article.service.ts';
 import { AssistantKeyService } from './services/assistant-key.service.ts';
 import { AssistantService } from './services/assistant.service.ts';
-import { AuditService } from './services/audit.service.ts';
-import { AuthService } from './services/auth.service.ts';
 import { CleanupService } from './services/cleanup.service.ts';
 import { ContentChangeService } from './services/content-change.service.ts';
-import { DeviceSessionService } from './services/device-session.service.ts';
 import { HealthService } from './services/health.service.ts';
 import { MediaLibraryService } from './services/media-library.service.ts';
 import { MediaLinkService } from './services/media-link.service.ts';
@@ -28,13 +23,11 @@ import { postTools } from './services/news-writing/post-tools.ts';
 import { researchTools } from './services/news-writing/research-tools.ts';
 import { skillTool } from './services/news-writing/skill-tool.ts';
 import { Toolbox } from './services/news-writing/toolbox.ts';
-import { PasswordCheckService } from './services/password-check.service.ts';
 import { PublicContentService } from './services/public-content.service.ts';
 import { PublishCheckService } from './services/publish-check.service.ts';
 import { PublishingService } from './services/publishing.service.ts';
 import { RevisionService } from './services/revision.service.ts';
 import { SeriesService } from './services/series.service.ts';
-import { SessionService } from './services/session.service.ts';
 import { SettingsService } from './services/settings.service.ts';
 import { SiteBuildService } from './services/site-build.service.ts';
 import { PluginService } from './services/plugin.service.ts';
@@ -43,10 +36,8 @@ import { SnapshotService } from './services/snapshot.service.ts';
 import { StatsService } from './services/stats.service.ts';
 import { TopicService } from './services/topic.service.ts';
 import { TrashService } from './services/trash.service.ts';
-import type { Clock } from './types/clock.ts';
 import { SecretBox } from './utils/secret-box.ts';
 
-type AccountOptions = { repositories: Repositories; clock: Clock; accessTokenSecret: string };
 type ContainerOptions = AccountOptions & {
   databaseHealth: DatabaseHealth;
   storage: ImageStorage;
@@ -59,23 +50,6 @@ type ContainerOptions = AccountOptions & {
     pages: PageReader;
   };
 };
-
-/** Phần tài khoản và đăng nhập. Test với MongoDB thật chỉ cần dựng riêng phần này. */
-export function createAccountServices({ repositories, clock, accessTokenSecret }: AccountOptions) {
-  const { admins, auditLogs, authAttempts, refreshTokens, transactions } = repositories;
-  const audit = new AuditService(auditLogs, clock);
-  const accessTokens = new AccessTokenService(accessTokenSecret, clock);
-  const passwordCheck = new PasswordCheckService(admins, authAttempts, clock);
-  const sessions = new SessionService({ admins, refreshTokens, transactions, clock });
-  return {
-    audit,
-    accessTokens,
-    passwordCheck,
-    accounts: new AccountService({ admins, refreshTokens, transactions, audit, clock }),
-    auth: new AuthService({ admins, passwordCheck, sessions, accessTokens, audit }),
-    deviceSessions: new DeviceSessionService({ refreshTokens, transactions, audit, clock }),
-  };
-}
 
 type AccountServices = ReturnType<typeof createAccountServices>;
 
@@ -101,7 +75,11 @@ function createContentRules(
 
 function createContentServices(
   options: ContainerOptions,
-  { audit, passwordCheck }: Pick<AccountServices, 'audit' | 'passwordCheck'>,
+  {
+    audit,
+    passwordCheck,
+    passwordGuard,
+  }: Pick<AccountServices, 'audit' | 'passwordCheck' | 'passwordGuard'>,
 ) {
   const { repositories, clock, storage, logger } = options;
   const { articles, articleQueries: queries, media, settings, topics, transactions } = repositories;
@@ -123,7 +101,7 @@ function createContentServices(
     revisions,
     articles: new ArticleService({ ...change, ...writing }),
     publishing: new PublishingService(change),
-    trash: new TrashService({ ...removal, changes, passwordCheck, audit, view }),
+    trash: new TrashService({ ...removal, changes, passwordCheck, passwordGuard, audit, view }),
     cleanup: new CleanupService({ ...removal, ...cleaning }),
     media: new MediaService({ media, storage, clock, logger }),
     mediaLibrary: new MediaLibraryService({

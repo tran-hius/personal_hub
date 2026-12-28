@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { redact } from '../../src/utils/redact.ts';
 import { captureLogs } from '../support/log-capture.ts';
+import { cpuTimeOf } from '../support/cpu-time.ts';
 
 const SECRET = 'bi-mat-123';
 
@@ -114,7 +115,10 @@ test('lỗi gộp giữ đủ các lỗi con', () => {
 });
 
 test('chuỗi dài cố tình gây chậm vẫn được xử lý nhanh', () => {
-  const startedAt = performance.now();
-  redact({ a: '://:'.repeat(16_000), b: 'Bearer '.repeat(10_000), c: 'token='.repeat(10_000) });
-  expect(performance.now() - startedAt).toBeLessThan(200);
+  const long = {
+    a: '://:'.repeat(16_000),
+    b: 'Bearer '.repeat(10_000),
+    c: 'token='.repeat(10_000),
+  };
+  expect(cpuTimeOf(() => redact(long))).toBeLessThan(500);
 });

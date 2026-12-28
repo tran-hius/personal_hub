@@ -33,7 +33,7 @@ Tạo hai khóa khác nhau cho máy chủ, chạy lệnh này hai lần:
 node -p "require('node:crypto').randomBytes(48).toString('base64url')"
 ```
 
-Khóa thứ nhất là `ACCESS_TOKEN_SECRET`, khóa thứ hai là `CLEANUP_KEY`. Không dùng lại khóa trong file `.env` trên máy.
+Khóa thứ nhất là `ACCESS_TOKEN_SECRET`, khóa thứ hai là `CLEANUP_KEY`. Chạy thêm một lần nữa để có `BUILD_KEY`. Không dùng lại khóa trong file `.env` trên máy.
 
 ## 3. Đưa mã nguồn lên GitHub
 
@@ -69,7 +69,7 @@ Không cần nginx: Render đã lo HTTPS, nén, phát trang tĩnh và chuyển `
 File `render.yaml` đã khai báo sẵn. Hai dịch vụ tên `hieutran-api` và `hieutran-web`. Tạo xong thì so địa chỉ thật ở đầu trang của từng dịch vụ với file này. Khác nhau, ví dụ vì tên đã có người dùng, thì sửa cả ba dòng có đuôi `onrender.com` rồi đẩy lên lại.
 
 1. Trên Render chọn **New > Blueprint**, chọn repo. Không thấy repo riêng tư thì bấm liên kết GitHub và cho Render quyền xem đúng repo này.
-2. Render hỏi sáu biến: `ACCESS_TOKEN_SECRET`, `CLEANUP_KEY`, `MONGODB_URI`, `CLOUDINARY_URL`, `DEPLOY_HOOK_URL`, `GEMINI_API_KEY`. Tạm để trống `DEPLOY_HOOK_URL`. `GEMINI_API_KEY` cũng để trống, vì khóa AI nhập ở trang quản trị. Render chỉ hỏi một lần này, sau đó muốn thêm hay sửa thì vào tab **Environment** của dịch vụ.
+2. Render hỏi các biến: `ACCESS_TOKEN_SECRET`, `CLEANUP_KEY`, `BUILD_KEY` (hỏi hai lần, cho hai dịch vụ, điền giống hệt nhau), `MONGODB_URI`, `CLOUDINARY_URL`, `DEPLOY_HOOK_URL`, `GEMINI_API_KEY`. Tạm để trống `DEPLOY_HOOK_URL`. `GEMINI_API_KEY` cũng để trống, vì khóa AI nhập ở trang quản trị. Render chỉ hỏi một lần này, sau đó muốn thêm hay sửa thì vào tab **Environment** của dịch vụ.
 3. Đợi `hieutran-api` chạy. Mở `https://hieutran-api.onrender.com/api/health`, thấy `"database":"up"` là đúng.
 4. Lần tạo đầu tiên của `hieutran-web` thường lỗi vì API chưa chạy. Vào dịch vụ này, bấm **Manual Deploy**.
 5. Trong `hieutran-web`, mở **Settings > Deploy Hook**, chép địa chỉ. Dán vào biến `DEPLOY_HOOK_URL` của `hieutran-api`. Từ lúc này, đăng bài thì trang công khai tự cập nhật.
@@ -100,26 +100,20 @@ pnpm db:restore:online D:\personal-hub-backup\ten-file.jsonl.gz
 
 Lệnh thứ hai hiện nơi sắp ghi và bắt gõ lại tên database. Hãy nhìn kỹ rằng đó là địa chỉ Atlas. Xong thì bấm **Restart service** cho `hieutran-api`. Khóa AI và kỹ năng không đi theo, phải nhập lại ở trang **AI writer** trên mạng.
 
-## 6. Đo số lớp proxy
+## 6. Khóa tạo trang và địa chỉ người gọi
 
-Render đứng trước API vài lớp máy chủ trung gian. API phải biết đúng số lớp để nhận ra địa chỉ thật của người gọi. `render.yaml` tạm để là 1, và con số này **sai theo cả hai chiều đều có hại**:
+**`BUILD_KEY`** cho phép nơi tạo trang đọc toàn bộ nội dung trong một lần. Chưa đặt thì ai cũng đọc được, và gọi liên tục sẽ tốn băng thông. Đặt đúng thứ tự này để không lúc nào việc tạo trang bị hỏng:
 
-- Thấp quá: mọi người bị coi là một. Người lạ nhập sai 5 lần là bạn cũng bị chặn 15 phút.
-- Cao quá: người lạ khai giả được địa chỉ để thử mật khẩu nhiều hơn 5 lần, hoặc mạo địa chỉ của bạn để khóa bạn.
+1. Tạo khóa: `node -p "require('node:crypto').randomBytes(48).toString('base64url')"`.
+2. Trên Render, mở **hieutran-web > Environment**, thêm `BUILD_KEY`, lưu.
+3. Mở **hieutran-api > Environment**, thêm `BUILD_KEY` **giống hệt**, lưu.
+4. Vào trang quản trị bấm tạo lại trang. Thành công là hai khóa đã khớp.
 
-Cách đo:
+**`CLIENT_IP_HEADER`** là `cf-connecting-ip`, đã ghi trong `render.yaml`. Đừng xóa: thiếu nó thì API đếm theo địa chỉ của máy trung gian, và giới hạn thử mật khẩu bị hở.
 
-1. Trên Render, thêm biến `LOG_LEVEL` là `debug` cho `hieutran-api`.
-2. Mở <https://test-ipv6.com> để biết địa chỉ mạng của bạn. Có hai địa chỉ IPv4 và IPv6 thì ghi lại cả hai.
-3. Mở `https://hieutrann.id.vn/api/health`, rồi xem log của API, dòng `đường đi của request`.
-4. Trong `forwardedFor`, đếm **từ phải sang trái** xem địa chỉ của bạn đứng thứ mấy. Đó là số cần điền.
-5. Mở `https://hieutran-api.onrender.com/api/health` và đếm lại như trên. Đây là đường gọi thẳng, có thể ít lớp hơn.
-6. Hai số bằng nhau thì điền vào `TRUST_PROXY_HOPS`, trên Render và trong `render.yaml`. Mở lại hai trang, `countedAs` phải là địa chỉ của bạn.
-7. Xóa biến `LOG_LEVEL`, vì mức này ghi địa chỉ mạng của người đọc vào log.
+**Quay về bản code trước 28/12/2026:** bản cũ hiểu sai thời gian khóa trong `auth_attempts`, nên xóa hết collection đó trên Atlas ngay sau khi quay về. Không mất gì ngoài số lần thử mật khẩu.
 
-**Dừng lại, đừng đoán số,** nếu địa chỉ của bạn không có trong `forwardedFor`, hoặc hai số khác nhau. Có người dùng Render từng báo chuyển tiếp từ trang tĩnh không kèm địa chỉ người đọc ([nguồn](https://community.render.com/t/missing-x-forwarded-for-header-on-api-rewrites-to-backend/24481)). Khi đó gửi mình dòng log ấy sau khi che địa chỉ của bạn, mình sẽ sửa cách nhận địa chỉ. Dòng log có sẵn `cloudflareIp` để dùng cho trường hợp này.
-
-Dù đo đúng hay chưa, lớp bảo vệ chính vẫn là mật khẩu. Hãy dùng mật khẩu ngẫu nhiên do trình quản lý mật khẩu tạo.
+**Khóa nhầm chính mình ở máy mới:** đợi hết thời gian báo trên màn hình, hoặc dùng máy từng đăng nhập. Cần gấp thì chạy `pnpm account:reset-password:online`, lệnh này đặt mật khẩu mới và mở khóa luôn.
 
 ## 7. Lịch dọn thùng rác
 
@@ -145,7 +139,7 @@ pnpm check:online
 - [ ] Đang ở `/admin/articles`, bấm tải lại: vẫn ở trang quản trị
 - [ ] Bài có công thức, sơ đồ, code, video đều hiện đúng
 - [ ] Tải một ảnh lên, đặt làm ảnh bìa, gửi link vào Zalo và Facebook: có tiêu đề và ảnh
-- [ ] Nhập sai mật khẩu 5 lần: bị chặn 15 phút. Điện thoại dùng mạng 4G vẫn đăng nhập được
+- [ ] Ở cửa sổ ẩn danh, nhập sai mật khẩu 5 lần: cửa sổ đó bị chặn 15 phút, cửa sổ thường vẫn đăng nhập được
 - [ ] Đưa bài vào thùng rác, khôi phục, rồi xóa hẳn
 
 ## 9. Sao lưu và khôi phục

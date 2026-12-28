@@ -93,6 +93,7 @@ Hết mỗi giai đoạn mình báo cáo và **dừng lại chờ bạn duyệt*
 | T-50 | Thêm Claude, quản lý plugin | T-49 | FR-55, FR-56 | AC-41, AC-42 |
 | T-51 | Ô chat kiểu Prompt Bar | T-48, T-50 | FR-57 | AC-43 |
 | T-52 | Ánh sáng ấm và đom đóm đi theo chuột | T-29, T-31 | FR-59 | AC-44 |
+| T-53 đến T-56, T-61 | Bảo mật đợt 1, chi tiết ở [SECURITY_PLAN](SECURITY_PLAN.md) mục 7 | T-10 | BR-08 | AC-45 |
 
 ### M5 Trang công khai
 

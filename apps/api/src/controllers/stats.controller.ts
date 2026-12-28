@@ -10,11 +10,14 @@ export class StatsController {
   }
 
   async record(
-    { slug, ...input }: RecordViewInput & { slug: string },
+    { slug, network, ...input }: RecordViewInput & { slug: string; network: string },
     req: Request,
     res: Response,
   ): Promise<void> {
-    await this.#stats.record(slug, input, { ip: req.ip, userAgent: req.get('User-Agent') });
+    await this.#stats.record(slug, input, {
+      network,
+      userAgent: req.get('User-Agent'),
+    });
     res.status(204).end();
   }
 

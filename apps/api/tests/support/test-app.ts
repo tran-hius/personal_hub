@@ -1,6 +1,7 @@
 import { createApp } from '../../src/app.ts';
 import { createContainer } from '../../src/container.ts';
 import type { LanguageModel, LanguageModelProviders } from '../../src/interfaces/language-model.ts';
+import type { ClientIpHeader } from '../../src/types/client-ip-header.ts';
 import { FakeLanguageModel, FakeProvider, FakeResearch } from './fake-assistant.ts';
 import { FakeImageStorage, FakeSitePublisher } from './fake-services.ts';
 import { createInMemoryRepositories } from './in-memory-repositories.ts';
@@ -10,12 +11,15 @@ export const ORIGIN = 'http://localhost:5173';
 export const USERNAME = 'hieu';
 export const PASSWORD = 'mat khau rat dai';
 export const CLEANUP_KEY = 'k'.repeat(43);
+export const BUILD_KEY = 'b'.repeat(43);
 export const START = new Date('2026-12-27T02:00:00.000Z');
 
 type Options = {
   databaseIsUp?: boolean;
   trustProxyHops?: number;
+  clientIpHeader?: ClientIpHeader | null;
   cleanupKey?: string | null;
+  buildKey?: string | null;
   model?: LanguageModel | null;
   aiProviders?: Partial<LanguageModelProviders>;
 };
@@ -24,7 +28,9 @@ type Options = {
 export function createTestApp({
   databaseIsUp = true,
   trustProxyHops = 0,
+  clientIpHeader = null,
   cleanupKey = CLEANUP_KEY,
+  buildKey = null,
   model = null,
   aiProviders,
 }: Options = {}) {
@@ -62,7 +68,9 @@ export function createTestApp({
     clock: () => now,
     webOrigin: ORIGIN,
     trustProxyHops,
+    clientIpHeader,
     cleanupKey,
+    buildKey,
   });
 
   return {

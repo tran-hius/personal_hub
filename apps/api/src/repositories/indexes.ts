@@ -30,6 +30,10 @@ export const INDEXES: Record<string, IndexDescription[]> = {
     { key: { expiresAt: 1 }, ...EXPIRE_AT_FIELD },
   ],
   auth_attempts: [{ key: { expiresAt: 1 }, ...EXPIRE_AT_FIELD }],
+  known_devices: [
+    { key: { tokenHash: 1 }, unique: true },
+    { key: { expiresAt: 1 }, ...EXPIRE_AT_FIELD },
+  ],
   audit_logs: [{ key: { at: 1 }, expireAfterSeconds: ONE_YEAR_SECONDS }],
   article_revisions: [{ key: { articleId: 1, createdAt: -1 } }, { key: { mediaIds: 1 } }],
   article_views: [{ key: { articleId: 1, day: 1 }, unique: true }, { key: { day: 1 } }],

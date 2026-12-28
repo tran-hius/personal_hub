@@ -12,14 +12,16 @@ import {
   withoutScripts,
 } from '../scripts/finish-pages.ts';
 import { ADMIN_PAGE, ADMIN_PATHS, ASSETS, siteHeaders } from '../scripts/site-hosting.ts';
-import { readSnapshot } from '../scripts/read-snapshot.ts';
+import { readBuildKey, readSnapshot } from '../scripts/read-snapshot.ts';
 import { sampleSnapshot } from './support/snapshot.ts';
 
 describe('đọc nội dung từ API', () => {
   let answers: { status: number; body: string }[] = [];
   let calls = 0;
-  const server = createServer((_request, response) => {
+  let sentKey: unknown;
+  const server = createServer((request, response) => {
     calls += 1;
+    sentKey = request.headers['x-build-key'];
     const { status, body } = answers.shift() ?? { status: 500, body: '' };
     response.writeHead(status, { 'content-type': 'application/json' }).end(body);
   });
@@ -37,8 +39,45 @@ describe('đọc nội dung từ API', () => {
 
   test('đọc đúng một lần khi mọi thứ ổn', async () => {
     answers = [ok(sampleSnapshot)];
-    expect(await readSnapshot(url(), [1])).toEqual(sampleSnapshot);
+    expect(await readSnapshot({ url: url() }, [1])).toEqual(sampleSnapshot);
     expect(calls).toBe(1);
+  });
+
+  test('có khóa thì gửi kèm, không có thì thôi', async () => {
+    answers = [ok(sampleSnapshot), ok(sampleSnapshot)];
+    await readSnapshot({ url: url(), key: 'khoa-tao-trang' }, []);
+    expect(sentKey).toBe('khoa-tao-trang');
+    await readSnapshot({ url: url(), key: '' }, []);
+    expect(sentKey).toBeUndefined();
+  });
+
+  test('khóa sai dạng thì báo lỗi mà không in khóa ra log', () => {
+    const key = `${'k'.repeat(30)}\n${'k'.repeat(30)}`;
+    expect(() => readBuildKey(key)).toThrow(/^BUILD_KEY sai dạng/);
+    expect(() => readBuildKey(key)).not.toThrow('kkk');
+    expect(readBuildKey('k'.repeat(64))).toBe('k'.repeat(64));
+    expect(readBuildKey(undefined)).toBeUndefined();
+  });
+
+  test('bị chuyển hướng thì dừng, không gửi khóa sang địa chỉ khác', async () => {
+    let received = 0;
+    const other = createServer((_request, response) => {
+      received += 1;
+      response.end();
+    });
+    await new Promise<void>((resolve) => other.listen(0, '127.0.0.1', resolve));
+    const location = `http://127.0.0.1:${(other.address() as AddressInfo).port}/`;
+    const redirecting = createServer((_request, response) => {
+      response.writeHead(302, { location }).end();
+    });
+    await new Promise<void>((resolve) => redirecting.listen(0, '127.0.0.1', resolve));
+    const from = `http://127.0.0.1:${(redirecting.address() as AddressInfo).port}/`;
+    await expect(readSnapshot({ url: from, key: 'khoa' }, [])).rejects.toThrow();
+    expect(received).toBe(0);
+    for (const each of [other, redirecting]) {
+      each.closeAllConnections();
+      each.close();
+    }
   });
 
   test('API đang thức dậy thì thử lại', async () => {
@@ -47,7 +86,7 @@ describe('đọc nội dung từ API', () => {
       { status: 200, body: '<html>' },
       ok(sampleSnapshot),
     ];
-    expect((await readSnapshot(url(), [1, 1])).contentVersion).toBe(7);
+    expect((await readSnapshot({ url: url() }, [1, 1])).contentVersion).toBe(7);
   });
 
   test.each([
@@ -55,12 +94,12 @@ describe('đọc nội dung từ API', () => {
     ['bài thiếu nội dung', { ...sampleSnapshot, articles: [{ slug: 'a' }], articleCount: 1 }],
   ])('%s thì dừng', async (_name, snapshot) => {
     answers = [ok(snapshot)];
-    await expect(readSnapshot(url(), [])).rejects.toThrow('Dữ liệu không đúng');
+    await expect(readSnapshot({ url: url() }, [])).rejects.toThrow('Dữ liệu không đúng');
   });
 
   test('hết lượt thử thì ném lỗi', async () => {
     answers = [];
-    await expect(readSnapshot(url(), [1, 1])).rejects.toThrow('HTTP 500');
+    await expect(readSnapshot({ url: url() }, [1, 1])).rejects.toThrow('HTTP 500');
     expect(calls).toBe(3);
   });
 });

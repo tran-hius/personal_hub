@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
-import { createAccountServices } from '../../src/container.ts';
+import { createAccountServices } from '../../src/account-container.ts';
 import { ensureIndexes } from '../../src/repositories/indexes.ts';
 import { createMongoRepositories } from '../../src/repositories/mongo-repositories.ts';
 import { useTestDatabase } from './test-database.ts';
@@ -17,7 +17,10 @@ const { accounts, auth } = createAccountServices({
 let networks = 0;
 /** Mỗi lần một địa chỉ mạng, để giới hạn 5 lần sai không xen vào. */
 const login = (round: number) =>
-  auth.login({ username: USERNAME, password: passwordOf(round) }, { ip: `10.0.0.${++networks}` });
+  auth.login(
+    { username: USERNAME, password: passwordOf(round) },
+    { network: `10.0.0.${++networks}` },
+  );
 const tokenOrNull = (signingIn: Promise<{ refreshToken: string }>) =>
   signingIn.then(
     ({ refreshToken }) => refreshToken,
@@ -32,12 +35,17 @@ beforeAll(async () => {
 test('gia hạn cùng lúc với đăng xuất: không token nào còn dùng được', async () => {
   for (let round = 0; round < ROUNDS; round++) {
     const { refreshToken: old } = await login(0);
-    const { refreshToken: current } = await auth.refresh(old);
+    const { refreshToken: current } = await auth.refresh({ refreshToken: old });
     // `old` vẫn trong 30 giây được phép dùng lại, nên có thể sinh thêm một token đúng lúc đăng xuất.
-    const [late] = await Promise.all([tokenOrNull(auth.refresh(old)), auth.logout(current)]);
+    const [late] = await Promise.all([
+      tokenOrNull(auth.refresh({ refreshToken: old })),
+      auth.logout(current),
+    ]);
     for (const token of [old, current, late]) {
       if (token)
-        await expect(auth.refresh(token)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+        await expect(auth.refresh({ refreshToken: token })).rejects.toMatchObject({
+          code: 'UNAUTHENTICATED',
+        });
     }
   }
 }, 60_000);
@@ -47,12 +55,14 @@ test('đăng nhập và gia hạn cùng lúc với đặt lại mật khẩu: kh
     const { refreshToken: existing } = await login(round);
     const tokens = await Promise.all([
       tokenOrNull(login(round)),
-      tokenOrNull(auth.refresh(existing)),
+      tokenOrNull(auth.refresh({ refreshToken: existing })),
       accounts.resetPassword(passwordOf(round + 1)).then(() => null),
     ]);
     for (const token of [existing, ...tokens]) {
       if (token)
-        await expect(auth.refresh(token)).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
+        await expect(auth.refresh({ refreshToken: token })).rejects.toMatchObject({
+          code: 'UNAUTHENTICATED',
+        });
     }
   }
 }, 60_000);

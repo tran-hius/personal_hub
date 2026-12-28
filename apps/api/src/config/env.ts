@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { ClientIpHeader } from '../types/client-ip-header.ts';
 
 const integerSchema = (min: number, max: number) =>
   z.string().regex(/^\d+$/).transform(Number).pipe(z.int().min(min).max(max));
@@ -23,6 +24,11 @@ const cloudinaryUrlSchema = z
 /** Biến để trống trong `.env` cũng coi như chưa có. */
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+/** Như trên, và chưa có thì đọc ra `null`. */
+const orNull = <T extends z.ZodType>(schema: T) =>
+  optional(schema).transform((value) => value ?? null);
+
+const keySchema = z.string().regex(/^\S{43,}$/);
 
 const envSchema = z
   .object({
@@ -30,19 +36,27 @@ const envSchema = z
     PORT: integerSchema(1, 65_535).default(3000),
     LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
     MONGODB_URI: mongodbUriSchema,
-    ACCESS_TOKEN_SECRET: z.string().regex(/^\S{43,}$/),
+    ACCESS_TOKEN_SECRET: keySchema,
     WEB_ORIGIN: originSchema,
     TRUST_PROXY_HOPS: integerSchema(0, 5).default(0),
-    CLOUDINARY_URL: optional(cloudinaryUrlSchema),
-    DEPLOY_HOOK_URL: optional(z.url({ protocol: /^https$/ })),
-    CLEANUP_KEY: optional(z.string().regex(/^\S{43,}$/)),
-    GEMINI_API_KEY: optional(z.string().regex(/^[\w.-]{20,}$/)),
+    CLIENT_IP_HEADER: orNull(z.literal('cf-connecting-ip' satisfies ClientIpHeader)),
+    CLOUDINARY_URL: orNull(cloudinaryUrlSchema),
+    DEPLOY_HOOK_URL: orNull(z.url({ protocol: /^https$/ })),
+    CLEANUP_KEY: orNull(keySchema),
+    BUILD_KEY: orNull(keySchema),
+    GEMINI_API_KEY: orNull(z.string().regex(/^[\w.-]{20,}$/)),
     GEMINI_MODEL: optional(z.string().regex(/^[\w.-]+$/)),
   })
   .refine(
     // Khóa dọn nằm ở dịch vụ lịch bên ngoài. Dùng chung thì lộ nó là tự tạo được token quản trị.
     ({ CLEANUP_KEY, ACCESS_TOKEN_SECRET }) => CLEANUP_KEY !== ACCESS_TOKEN_SECRET,
     { path: ['CLEANUP_KEY'] },
+  )
+  .refine(
+    // Khóa tạo trang nằm ở nơi build, nơi có nhiều thư viện chạy hơn.
+    ({ BUILD_KEY, CLEANUP_KEY, ACCESS_TOKEN_SECRET }) =>
+      BUILD_KEY === null || ![CLEANUP_KEY, ACCESS_TOKEN_SECRET].includes(BUILD_KEY),
+    { path: ['BUILD_KEY'] },
   );
 
 const DEFAULT_MODEL = 'gemini-3.8-flash';
@@ -56,9 +70,11 @@ const EXPECTED: Record<keyof z.infer<typeof envSchema>, string> = {
   ACCESS_TOKEN_SECRET: 'chuỗi ngẫu nhiên từ 43 ký tự, cách tạo có trong .env.example',
   WEB_ORIGIN: 'địa chỉ gốc của website, ví dụ http://localhost:5173, không có gạch chéo ở cuối',
   TRUST_PROXY_HOPS: 'số lớp proxy phía trước, từ 0 đến 5',
+  CLIENT_IP_HEADER: 'cf-connecting-ip, hoặc để trống',
   CLOUDINARY_URL: 'dạng cloudinary://khóa:bí-mật@tên-cloud, hoặc để trống',
   DEPLOY_HOOK_URL: 'địa chỉ https của nơi đăng web, hoặc để trống',
   CLEANUP_KEY: 'chuỗi ngẫu nhiên từ 43 ký tự khác ACCESS_TOKEN_SECRET, hoặc để trống',
+  BUILD_KEY: 'chuỗi ngẫu nhiên từ 43 ký tự khác hai khóa trên, hoặc để trống',
   GEMINI_API_KEY: 'khóa lấy ở Google AI Studio, hoặc để trống',
   GEMINI_MODEL: `tên model của Gemini, hoặc để trống để dùng ${DEFAULT_MODEL}`,
 };
@@ -71,9 +87,11 @@ export type Env = {
   accessTokenSecret: string;
   webOrigin: string;
   trustProxyHops: number;
+  clientIpHeader: ClientIpHeader | null;
   cloudinary: { cloudName: string; apiKey: string; apiSecret: string } | null;
   deployHookUrl: string | null;
   cleanupKey: string | null;
+  buildKey: string | null;
   gemini: { apiKey: string | null; model: string };
 };
 
@@ -105,11 +123,13 @@ export function readEnv(source: Record<string, string | undefined>): Env {
     accessTokenSecret: data.ACCESS_TOKEN_SECRET,
     webOrigin: data.WEB_ORIGIN,
     trustProxyHops: data.TRUST_PROXY_HOPS,
-    cloudinary: data.CLOUDINARY_URL ?? null,
-    deployHookUrl: data.DEPLOY_HOOK_URL ?? null,
-    cleanupKey: data.CLEANUP_KEY ?? null,
+    clientIpHeader: data.CLIENT_IP_HEADER,
+    cloudinary: data.CLOUDINARY_URL,
+    deployHookUrl: data.DEPLOY_HOOK_URL,
+    cleanupKey: data.CLEANUP_KEY,
+    buildKey: data.BUILD_KEY,
     gemini: {
-      apiKey: data.GEMINI_API_KEY ?? null,
+      apiKey: data.GEMINI_API_KEY,
       model: data.GEMINI_MODEL ?? DEFAULT_MODEL,
     },
   };

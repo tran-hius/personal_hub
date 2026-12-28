@@ -1,5 +1,6 @@
 import type { DeviceSession } from '@personal-hub/shared';
 import type { RefreshToken } from '../entities/refresh-token.ts';
+import type { KnownDeviceRepository } from '../interfaces/known-device-repository.ts';
 import type { RefreshTokenRepository } from '../interfaces/refresh-token-repository.ts';
 import type { TransactionRunner } from '../interfaces/transaction-runner.ts';
 import type { Clock } from '../types/clock.ts';
@@ -9,6 +10,7 @@ import { REFRESH_TOKEN_SECONDS } from './session.service.ts';
 
 type Dependencies = {
   refreshTokens: RefreshTokenRepository;
+  knownDevices: KnownDeviceRepository;
   transactions: TransactionRunner;
   audit: AuditService;
   clock: Clock;
@@ -76,13 +78,15 @@ export class DeviceSessionService {
   }
 
   async #revoke(choose: (ids: string[]) => string[]): Promise<void> {
-    const { refreshTokens, transactions, audit, clock } = this.#dependencies;
+    const { refreshTokens, knownDevices, transactions, audit, clock } = this.#dependencies;
     await transactions.run(async (transaction) => {
       const now = clock();
       const tokens = await refreshTokens.listValid(now, transaction);
       const revokedIds = choose([...new Set(tokens.map(({ familyId }) => familyId))]);
       if (revokedIds.length === 0) return;
       for (const id of revokedIds) await refreshTokens.revokeFamily(id, now, transaction);
+      // Không biết mã nào của thiết bị nào, nên quên hết. Phiên còn lại tự nhận mã mới ở lần gia hạn tới.
+      await knownDevices.clear(transaction);
       await audit.record(
         { action: 'session_revoke', actor: 'owner', result: 'success' },
         transaction,

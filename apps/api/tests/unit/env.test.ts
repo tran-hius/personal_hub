@@ -10,9 +10,11 @@ const defaults = {
   accessTokenSecret: valid.ACCESS_TOKEN_SECRET,
   webOrigin: valid.WEB_ORIGIN,
   trustProxyHops: 0,
+  clientIpHeader: null,
   cloudinary: null,
   deployHookUrl: null,
   cleanupKey: null,
+  buildKey: null,
   gemini: { apiKey: null, model: 'gemini-3.8-flash' },
 };
 
@@ -90,6 +92,8 @@ test('biến không bắt buộc để trống thì coi như chưa có', () => {
     CLOUDINARY_URL: '',
     DEPLOY_HOOK_URL: '',
     CLEANUP_KEY: '',
+    BUILD_KEY: '',
+    CLIENT_IP_HEADER: '',
     GEMINI_API_KEY: '',
     GEMINI_MODEL: '',
   };
@@ -110,6 +114,18 @@ test('đọc được tài khoản Cloudinary, địa chỉ tạo lại trang v�
   });
 });
 
+test('khóa tạo trang phải khác khóa dọn', () => {
+  const same = 'k'.repeat(43);
+  expect(() => readEnv({ ...valid, CLEANUP_KEY: same, BUILD_KEY: same })).toThrow('BUILD_KEY');
+  const env = readEnv({
+    ...valid,
+    CLEANUP_KEY: same,
+    BUILD_KEY: 'b'.repeat(43),
+    CLIENT_IP_HEADER: 'cf-connecting-ip',
+  });
+  expect(env).toMatchObject({ buildKey: 'b'.repeat(43), clientIpHeader: 'cf-connecting-ip' });
+});
+
 test('có khóa Gemini thì có model mặc định, và đổi được model', () => {
   const GEMINI_API_KEY = 'AQ.Ab8-khoa_de_test_1234';
   expect(readEnv({ ...valid, GEMINI_API_KEY }).gemini).toEqual({
@@ -128,6 +144,9 @@ test.each([
   ['CLEANUP_KEY', 'ngan'],
   ['GEMINI_API_KEY', 'ngan'],
   ['CLEANUP_KEY', valid.ACCESS_TOKEN_SECRET],
+  ['BUILD_KEY', 'ngan'],
+  ['BUILD_KEY', valid.ACCESS_TOKEN_SECRET],
+  ['CLIENT_IP_HEADER', 'x-forwarded-for'],
 ])('từ chối %s=%s', (name, value) => {
   expect(() => readEnv({ ...valid, [name]: value })).toThrow(name);
 });

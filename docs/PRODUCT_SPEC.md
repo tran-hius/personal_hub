@@ -164,7 +164,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | BR-05 | Bài khôi phục trở về trạng thái nháp | XN |
 | BR-06 | Đưa vào thùng rác thì bài bị bỏ ghim. Slug vẫn được giữ chỗ tới khi xóa hẳn | DĐX |
 | BR-07 | Xóa hẳn bằng tay luôn cần mật khẩu, dù đang đăng nhập | XN |
-| BR-08 | Sai mật khẩu 5 lần thì chờ 15 phút. Đăng nhập và xác nhận xóa đếm riêng. Bị chặn xóa thì vẫn viết bài bình thường | XN |
+| BR-08 | Sai mật khẩu 5 lần thì chờ 15 phút, tái phạm thì chờ lâu hơn. Đăng nhập và xác nhận xóa đếm riêng. Bị chặn xóa thì vẫn viết bài bình thường. Người lạ dò mật khẩu không khóa được thiết bị bạn từng dùng | XN |
 | BR-09 | Xóa chủ đề không xóa bài, chỉ gỡ chủ đề khỏi bài | XN |
 | BR-10 | Link bài không đổi sau lần đăng đầu tiên | XN |
 | BR-11 | Ngày đăng là ngày đăng lần đầu, gỡ rồi đăng lại không đổi | DĐX |
@@ -270,6 +270,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | AC-42 | FR-56 | Thêm một plugin thật: thấy đủ kỹ năng trước khi bấm thêm, và biết phần nào bị bỏ qua. Tắt gói thì trợ lý không thấy kỹ năng nào của nó. Cập nhật thì kỹ năng đang tắt vẫn tắt. Gỡ thì không đụng tới kỹ năng khác |
 | AC-43 | FR-57 | Dùng được trọn bằng bàn phím. Mức suy nghĩ đang hiện đúng là mức gửi tới API; model không cho chỉnh thì không có thanh kéo. Enter lúc danh sách đang mở là chọn, không phải gửi. Bấm dừng không gửi câu đang gõ dở. Đóng khung chat thì thôi nghe |
 | AC-44 | FR-59 | Rê chuột trên nút và link: vẫn bấm được, chữ vẫn đọc rõ. Chuột rời trang: đèn tắt dần. Bật giảm chuyển động: không có gì |
+| AC-45 | BR-08 | Người lạ dò mật khẩu từ 30 địa chỉ: máy lạ phải đợi, máy bạn từng đăng nhập vẫn vào được. Đặt lại mật khẩu thì mở khóa hết |
 
 ## 10. Ràng buộc
 

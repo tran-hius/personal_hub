@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { dataOf, snapshotSchema, type Snapshot } from '@personal-hub/shared';
 import { contentPaths, TOOL_PATHS } from '../src/features/site/site-paths.ts';
 import { finishPages } from './finish-pages.ts';
-import { readSnapshot } from './read-snapshot.ts';
+import { readBuildKey, readSnapshot } from './read-snapshot.ts';
 
 /**
  * Tạo website công khai:
@@ -43,12 +43,19 @@ async function realSource(): Promise<Source> {
     site: new URL(requireEnv('SITE_ORIGIN')).origin,
     api: new URL(snapshotUrl).origin,
   };
-  return { snapshot: await readSnapshot(snapshotUrl), origins, output: 'build/site' };
+  return {
+    snapshot: await readSnapshot({ url: snapshotUrl, key: readBuildKey(process.env.BUILD_KEY) }),
+    origins,
+    output: 'build/site',
+  };
 }
 
 /** Địa chỉ và cổng khớp với lúc phát triển và với `preview-site.ts`. */
 const localSource = async (): Promise<Source> => ({
-  snapshot: await readSnapshot('http://127.0.0.1:3000/api/public/snapshot', []),
+  snapshot: await readSnapshot(
+    { url: 'http://127.0.0.1:3000/api/public/snapshot', key: readBuildKey(process.env.BUILD_KEY) },
+    [],
+  ),
   origins: { site: 'http://localhost:5173', api: 'http://127.0.0.1:3000' },
   output: 'build/site',
 });
@@ -68,6 +75,8 @@ function runReactRouter({ site, api }: Origins): void {
     stdio: 'inherit',
     env: {
       ...process.env,
+      // Các thư viện chạy lúc tạo trang không cần khóa, nên không đưa cho chúng.
+      BUILD_KEY: undefined,
       NODE_ENV: 'production',
       SNAPSHOT_FILE,
       VITE_SITE_ORIGIN: site,

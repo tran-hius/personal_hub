@@ -2,6 +2,7 @@ import { listPublicArticlesQuerySchema, recordViewSchema } from '@personal-hub/s
 import { Router } from 'express';
 import type { PublicContentController } from '../controllers/public-content.controller.ts';
 import type { StatsController } from '../controllers/stats.controller.ts';
+import { networkOf } from '../middlewares/identify-client.ts';
 import { withInput } from '../middlewares/with-input.ts';
 import { slugParams } from '../validates/params.ts';
 
@@ -22,7 +23,7 @@ export function publicRoutes(controller: PublicContentController, stats: StatsCo
   router.post(
     '/articles/:slug/views',
     withInput({ params: slugParams, body: recordViewSchema }, ({ params, body }, req, res) =>
-      stats.record({ ...params, ...body }, req, res),
+      stats.record({ ...params, ...body, network: networkOf(res) }, req, res),
     ),
   );
   router.get(

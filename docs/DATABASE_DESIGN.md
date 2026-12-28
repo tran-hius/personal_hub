@@ -17,6 +17,7 @@
 | Chủ trang | `admins` | Chỉ một document |
 | Phiên đăng nhập | `refresh_tokens` | Chỉ giữ bản băm |
 | Số lần sai mật khẩu | `auth_attempts` | Tự xóa khi hết hạn |
+| Thiết bị quen | `known_devices` | Tối đa 10, chỉ lưu bản băm, tự xóa sau 180 ngày không dùng |
 | Nhật ký | `audit_logs` | Chỉ thêm, không sửa |
 | Bản cũ của bài | `article_revisions` | Tối đa 30 bản mỗi bài |
 | Lượt xem bài | `article_views` | Mỗi bài mỗi ngày một document |
@@ -197,6 +198,7 @@ erDiagram
 | `media` | `publicId` duy nhất; `state, createdAt` | Dọn ảnh |
 | `refresh_tokens` | `tokenHash` duy nhất; `familyId`; TTL trên `expiresAt` | Tra token, hủy chuỗi phiên, tự dọn |
 | `auth_attempts` | TTL trên `expiresAt` | Tự dọn |
+| `known_devices` | `tokenHash` duy nhất; TTL trên `expiresAt` | Nhận ra thiết bị, tự dọn |
 | `audit_logs` | TTL trên `at`, 365 ngày | Tự xóa nhật ký sau một năm (OQ-06) |
 | `article_revisions` | `articleId, createdAt`; `mediaIds` | Mở lịch sử, biết ảnh nào còn nằm trong bản cũ |
 | `article_views` | `articleId, day` duy nhất; `day` | Cộng dồn, thống kê theo khoảng ngày |
@@ -275,7 +277,7 @@ Lưu ý:
 **Lệnh `pnpm db:backup` và `pnpm db:restore`** (cách dùng ở [OPERATIONS](OPERATIONS.md) mục 9):
 
 - Đọc mọi collection tại đúng một thời điểm, ghi ra một file nén có dòng tổng ở cuối. File thiếu dòng hoặc bị cắt thì không dùng để khôi phục được.
-- Không sao lưu `admins`, `refresh_tokens`, `auth_attempts`, để file sao lưu không chứa gì dùng để đăng nhập.
+- Không sao lưu `admins`, `refresh_tokens`, `auth_attempts`, `known_devices`, để file sao lưu không chứa gì dùng để đăng nhập.
 - Khôi phục ghi vào các collection tạm rồi mới đổi tên vào chỗ thật. Đứt mạng giữa chừng thì dữ liệu cũ còn nguyên. Nhật ký chỉ được thêm vào, không bị thay.
 - `contentVersion` sau khi khôi phục lớn hơn mọi số từng dùng, để trang công khai được tạo lại.
 
@@ -339,3 +341,14 @@ Cho các chức năng bạn chọn từ dự án the-margin.
 | `skills.plugin` | Tên plugin mang kỹ năng tới, hoặc `null`. Thay plugin là một lần ghi duy nhất | Không có lúc nào plugin chỉ còn một nửa |
 | `accounts.*.sealedKey` | Khóa của dịch vụ AI, mã hóa AES-256-GCM bằng khóa sinh từ `ACCESS_TOKEN_SECRET` | Chỉ có bản sao database thì không đọc được khóa |
 | Sao lưu | Không gồm `assistant_config` | File sao lưu không chứa khóa, kể cả khóa đã mã hóa |
+
+## 14. Thay đổi ngày 28/12/2026
+
+Theo [SECURITY_PLAN](SECURITY_PLAN.md) và ADR-054.
+
+| Collection | Thay đổi | Lý do |
+|---|---|---|
+| `auth_attempts` | Thêm `resetAt`, `strikes`. `expiresAt` nay chỉ là lúc được xóa | Phải nhớ các lần bị khóa trước thêm 24 giờ để khóa lâu dần, nên lúc hết khóa và lúc xóa không còn trùng nhau |
+| `known_devices` | Mới: `tokenHash`, `lastUsedAt`, `expiresAt` | Nhận ra trình duyệt từng đăng nhập đúng |
+
+Document cũ thiếu `resetAt` thì được đếm lại từ đầu, không cần chuyển đổi.

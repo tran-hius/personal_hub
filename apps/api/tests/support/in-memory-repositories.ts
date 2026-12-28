@@ -3,10 +3,13 @@ import type { AuditEntry, SavedAuditEntry } from '../../src/entities/audit-entry
 import type { RefreshToken } from '../../src/entities/refresh-token.ts';
 import type { AdminRepository } from '../../src/interfaces/admin-repository.ts';
 import type { AuditLogRepository } from '../../src/interfaces/audit-log-repository.ts';
-import type {
-  AttemptPolicy,
-  AuthAttemptRepository,
+import type { KnownDevice } from '../../src/entities/known-device.ts';
+import {
+  STRIKE_MEMORY_MS,
+  type AttemptPolicy,
+  type AuthAttemptRepository,
 } from '../../src/interfaces/auth-attempt-repository.ts';
+import type { KnownDeviceRepository } from '../../src/interfaces/known-device-repository.ts';
 import type { RefreshTokenRepository } from '../../src/interfaces/refresh-token-repository.ts';
 import type { Page } from '../../src/interfaces/paging.ts';
 import type { Transaction, TransactionRunner } from '../../src/interfaces/transaction-runner.ts';
@@ -98,22 +101,77 @@ export class InMemoryRefreshTokenRepository implements RefreshTokenRepository, R
   }
 }
 
-export class InMemoryAuthAttemptRepository implements AuthAttemptRepository {
-  readonly #attempts = new Map<string, { count: number; expiresAt: Date }>();
+type Attempts = { failures: number; resetAt: Date; strikes: number; expiresAt: Date };
 
-  reserve = (key: string, now: Date, { limit, windowMs }: AttemptPolicy) => {
+export class InMemoryAuthAttemptRepository implements AuthAttemptRepository, Restorable {
+  #attempts = new Map<string, Attempts>();
+
+  snapshot = () => {
+    const attempts = new Map(this.#attempts);
+    return () => {
+      this.#attempts = attempts;
+    };
+  };
+
+  reserve = (key: string, now: Date, { limit, windowMs, blockMs }: AttemptPolicy) => {
     const saved = this.#attempts.get(key);
-    const current = saved && saved.expiresAt > now ? saved : { count: 0, expiresAt: now };
-    if (current.count >= limit)
-      return Promise.resolve({ allowed: false as const, retryAt: current.expiresAt });
+    const previous = saved && saved.resetAt > now ? saved.failures : 0;
+    if (saved && previous >= limit)
+      return Promise.resolve({ allowed: false as const, retryAt: saved.resetAt });
 
-    const count = current.count + 1;
-    this.#attempts.set(key, { count, expiresAt: new Date(now.getTime() + windowMs) });
-    return Promise.resolve({ allowed: true as const, attemptsLeft: limit - count });
+    const failures = previous + 1;
+    const isBlocked = failures === limit;
+    const strikes = saved && saved.expiresAt > now ? saved.strikes : 0;
+    const wait = isBlocked ? (blockMs[strikes] ?? blockMs.at(-1) ?? 0) : windowMs;
+    const resetAt = new Date(now.getTime() + wait);
+    const total = isBlocked ? strikes + 1 : strikes;
+    const expiresAt = new Date(resetAt.getTime() + (total > 0 ? STRIKE_MEMORY_MS : 0));
+    this.#attempts.set(key, { failures, resetAt, strikes: total, expiresAt });
+    return Promise.resolve({ allowed: true as const, attemptsLeft: limit - failures });
+  };
+
+  blockedUntil = (key: string, now: Date, limit: number) => {
+    const saved = this.#attempts.get(key);
+    const isBlocked = saved && saved.failures >= limit && saved.resetAt > now;
+    return Promise.resolve(isBlocked ? saved.resetAt : null);
   };
 
   clear = (key: string) => {
     this.#attempts.delete(key);
+    return Promise.resolve();
+  };
+
+  clearAll = () => {
+    this.#attempts.clear();
+    return Promise.resolve();
+  };
+}
+
+export class InMemoryKnownDeviceRepository implements KnownDeviceRepository, Restorable {
+  devices: KnownDevice[] = [];
+
+  snapshot = () => {
+    const { devices } = this;
+    return () => {
+      this.devices = devices;
+    };
+  };
+
+  isKnown = (hash: string, now: Date) =>
+    Promise.resolve(
+      this.devices.some(({ tokenHash, expiresAt }) => tokenHash === hash && expiresAt > now),
+    );
+
+  save = (device: KnownDevice, keep: number) => {
+    const others = this.devices.filter(({ tokenHash }) => tokenHash !== device.tokenHash);
+    this.devices = [device, ...others]
+      .sort((a, b) => b.lastUsedAt.getTime() - a.lastUsedAt.getTime())
+      .slice(0, keep);
+    return Promise.resolve();
+  };
+
+  clear = () => {
+    this.devices = [];
     return Promise.resolve();
   };
 }
@@ -173,12 +231,15 @@ export function createInMemoryRepositories() {
   const settings = new InMemorySettingsRepository();
   const revisions = new InMemoryRevisionRepository();
   const views = new InMemoryViewRepository();
-  const accountStores = [admins, refreshTokens, auditLogs];
+  const authAttempts = new InMemoryAuthAttemptRepository();
+  const knownDevices = new InMemoryKnownDeviceRepository();
+  const accountStores = [admins, authAttempts, knownDevices, refreshTokens, auditLogs];
   const contentStores = [articles, topics, series, media, settings, revisions, views];
   return {
     admins,
     refreshTokens,
-    authAttempts: new InMemoryAuthAttemptRepository(),
+    authAttempts,
+    knownDevices,
     auditLogs,
     assistantConfig: new InMemoryAssistantConfigRepository(),
     articles,

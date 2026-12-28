@@ -23,6 +23,7 @@ const DESIGN = {
   media: ['publicId unique', 'state,createdAt'],
   refresh_tokens: ['tokenHash unique', 'familyId', 'expiresAt ttl=0'],
   auth_attempts: ['expiresAt ttl=0'],
+  known_devices: ['tokenHash unique', 'expiresAt ttl=0'],
   audit_logs: ['at ttl=31536000'],
   article_revisions: ['articleId,createdAt', 'mediaIds'],
   article_views: ['articleId,day unique', 'day'],

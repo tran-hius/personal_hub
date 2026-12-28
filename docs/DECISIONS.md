@@ -62,6 +62,7 @@
 | ADR-051 | CI bằng GitHub Actions, CD bằng Render, không dùng nginx | FINAL |
 | ADR-052 | Menu điện thoại theo Staggered Menu | PROPOSED |
 | ADR-053 | Ánh sáng ấm và đom đóm đi theo chuột | PROPOSED |
+| ADR-054 | Nhận địa chỉ từ Cloudflare và ba lớp chống dò mật khẩu | PROPOSED |
 
 ---
 
@@ -557,3 +558,14 @@
 - **Final Decision:** tự viết, nằm ở `features/firefly-light`. Chín con đom đóm. Trang đọc bài chỉ giữ quầng sáng mờ, không có đom đóm bay qua chữ. Tắt với cảm ứng, với máy bật giảm chuyển động, và ở trang quản trị. Chuột rời trang hoặc vào khung video thì đèn tắt và máy ngừng vẽ.
 - **Reasoning:** Phần khó là cách bay, không thư viện nào làm sẵn đúng ý này. Chữ vẫn phải đọc được khi đèn chiếu lên.
 - **Approval Status:** PROPOSED, 28/12/2026, đã làm trong code, chờ bạn xem trên máy của bạn
+
+### ADR-054: Nhận địa chỉ từ Cloudflare và ba lớp chống dò mật khẩu
+- **Context:** đo trên web thật ngày 28/12: một người gọi 20 lần vào mục chỉ cho 6 lần thì 12 lần lọt, vì API đếm theo địa chỉ của máy trung gian. Giới hạn 5 lần sai mật khẩu hở theo.
+- **Available Options:** đo đúng số lớp chuyển tiếp; đọc header của Cloudflare; đếm theo tài khoản; thêm CAPTCHA.
+- **Pros and Cons:**
+  - Số lớp chuyển tiếp: hai đường vào API có số lớp khác nhau, và Render đổi là sai.
+  - Đếm theo tài khoản: người lạ chỉ cần nhập sai là khóa được bạn.
+  - CAPTCHA: thêm dịch vụ ngoài và phiền cho chính bạn, trong khi chỉ có một tài khoản.
+- **Final Decision:** chỉ tin `CF-Connecting-IP`. Từng địa chỉ lạ 5 lần, khóa lâu dần. Mọi thiết bị lạ cộng lại 30 lần mỗi giờ. Thiết bị từng đăng nhập đúng có bộ đếm riêng. `/snapshot` cần khóa. Không thêm thư viện.
+- **Reasoning:** Lớp chung chặn được kẻ đổi địa chỉ liên tục. Thiết bị quen giữ cho bạn không bị vạ lây. Đổi lại, đang bị dò mà bạn dùng máy hoàn toàn mới thì phải đợi tới một giờ.
+- **Approval Status:** PROPOSED, 28/12/2026, bạn bảo làm, chờ kiểm tra trên web thật

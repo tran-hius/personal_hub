@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from 'vitest';
-import { createAccountServices } from '../../src/container.ts';
+import { createAccountServices } from '../../src/account-container.ts';
 import { ensureIndexes } from '../../src/repositories/indexes.ts';
 import { createMongoRepositories } from '../../src/repositories/mongo-repositories.ts';
 import { useTestDatabase } from './test-database.ts';
@@ -29,8 +29,8 @@ test('không ghi được nhật ký thì tạo tài khoản và đặt lại m�
   expect(await working.accounts.exists()).toBe(false);
 
   await working.accounts.create(account);
-  const { refreshToken } = await working.auth.login(account, { ip: '10.0.0.1' });
+  const { refreshToken } = await working.auth.login(account, { network: '10.0.0.1' });
   await expect(withBrokenAudit.accounts.resetPassword(NEW_PASSWORD)).rejects.toThrow('nhật ký lỗi');
-  await working.auth.refresh(refreshToken);
-  await working.auth.login(account, { ip: '10.0.0.1' });
+  await working.auth.refresh({ refreshToken });
+  await working.auth.login(account, { network: '10.0.0.1' });
 });

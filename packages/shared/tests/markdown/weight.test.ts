@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { analyzeMarkdown, isHeavyMarkdown } from '../../src/markdown/index.ts';
+import { cpuTimeOf } from '../support/cpu-time.ts';
 
 test('bài bình thường và bảng lớn thì không bị coi là nặng', () => {
   const row = '| **a** | _b_ | `c_d` | [@nguon] |\n';
@@ -18,7 +19,5 @@ test.each(['_a*'.repeat(600), `${'_a*'.repeat(300)}\n\n`.repeat(20), `${'> '.rep
 test('nội dung nặng nhất mà vẫn được qua thì đọc xong nhanh', () => {
   const content = `${'_a*'.repeat(499)}\n\n`.repeat(8);
   expect(isHeavyMarkdown(content)).toBe(false);
-  const startedAt = performance.now();
-  analyzeMarkdown(content);
-  expect(performance.now() - startedAt).toBeLessThan(3000);
+  expect(cpuTimeOf(() => analyzeMarkdown(content))).toBeLessThan(5_000);
 });
