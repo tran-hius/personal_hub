@@ -18,6 +18,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   VERSION_CONFLICT: 'This was edited somewhere else.',
   ARTICLE_IN_TRASH: 'The post is in the trash. Restore it first.',
   ARTICLE_NOT_IN_TRASH: 'The post is no longer in the trash.',
+  ARTICLE_ALREADY_PUBLISHED: 'This post is already published.',
   ARTICLE_NOT_PUBLISHED: 'Only published posts can be pinned.',
   SLUG_TAKEN: 'Another post already uses this slug.',
   SLUG_LOCKED: "The slug of a published post can't be changed.",

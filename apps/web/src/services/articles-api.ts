@@ -12,7 +12,8 @@ import type {
 } from '@personal-hub/shared';
 import { adminData, adminRequest } from './admin-request.ts';
 
-export type ArticleAction = 'publish' | 'unpublish' | 'pin' | 'unpin';
+export type ArticleAction =
+  'publish' | 'unpublish' | 'pin' | 'unpin' | 'mark-ready' | 'unmark-ready';
 export type ArticleFilter = {
   page: number;
   pageSize?: number | undefined;

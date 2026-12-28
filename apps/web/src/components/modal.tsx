@@ -1,5 +1,5 @@
 import { useRef, type ComponentProps, type ReactNode } from 'react';
-import { restoreFocus } from './focus.ts';
+import { isFocusLost, restoreFocus } from './focus.ts';
 import { cn } from './ui/cn.ts';
 import {
   Dialog,
@@ -44,7 +44,8 @@ function useReturnFocus(): FocusHandlers {
     },
     onCloseAutoFocus: (event) => {
       event.preventDefault();
-      restoreFocus(opener.current);
+      // Việc vừa làm trong hộp đã đặt con trỏ chỗ khác, ví dụ vào đoạn vừa thay, thì để yên ở đó.
+      if (isFocusLost()) restoreFocus(opener.current);
     },
   };
 }

@@ -159,6 +159,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | FR-64 | Mã đăng nhập qua email, làm lớp thứ hai hoặc dự phòng cho ứng dụng. Quy tắc BR-30 đến BR-36 ở [spec riêng](specs/2026-12-29-ma-qua-email.md) | XN |
 | FR-65 | Bài nháp tự lưu lên máy chủ, hộp ý tưởng, ghi chú ngắn, năm mẫu bài. Quy tắc BR-37 đến BR-41 ở [spec riêng](specs/2026-12-29-viet-nhanh-va-trang-chu.md) | XN |
 | FR-66 | Trang chủ có bài nổi bật, ghi chú, khám phá theo chủ đề, đang học gì, đọc tiếp. Không có mục Start here | XN |
+| FR-68 | Gõ `/` để chèn, nhờ AI sửa đoạn đang chọn hoặc gợi ý tiêu đề, trang Board bốn cột. Quy tắc BR-42 đến BR-49 ở [spec riêng](specs/2026-12-29-tro-thu-khi-viet.md) | XN |
 | FR-67 | RSS, ảnh bìa vẽ từ tiêu đề, nhờ trợ lý viết bài đăng mạng xã hội | XN |
 
 ## 5. Quy tắc nghiệp vụ
@@ -226,7 +227,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 
 ## 8. Phạm vi bản đầu
 
-**Trong phạm vi:** FR-01 đến FR-67, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
+**Trong phạm vi:** FR-01 đến FR-68, NFR-01 đến NFR-11. Bỏ bớt mục nào phải được bạn đồng ý.
 
 **Để sau:** kéo thả thứ tự từng bài, xóa hẳn nhiều bài, tải PDF lên, tự động lưu lên máy chủ, bài liên quan, RSS, bình luận, lượt thích, đăng ký thành viên, tiếng Anh, hẹn giờ đăng, bản tin qua email.
 
@@ -281,6 +282,7 @@ Bạn chọn ngày 27/12/2026. Không lấy: hẹn giờ đăng, link xem thử 
 | AC-45 | BR-08 | Người lạ dò mật khẩu từ 30 địa chỉ: máy lạ phải đợi, máy bạn từng đăng nhập vẫn vào được. Đặt lại mật khẩu thì mở khóa hết |
 | AC-46 | FR-60 | Đăng nhập từ máy mới: có thông báo, lần sau thì không. 100.000 lần sai mật khẩu trong một giờ: một thông báo, một email. Dịch vụ email treo: đăng nhập không chậm đi |
 | AC-53 đến AC-57 | FR-64 | Xem mục 5 của [spec](specs/2026-12-29-ma-qua-email.md) |
+| AC-65 đến AC-69 | FR-68 | Xem mục 4 của [spec](specs/2026-12-29-tro-thu-khi-viet.md) |
 | AC-58 đến AC-64 | FR-65, FR-66, FR-67 | Xem mục 7 của [spec](specs/2026-12-29-viet-nhanh-va-trang-chu.md) |
 | AC-47 đến AC-52 | FR-61, FR-62 | Xem mục 7 của [spec](specs/2026-12-29-dang-nhap-2-lop.md) |
 

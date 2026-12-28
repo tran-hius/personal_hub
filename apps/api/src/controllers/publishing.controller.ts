@@ -17,6 +17,10 @@ export class PublishingController {
     res.json({ data: await this.#publishing.unpublish(ref) });
   }
 
+  async markReady(ref: ArticleRef, isReady: boolean, res: Response): Promise<void> {
+    res.json({ data: await this.#publishing.markReady(ref, isReady) });
+  }
+
   async pin(ref: ArticleRef, res: Response): Promise<void> {
     res.json({ data: await this.#publishing.pin(ref) });
   }

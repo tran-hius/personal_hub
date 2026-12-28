@@ -66,13 +66,19 @@ const prefixLines =
         ? { from: start, to: start + prefix.length }
         : { from: start, to: start + rivalOf(text).length, insert: prefix },
     );
-    view.dispatch({ changes, scrollIntoView: true });
+    // Con trỏ ở đầu dòng phải nhảy ra sau dấu vừa thêm, để gõ tiếp là gõ vào sau dấu.
+    const inserted = view.state.changes(changes);
+    view.dispatch({
+      changes: inserted,
+      selection: selection.map(inserted, 1),
+      scrollIntoView: true,
+    });
     return true;
   };
 
-/** Chèn một khối đứng riêng, cách các đoạn xung quanh một dòng trống. */
+/** Chèn một khối đứng riêng, cách các đoạn xung quanh một dòng trống. `isUnfinished` thì con trỏ đứng ngay cuối khối. */
 const insertBlock =
-  (block: string): EditorCommand =>
+  (block: string, isUnfinished = false): EditorCommand =>
   (view) => {
     const { doc, selection } = view.state;
     const line = doc.lineAt(selection.main.to);
@@ -83,7 +89,7 @@ const insertBlock =
     const insert = `${before}${block}\n\n`;
     view.dispatch({
       changes: { from: at, to: line.to, insert },
-      selection: { anchor: at + insert.length },
+      selection: { anchor: at + insert.length - (isUnfinished ? 2 : 0) },
       scrollIntoView: true,
     });
     return true;
@@ -123,3 +129,5 @@ export const TABLE = insertBlock('| Column 1 | Column 2 |\n| --- | --- |\n| a | 
 export const DIAGRAM = insertBlock(
   '```mermaid\nflowchart LR\n  A[Input] --> B[Process] --> C[Output]\n```',
 );
+/** Địa chỉ phải đứng riêng một dòng thì mới thành trình phát. */
+export const VIDEO = insertBlock('https://www.youtube.com/watch?v=', true);

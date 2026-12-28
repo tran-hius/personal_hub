@@ -89,6 +89,8 @@ export const articleListItemSchema = z.strictObject({
   title: titleSchema,
   topics: z.array(adminTopicSchema.pick({ id: true, name: true })),
   pinned: z.boolean(),
+  /** Chủ trang đã đánh dấu là viết xong, chờ đăng. Chỉ để theo dõi, không tự đăng gì. */
+  isReady: z.boolean(),
   publishedAt: timestampSchema.nullable(),
   updatedAt: timestampSchema,
   version: positiveIntSchema,

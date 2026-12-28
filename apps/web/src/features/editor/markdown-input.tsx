@@ -9,7 +9,9 @@ import {
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { useEffect, useId, useImperativeHandle, useRef, type Ref } from 'react';
+import { BLOCK_ITEMS } from './insert-items.ts';
 import { BOLD, ITALIC, type EditorCommand } from './markdown-commands.ts';
+import { slashMenu, type SlashItem } from './slash-menu.ts';
 
 export type MarkdownInputHandle = {
   /** Chạy một lệnh định dạng trên phần đang chọn. */
@@ -17,7 +19,12 @@ export type MarkdownInputHandle = {
   /** Chèn tại con trỏ, thay phần đang chọn. */
   insert: (text: string) => void;
   goToLine: (line: number) => void;
+  /** Đoạn đang bôi đen, `null` nếu không có. */
+  selection: () => Passage | null;
+  /** Thay đúng đoạn đó. Chữ ở chỗ đó đã khác thì không làm gì. Ctrl+Z lấy lại được. */
+  replace: (passage: Passage, text: string) => void;
 };
+export type Passage = { from: number; to: number; text: string };
 /** Chữ sắp thay cho toàn bộ nội dung. Trả về `true` khi đã tự xử lý, ô soạn không cần chèn nữa. */
 export type PasteText = (text: string) => boolean;
 type MarkdownInputProps = {
@@ -25,6 +32,8 @@ type MarkdownInputProps = {
   onChange: (value: string) => void;
   onPasteText?: PasteText;
   label: string;
+  /** Các mục riêng của ô này trong menu `/`, đứng sau các mục chung. */
+  slashItems?: SlashItem[];
   handleRef?: Ref<MarkdownInputHandle>;
 };
 
@@ -35,6 +44,11 @@ const THEME = EditorView.theme({
   '.cm-content': { padding: '1rem 0', caretColor: 'var(--foreground)' },
   '.cm-line': { padding: '0 1rem' },
   '.cm-placeholder': { color: 'var(--muted-foreground)' },
+  '.cm-tooltip': {
+    border: '1px solid var(--input)',
+    backgroundColor: 'var(--popover)',
+    zIndex: '50',
+  },
 });
 
 /** Kiểu tô màu có sẵn của CodeMirror, bỏ gạch chân và đổi mọi màu về màu nhấn của trang. */
@@ -112,21 +126,34 @@ const createHandle = (view: EditorView): MarkdownInputHandle => ({
     view.dispatch({ selection: { anchor: from }, effects: EditorView.scrollIntoView(from) });
     view.focus();
   },
+  selection: () => {
+    const { from, to, empty } = view.state.selection.main;
+    return empty ? null : { from, to, text: view.state.sliceDoc(from, to) };
+  },
+  replace: ({ from, to, text: expected }, text) => {
+    if (view.state.sliceDoc(from, to) !== expected) return;
+    view.dispatch({
+      changes: { from, to, insert: text },
+      selection: { anchor: from, head: from + text.length },
+      scrollIntoView: true,
+    });
+    view.focus();
+  },
 });
 
 /** Ô soạn Markdown bằng CodeMirror. */
 export function MarkdownInput(props: MarkdownInputProps) {
-  const { value, onChange, onPasteText, label, handleRef } = props;
+  const { value, onChange, onPasteText, label, slashItems = [], handleRef } = props;
   const hintId = useId();
   const container = useRef<HTMLDivElement>(null);
   const viewRef = useRef<{ view: EditorView; createState: (doc: string) => EditorState } | null>(
     null,
   );
-  const latest = useRef({ value, onChange, onPasteText });
+  const latest = useRef({ value, onChange, onPasteText, slashItems });
 
   useEffect(() => {
-    latest.current = { value, onChange, onPasteText };
-  }, [value, onChange, onPasteText]);
+    latest.current = { value, onChange, onPasteText, slashItems };
+  }, [value, onChange, onPasteText, slashItems]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -134,7 +161,8 @@ export function MarkdownInput(props: MarkdownInputProps) {
       if (docChanged) latest.current.onChange(state.doc.toString());
     });
     const paste = readWholeText((text) => latest.current.onPasteText?.(text) ?? false);
-    const extensions = [...createExtensions({ label, hintId }), report, paste];
+    const slash = slashMenu(() => [...BLOCK_ITEMS, ...latest.current.slashItems]);
+    const extensions = [...createExtensions({ label, hintId }), report, paste, slash];
     const createState = (doc: string) => EditorState.create({ doc, extensions });
     const state = createState(latest.current.value);
     const view = new EditorView({ state, parent: container.current });
@@ -153,11 +181,17 @@ export function MarkdownInput(props: MarkdownInputProps) {
     view.setState(createState(value));
   }, [value]);
 
-  useImperativeHandle(handleRef, () => ({
-    run: (command) => viewRef.current && createHandle(viewRef.current.view).run(command),
-    insert: (text) => viewRef.current && createHandle(viewRef.current.view).insert(text),
-    goToLine: (line) => viewRef.current && createHandle(viewRef.current.view).goToLine(line),
-  }));
+  useImperativeHandle(handleRef, () => {
+    const withView = <T,>(use: (handle: MarkdownInputHandle) => T): T | null =>
+      viewRef.current && use(createHandle(viewRef.current.view));
+    return {
+      run: (command) => withView((handle) => handle.run(command)),
+      insert: (text) => withView((handle) => handle.insert(text)),
+      goToLine: (line) => withView((handle) => handle.goToLine(line)),
+      selection: () => withView((handle) => handle.selection()),
+      replace: (passage, text) => withView((handle) => handle.replace(passage, text)),
+    };
+  });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -166,7 +200,7 @@ export function MarkdownInput(props: MarkdownInputProps) {
         className="min-h-0 flex-1 -outline-offset-1 outline-ring focus-within:outline-1"
       />
       <p id={hintId} className="px-4 py-1 text-xs text-muted-foreground pointer-coarse:sr-only">
-        Tab indents. Press Esc, then Tab, to leave the editor.
+        Type / to insert. Tab indents. Press Esc, then Tab, to leave the editor.
       </p>
     </div>
   );

@@ -18,7 +18,8 @@ type EditorBarProps = {
 
 function statusText({ article, isDirty }: ArticleForm, isPending: boolean): string {
   if (isPending) return 'Saving...';
-  const place = article.status === 'published' ? 'Published' : 'Draft';
+  const draft = article.isReady ? 'Ready to publish' : 'Draft';
+  const place = article.status === 'published' ? 'Published' : draft;
   return isDirty
     ? `${place}, unsaved changes`
     : `${place}, saved ${formatDateTime(article.updatedAt)}`;
@@ -86,6 +87,15 @@ export function EditorBar({ form, saving, onImport, onTrash }: EditorBarProps) {
               Unpublish
             </DropdownMenuItem>
           </>
+        )}
+        {!isPublished && (
+          <DropdownMenuItem
+            onSelect={() => {
+              run(article.isReady ? 'unmark-ready' : 'mark-ready');
+            }}
+          >
+            {article.isReady ? 'Not ready yet' : 'Mark as ready'}
+          </DropdownMenuItem>
         )}
         <DropdownMenuItem
           onSelect={() => {

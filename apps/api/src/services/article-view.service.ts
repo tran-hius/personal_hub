@@ -8,13 +8,14 @@ import { toMediaView } from './media.service.ts';
 const iso = (date: Date | null) => date?.toISOString() ?? null;
 
 function toListItem(article: ArticleHeader, topicNames: Map<string, string>): ArticleListItem {
-  const { id, type, status, slug, title, version } = article;
+  const { id, type, status, slug, title, isReady, version } = article;
   return {
     id,
     type,
     status,
     slug,
     title,
+    isReady,
     version,
     // Chủ đề vừa bị xóa ở nơi khác thì không có tên, bỏ qua.
     topics: article.topicIds.flatMap((topicId) => {

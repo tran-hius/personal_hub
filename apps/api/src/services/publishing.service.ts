@@ -1,5 +1,6 @@
 import type { AdminArticle } from '@personal-hub/shared';
 import {
+  markReady,
   pinArticle,
   publishArticle,
   unpinArticle,
@@ -44,6 +45,11 @@ export class PublishingService {
     const unpublish = (current: Parameters<typeof unpublishArticle>[0]) =>
       unpublishArticle(current, clock());
     return view.detail(await changes.apply(ref, unpublish, 'article_unpublish'));
+  }
+
+  async markReady(ref: ArticleRef, isReady: boolean): Promise<AdminArticle> {
+    const { changes, view, clock } = this.#dependencies;
+    return view.detail(await changes.apply(ref, (current) => markReady(current, isReady, clock())));
   }
 
   async pin(ref: ArticleRef): Promise<AdminArticle> {

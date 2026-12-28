@@ -13,6 +13,7 @@ import { cn } from '../../components/ui/cn.ts';
 import { MarkdownView } from '../markdown/markdown-view.tsx';
 import { MarkdownInput, type MarkdownInputHandle, type PasteText } from './markdown-input.tsx';
 import { FormatBar } from './format-bar.tsx';
+import type { SlashItem } from './slash-menu.ts';
 import { useInertBackground } from './use-inert-background.ts';
 import { useSettled } from './use-settled.ts';
 
@@ -91,8 +92,11 @@ type MarkdownWorkspaceProps = {
   label: string;
   references?: Reference[];
   tools?: ReactNode;
+  slashItems?: SlashItem[];
   /** Trạng thái lưu và lỗi. Toàn màn hình che mất phần còn lại của trang nên phải hiện lại ở đây. */
   statusBar: ReactNode;
+  /** Lời báo của các nút trong `tools`, đứng ngay dưới chúng để toàn màn hình vẫn thấy. */
+  notice?: ReactNode;
   inputRef?: Ref<MarkdownInputHandle>;
 };
 
@@ -120,6 +124,13 @@ function useVisibleInput(handle: Ref<MarkdownInputHandle> | undefined, show: () 
       goToLine: (line) => {
         whenVisible((visible) => {
           visible.goToLine(line);
+        });
+      },
+      // Ô soạn đang ẩn vẫn nhớ đoạn đã chọn.
+      selection: () => input.current?.selection() ?? null,
+      replace: (passage, text) => {
+        whenVisible((visible) => {
+          visible.replace(passage, text);
         });
       },
     };
@@ -158,6 +169,7 @@ export function MarkdownWorkspace(props: MarkdownWorkspaceProps) {
         }}
         tools={tools}
       />
+      <div className="border-b p-3 empty:hidden">{props.notice}</div>
       <div className={cn('grid min-h-0 flex-1', mode === 'split' && 'md:grid-cols-2')}>
         <div className={cn('flex min-h-0 flex-col', mode === 'preview' && 'hidden')}>
           <FormatBar onRun={(command) => input.current?.run(command)} />
@@ -165,6 +177,7 @@ export function MarkdownWorkspace(props: MarkdownWorkspaceProps) {
             value={value}
             onChange={onChange}
             {...(props.onPasteText && { onPasteText: props.onPasteText })}
+            {...(props.slashItems && { slashItems: props.slashItems })}
             label={label}
             handleRef={input}
           />

@@ -27,6 +27,7 @@ import { PublicContentService } from './services/public-content.service.ts';
 import { PublishCheckService } from './services/publish-check.service.ts';
 import { PublishingService } from './services/publishing.service.ts';
 import { RevisionService } from './services/revision.service.ts';
+import { RewriteService } from './services/rewrite.service.ts';
 import { SeriesService } from './services/series.service.ts';
 import { SettingsService } from './services/settings.service.ts';
 import { SiteBuildService } from './services/site-build.service.ts';
@@ -156,6 +157,7 @@ function createAssistant(
     assistantKey,
     skills,
     plugins,
+    rewrite: new RewriteService(logger),
     assistant: new AssistantService({ key: assistantKey, skills, toolbox, logger, clock }),
   };
 }

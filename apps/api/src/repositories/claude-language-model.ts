@@ -94,8 +94,10 @@ const toBody = (model: string, { instructions, turns, tools, effort }: ModelRequ
   stream: true,
   // Dấu ở đây tính cả phần mô tả công cụ, vì phần đó đứng trước.
   system: [{ type: 'text', text: instructions, ...CACHED }],
-  tools: tools.map(({ name, description, input }) => {
-    return { name, description, input_schema: z.toJSONSchema(input, { io: 'input' }) };
+  ...(tools.length > 0 && {
+    tools: tools.map(({ name, description, input }) => {
+      return { name, description, input_schema: z.toJSONSchema(input, { io: 'input' }) };
+    }),
   }),
   messages: withCacheMark(turns.map(toMessage)),
 });

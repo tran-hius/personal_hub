@@ -22,10 +22,14 @@ const ACTION_LABELS: Record<ArticleAction, string> = {
   unpublish: 'Unpublish',
   pin: 'Pin to top',
   unpin: 'Unpin',
+  'mark-ready': 'Mark as ready',
+  'unmark-ready': 'Not ready yet',
 };
 
-const actionsFor = ({ status, pinned }: ArticleListItem): ArticleAction[] =>
-  status === 'draft' ? ['publish'] : [pinned ? 'unpin' : 'pin', 'unpublish'];
+const actionsFor = ({ status, pinned, isReady }: ArticleListItem): ArticleAction[] =>
+  status === 'draft'
+    ? ['publish', isReady ? 'unmark-ready' : 'mark-ready']
+    : [pinned ? 'unpin' : 'pin', 'unpublish'];
 
 type Colors = ReadonlyMap<string, string>;
 

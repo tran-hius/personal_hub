@@ -30,6 +30,7 @@ export default [
     index('pages/admin/overview.tsx'),
     route('articles', 'pages/admin/articles.tsx'),
     route('articles/:id', 'pages/admin/article-editor.tsx'),
+    route('board', 'pages/admin/board.tsx'),
     route('ideas', 'pages/admin/ideas.tsx'),
     route('topics', 'pages/admin/topics.tsx'),
     route('series', 'pages/admin/series.tsx'),

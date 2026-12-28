@@ -79,7 +79,7 @@ const adminControllers = (services: Container): AdminControllers => ({
   activity: new ActivityController(services.audit, services.deviceSessions),
   stats: new StatsController(services.stats),
   security: new SecurityController(services.security),
-  assistant: new AssistantController(services.assistant, services.deviceSessions),
+  assistant: new AssistantController(services),
   assistantSettings: createSettingsControllers(services),
 });
 

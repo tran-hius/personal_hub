@@ -1,9 +1,4 @@
-import type {
-  AskAssistantInput,
-  AssistantEvent,
-  AssistantFailure,
-  AssistantStatus,
-} from '@personal-hub/shared';
+import type { AskAssistantInput, AssistantEvent, AssistantStatus } from '@personal-hub/shared';
 import {
   LanguageModelError,
   type LanguageModel,
@@ -16,6 +11,7 @@ import type { Clock } from '../types/clock.ts';
 import { AppError } from '../utils/app-error.ts';
 import type { AssistantKeyService } from './assistant-key.service.ts';
 import type { SkillService } from './skill.service.ts';
+import { explainFailure, failure } from './news-writing/assistant-failure.ts';
 import { FoundLinks } from './news-writing/found-links.ts';
 import { instructionsFor, toTurns } from './news-writing/instructions.ts';
 import { normalizeUrl } from './news-writing/research-tools.ts';
@@ -27,29 +23,6 @@ const MAX_STEPS = 10;
 /** Một yêu cầu có thể gọi nhiều công cụ cùng lúc, và mọi kết quả đều được gửi lại ở các bước sau. */
 const MAX_TOOL_CALLS = 20;
 const LINK = /https:\/\/[^\s<>"'`\]]+/g;
-
-const MESSAGES: Record<AssistantFailure, string> = {
-  quota: "You've reached the AI service's limit for now. Try again later, or choose another model.",
-  daily_quota:
-    "You've used up today's free requests for this model. Choose another model below the message box: each one has its own limit. This one comes back after midnight in California.",
-  not_free:
-    "This model isn't part of Google's free plan. Choose a Flash model below the message box, or turn on billing at Google AI Studio.",
-  busy: 'This model is too busy to answer right now. Choose another one below the message box, or try again in a few minutes.',
-  billing:
-    'Your account at the AI service is out of credit or at its spend limit. Add credit there, or choose another service on the AI writer page.',
-  key: 'The AI service rejected the API key. Enter it again on the AI writer page.',
-  model: "The AI service doesn't have this model. Choose another one on the AI writer page.",
-  blocked: 'The AI service refused to answer this. Try asking in another way.',
-  too_long: 'The answer was too long and got cut off. Ask for a shorter part.',
-  unavailable: "The AI service didn't respond. Please try again.",
-  session: 'You need to sign in again.',
-  too_many_steps: 'This took too many steps. Ask for a smaller part.',
-};
-const failure = (reason: AssistantFailure): AssistantEvent => ({
-  type: 'error',
-  reason,
-  message: MESSAGES[reason],
-});
 
 export type Caller = {
   model: LanguageModel;
@@ -127,7 +100,7 @@ export class AssistantService {
         toolCalls: 0,
       });
     } catch (error) {
-      if (!signal.aborted) yield this.#explain(error);
+      if (!signal.aborted) yield explainFailure(error, this.#dependencies.logger);
     }
   }
 
@@ -193,11 +166,5 @@ export class AssistantService {
       results.push({ call, output });
     }
     run.turns.push({ role: 'tools', results });
-  }
-
-  #explain(error: unknown): AssistantEvent {
-    if (error instanceof AppError && error.code === 'UNAUTHENTICATED') return failure('session');
-    this.#dependencies.logger.error({ err: error }, 'trợ lý không trả lời được');
-    return failure(error instanceof LanguageModelError ? error.reason : 'unavailable');
   }
 }

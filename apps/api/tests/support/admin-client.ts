@@ -23,7 +23,7 @@ import request, { type Response } from 'supertest';
 import type { createTestApp } from './test-app.ts';
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
-type Action = 'publish' | 'unpublish' | 'pin' | 'unpin';
+type Action = 'publish' | 'unpublish' | 'pin' | 'unpin' | 'mark-ready' | 'unmark-ready';
 
 export const errorOf = (response: Response): ErrorResponse['error'] =>
   (errorResponseSchema.parse(response.body) as ErrorResponse).error;

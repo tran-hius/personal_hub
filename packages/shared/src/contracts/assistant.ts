@@ -48,6 +48,17 @@ export const askAssistantSchema = z.strictObject({
   effort: aiEffortSchema.nullable(),
 });
 
+/** Sửa một đoạn đang chọn, hoặc gợi ý tiêu đề và mô tả cho cả bài. */
+const rewriteOf = <T extends string>(tasks: readonly [T, ...T[]], maxLength: number) =>
+  z.strictObject({ task: z.enum(tasks), text: z.string().trim().min(1).max(maxLength) });
+
+export const MAX_PASSAGE_LENGTH = 10_000;
+export const MAX_POST_LENGTH = 60_000;
+export const rewriteSchema = z.union([
+  rewriteOf(['shorten', 'simplify', 'proofread'], MAX_PASSAGE_LENGTH),
+  rewriteOf(['titles', 'excerpt'], MAX_POST_LENGTH),
+]);
+
 export const assistantStatusSchema = z.strictObject({
   isReady: z.boolean(),
   model: z.string().nullable(),
@@ -92,6 +103,8 @@ export type AssistantDraft = z.infer<typeof assistantDraftSchema>;
 export type AssistantContext = z.infer<typeof assistantContextSchema>;
 export type AssistantMessage = z.infer<typeof assistantMessageSchema>;
 export type AskAssistantInput = z.infer<typeof askAssistantSchema>;
+export type RewriteInput = z.infer<typeof rewriteSchema>;
+export type RewriteTask = RewriteInput['task'];
 export type AssistantStatus = z.infer<typeof assistantStatusSchema>;
 export type AssistantFailure = z.infer<typeof assistantFailureSchema>;
 export type AssistantEvent = z.infer<typeof assistantEventSchema>;

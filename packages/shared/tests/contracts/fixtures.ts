@@ -44,6 +44,7 @@ export const articleListItem = {
   title: '',
   topics: [{ id: OTHER_ID, name: 'Học máy' }],
   pinned: false,
+  isReady: false,
   publishedAt: null,
   updatedAt: NOW,
   version: 1,

@@ -34,6 +34,7 @@ const LIMITS: CallLimit[] = [
   { path: '/api/admin', limit: 300, windowMs: MINUTE_MS },
   { path: '/api/admin/media/signature', limit: 30, windowMs: MINUTE_MS },
   { path: '/api/admin/assistant/messages', limit: 30, windowMs: MINUTE_MS },
+  { path: '/api/admin/assistant/rewrite', limit: 30, windowMs: MINUTE_MS },
   // Mỗi lần thử khóa là một lần gọi tới dịch vụ AI.
   { path: '/api/admin/assistant/settings/accounts', limit: 20, windowMs: MINUTE_MS },
   // Phần lớn các việc này phải so mật khẩu, tốn 19 MB mỗi lần.

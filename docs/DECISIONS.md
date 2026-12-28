@@ -68,6 +68,7 @@
 | ADR-057 | Đăng nhập 2 lớp bằng mã 6 số, tự viết, mặc định tắt | PROPOSED |
 | ADR-058 | Mã đăng nhập qua email là lớp thứ hai, không thay mật khẩu | FINAL, phần kỹ thuật PROPOSED |
 | ADR-059 | Ghi chú là một loại bài, ảnh bìa vẽ trong trình duyệt | PROPOSED |
+| ADR-060 | Menu `/` và kéo thả tự viết, AI sửa chữ đi đường riêng không có công cụ | PROPOSED |
 
 ---
 
@@ -634,4 +635,18 @@
   - Trong trình duyệt: phải bấm một nút, nhưng xem được ảnh trước khi đăng.
 - **Final Decision:** ghi chú là loại bài `note`. Ảnh bìa vẽ bằng canvas khi bấm nút, dùng đúng các đường đồi núi của trang chủ. Tự lưu chỉ áp dụng cho bài nháp.
 - **Reasoning:** không thêm thư viện, và không có đường nào đưa phần viết dở của bài đã đăng ra công khai.
+- **Approval Status:** PROPOSED, 29/12/2026, bạn bảo làm luôn, chờ bạn dùng thử
+
+### ADR-060: Menu `/` và kéo thả tự viết, AI sửa chữ đi đường riêng không có công cụ
+- **Context:** đợt 4 cần menu chèn nhanh, nhờ AI sửa đoạn đang chọn, và bảng theo dõi bài.
+- **Available Options:**
+  - Menu `/`: gói `@codemirror/autocomplete`; tự viết bằng `@codemirror/view` có sẵn.
+  - Kéo thả: thêm thư viện; kéo thả có sẵn của trình duyệt cùng một menu.
+  - AI: dùng lại khung chat; một API riêng cho việc sửa chữ.
+- **Pros and Cons:**
+  - Gói autocomplete có sẵn nhiều thứ nhưng phải thêm phụ thuộc. Tự viết thì khoảng 200 dòng, phải tự lo phím tắt và trình đọc màn hình.
+  - Kéo thả của trình duyệt không chạy trên điện thoại và bàn phím, nên bắt buộc có thêm menu **Move to**.
+  - Khung chat có công cụ đọc web và đọc bài. Đoạn chữ dán từ nơi khác có thể chứa câu ra lệnh cho AI, nên việc sửa chữ không được có công cụ nào.
+- **Final Decision:** tự viết menu `/`, kéo thả có sẵn của trình duyệt cùng menu, và API `/assistant/rewrite` không có công cụ. AI không bao giờ tự thay chữ.
+- **Reasoning:** không thêm thư viện, và giữ nguyên tắc AI không được tự sửa hay đăng bài.
 - **Approval Status:** PROPOSED, 29/12/2026, bạn bảo làm luôn, chờ bạn dùng thử

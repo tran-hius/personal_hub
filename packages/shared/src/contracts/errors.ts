@@ -48,6 +48,7 @@ export const ERRORS = {
   },
   ARTICLE_IN_TRASH: { status: 409, details: noDetails },
   ARTICLE_NOT_IN_TRASH: { status: 409, details: noDetails },
+  ARTICLE_ALREADY_PUBLISHED: { status: 409, details: noDetails },
   ARTICLE_NOT_PUBLISHED: { status: 409, details: noDetails },
   SLUG_TAKEN: { status: 409, details: noDetails },
   SLUG_LOCKED: { status: 409, details: noDetails },

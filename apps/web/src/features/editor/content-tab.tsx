@@ -1,13 +1,16 @@
-import type { Media } from '@personal-hub/shared';
+import type { Media, Reference } from '@personal-hub/shared';
 import { FileUp, ImagePlus } from 'lucide-react';
 import { useState, type ReactNode, type RefObject } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import { plural } from '../../components/plural.ts';
 import { Notice } from '../../components/notice.tsx';
 import { ImageDialog } from '../media/image-dialog.tsx';
+import { AiMenu } from './ai-menu.tsx';
+import { AiNotice, type AiNote } from './ai-notice.tsx';
 import { isWholeFile, parseMarkdownFile } from './markdown-file.ts';
 import type { MarkdownInputHandle } from './markdown-input.tsx';
 import { MarkdownWorkspace } from './markdown-workspace.tsx';
+import type { SlashItem } from './slash-menu.ts';
 import type { ArticleForm } from './use-article-form.ts';
 
 /** Dấu ngoặc trong mô tả sẽ làm hỏng cú pháp ảnh của Markdown. */
@@ -16,6 +19,17 @@ const toMarkdownImage = ({ alt, url }: Media) => `![${alt.replace(/[[\]\\]/g, '\
 const QUIET_INPUT =
   // Chiều cao tự theo chữ, nên thanh cuộn chỉ hiện nhầm vì chiều cao dòng có số lẻ.
   'w-full resize-none border-0 bg-transparent [field-sizing:content] supports-[field-sizing:content]:overflow-hidden placeholder:text-muted-foreground';
+
+/** Trích nguồn đứng được giữa câu, nên có trong menu `/` ở mọi chỗ. */
+const toCitation = ({ key, title }: Reference): SlashItem => ({
+  label: `Cite: ${title}`,
+  keywords: `trích nguồn source ${key}`,
+  isInline: true,
+  run: (view) => {
+    view.dispatch(view.state.replaceSelection(`[@${key}]`));
+    return true;
+  },
+});
 
 type ContentTabProps = {
   form: ArticleForm;
@@ -79,6 +93,18 @@ export function ContentTab({ form, inputRef, statusBar, onImport }: ContentTabPr
   const { fields, setField } = form;
   const [isUploading, setIsUploading] = useState(false);
   const [pasted, setPasted] = useState<string | null>(null);
+  const [aiNote, setAiNote] = useState<AiNote | null>(null);
+  const slashItems = [
+    ...fields.references.map(toCitation),
+    {
+      label: 'Image',
+      keywords: 'ảnh hình picture',
+      run: () => {
+        setIsUploading(true);
+        return true;
+      },
+    },
+  ];
   return (
     <div className="grid gap-4">
       {fields.type !== 'note' && <Headline {...form} />}
@@ -89,8 +115,11 @@ export function ContentTab({ form, inputRef, statusBar, onImport }: ContentTabPr
         references={fields.references}
         inputRef={inputRef}
         statusBar={statusBar}
+        notice={aiNote && <AiNotice note={aiNote} form={form} />}
+        slashItems={slashItems}
         onChange={(content) => {
           setPasted(null);
+          setAiNote(null);
           setField('content', content);
         }}
         onPasteText={(text) => {
@@ -100,6 +129,7 @@ export function ContentTab({ form, inputRef, statusBar, onImport }: ContentTabPr
         }}
         tools={
           <>
+            <AiMenu form={form} inputRef={inputRef} onNote={setAiNote} />
             <Button variant="ghost" size="sm" onClick={onImport}>
               <FileUp /> Import .md
             </Button>

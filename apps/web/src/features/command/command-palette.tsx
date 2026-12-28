@@ -18,6 +18,7 @@ type Command = { id: string; label: string; hint: string; run: () => void };
 const PAGES = [
   { to: '/admin', label: 'Overview' },
   { to: '/admin/articles', label: 'Posts' },
+  { to: '/admin/board', label: 'Board' },
   { to: '/admin/ideas', label: 'Ideas' },
   { to: '/admin/topics', label: 'Topics' },
   { to: '/admin/series', label: 'Series' },

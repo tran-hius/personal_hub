@@ -14,6 +14,7 @@ import {
 import { Button } from '../../components/ui/button.tsx';
 import { ActionMenu } from '../../components/action-menu.tsx';
 import { DropdownMenuItem } from '../../components/ui/dropdown-menu.tsx';
+import { INSERT_BLOCKS } from './insert-items.ts';
 import * as commands from './markdown-commands.ts';
 
 const FORMATS: { label: string; Icon: LucideIcon; command: commands.EditorCommand }[] = [
@@ -27,16 +28,6 @@ const FORMATS: { label: string; Icon: LucideIcon; command: commands.EditorComman
   { label: 'List', Icon: List, command: commands.BULLETS },
   { label: 'Checklist', Icon: ListTodo, command: commands.CHECKLIST },
 ];
-const BLOCKS = [
-  { label: 'Callout', command: commands.CALLOUT },
-  { label: 'Comparison cards', command: commands.CARDS },
-  { label: 'Copyable prompt', command: commands.PROMPT_BLOCK },
-  { label: 'Code block', command: commands.CODE_BLOCK },
-  { label: 'Formula', command: commands.FORMULA },
-  { label: 'Table', command: commands.TABLE },
-  { label: 'Diagram', command: commands.DIAGRAM },
-];
-
 /** Các nút định dạng Markdown. Bấm lần nữa thì bỏ định dạng. */
 export const FormatBar = ({ onRun }: { onRun: (command: commands.EditorCommand) => void }) => (
   <div
@@ -65,13 +56,13 @@ export const FormatBar = ({ onRun }: { onRun: (command: commands.EditorCommand) 
         </Button>
       }
     >
-      {BLOCKS.map(({ label, command }) => (
+      {INSERT_BLOCKS.map(({ label, run }) => (
         <DropdownMenuItem
           key={label}
           onSelect={() => {
             // Đợi menu đóng hẳn, vì menu trả bàn phím về nút Chèn.
             requestAnimationFrame(() => {
-              onRun(command);
+              onRun(run);
             });
           }}
         >

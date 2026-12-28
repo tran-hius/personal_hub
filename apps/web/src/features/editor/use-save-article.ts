@@ -14,6 +14,15 @@ type SaveAction = ArticleAction | WriteAction;
 type Changes = Omit<UpdateArticleInput, 'version'>;
 
 /**
+ * Phiên bản tăng mà chữ không đổi, ví dụ vừa đánh dấu sẵn sàng hay ghim ở cửa sổ khác, thì lưu tiếp được.
+ * Vừa được đăng ở nơi khác thì không, vì lưu là đưa phần viết dở ra công khai.
+ */
+const isSameText = ({ article, version }: ArticleForm, current: AdminArticle) =>
+  version === article.version &&
+  (current.status === 'draft' || current.status === article.status) &&
+  !hasChanges(toFields(article), toFields(current));
+
+/**
  * Gặp xung đột thì xem thử máy chủ đã có đúng phần vừa gửi chưa. Lần lưu trước tới nơi mà mất câu trả lời
  * thì đó là xung đột với chính mình, không cần hỏi ai.
  */
@@ -25,6 +34,8 @@ async function saveChanges(form: ArticleForm, version: number, changes: Changes)
     if (!isApiError(error, 'VERSION_CONFLICT')) throw error;
     const current = await articlesApi.get(article.id);
     const saved = toFields(current);
+    if (isSameText(form, current))
+      return articlesApi.update(article.id, { version: current.version, ...changes });
     if (hasChanges(saved, { ...saved, ...pickChanges(toFields(article), fields) })) throw error;
     return current;
   }

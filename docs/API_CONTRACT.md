@@ -74,6 +74,7 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | 500 | `INTERNAL_ERROR` | Lỗi ngoài dự kiến. Chi tiết chỉ nằm trong log | `{ requestId }` |
 | 502 | `UPSTREAM_FAILED` | Cloudinary hoặc nơi đăng web không phản hồi | |
 | 409 | `SKILL_NAME_TAKEN` | Trùng tên kỹ năng, không phân biệt hoa thường | |
+| 409 | `ARTICLE_ALREADY_PUBLISHED` | Đánh dấu sẵn sàng cho bài đang đăng | |
 | 409 | `IDEA_LIMIT_REACHED` | Hộp ý tưởng đã đủ 500 ý | |
 | 409 | `SKILL_LIMIT_REACHED` | Vượt 60 kỹ năng, tính cả trong plugin | |
 | 422 | `ASSISTANT_KEY_MISPLACED` | Khóa là của dịch vụ AI kia. Khóa chưa được gửi đi đâu | |
@@ -122,6 +123,8 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | `GET /api/admin/articles/:id/revisions/:revisionId` | | `Revision`. Mở lại là việc của trình soạn: đặt nội dung vào rồi lưu như một lần sửa |
 | `POST /api/admin/articles/:id/publish` | `{ version }` | `AdminArticle` |
 | `POST /api/admin/articles/:id/unpublish` | `{ version }` | `AdminArticle` |
+| `POST /api/admin/articles/:id/mark-ready` | `{ version }` | `AdminArticle`. Đánh dấu viết xong, chờ đăng. Bài đang đăng thì nhận `409 ARTICLE_ALREADY_PUBLISHED` |
+| `POST /api/admin/articles/:id/unmark-ready` | `{ version }` | `AdminArticle` |
 | `POST /api/admin/articles/:id/pin` | `{ version }` | `AdminArticle` |
 | `POST /api/admin/articles/:id/unpin` | `{ version }` | `AdminArticle` |
 | `POST /api/admin/articles/:id/trash` | `{ version }` | `TrashItem` |
@@ -203,6 +206,7 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 |---|---|---|
 | `GET /api/admin/assistant` | | `AssistantStatus` |
 | `POST /api/admin/assistant/messages` | `AskAssistantInput` | Luồng `text/event-stream`, mỗi sự kiện là một `AssistantEvent`. Đường duy nhất trình duyệt gọi thẳng API khi đã lên mạng (ADR-050) |
+| `POST /api/admin/assistant/rewrite` | `{ task, text }`. `shorten`, `simplify`, `proofread` tối đa 10.000 ký tự. `titles`, `excerpt` tối đa 60.000 ký tự | Luồng sự kiện, chỉ có `text`, `error`, `done`. Không có công cụ nào. 30 lần mỗi phút |
 | `GET /api/admin/assistant/settings` | | `AssistantSettings` |
 | `PUT /api/admin/assistant/settings/service` | `{ service }`: `gemini` hoặc `claude` | `AssistantSettings` |
 | `GET /api/admin/assistant/settings/accounts/:service/models` | | Mảng `AssistantModel` mà khóa đang dùng được |
@@ -262,7 +266,7 @@ Nháp lưu được khi còn trống các trường. Gửi `references` hoặc `
 |---|---|
 | `ArticleSummary` | `slug`, `type`, `title`, `excerpt`, `cover` (`Image` hoặc `null`), `topics` (mảng `{ slug, name }`), `pinned`, `publishedAt`, `contentUpdatedAt`, `readingMinutes` |
 | `PublicArticle` | `ArticleSummary` và `content`, `references` |
-| `ArticleListItem` | `id`, `type`, `status`, `slug`, `title`, `topics` (mảng `{ id, name }`), `pinned`, `publishedAt`, `updatedAt`, `version` |
+| `ArticleListItem` | `id`, `type`, `status`, `slug`, `title`, `topics` (mảng `{ id, name }`), `pinned`, `isReady`, `publishedAt`, `updatedAt`, `version` |
 | `AdminArticle` | `ArticleListItem` và `excerpt`, `content`, `cover` (`Media` hoặc `null`), `references`, `slugLocked`, `contentUpdatedAt`, `createdAt` |
 | `RevisionItem` | `id`, `title`, `savedAt` (lúc bản đó từng được lưu) |
 | `Revision` | `RevisionItem` và `excerpt`, `content`, `references` |

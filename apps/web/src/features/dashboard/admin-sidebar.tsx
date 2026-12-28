@@ -2,6 +2,7 @@ import { SITE_NAME } from '@personal-hub/shared';
 import {
   Activity,
   Bell,
+  Columns3,
   Feather,
   FileText,
   Images,
@@ -40,6 +41,7 @@ function useNavItems(): NavItem[] {
   return [
     { to: '/admin', label: 'Overview', Icon: LayoutDashboard },
     { to: '/admin/articles', label: 'Posts', Icon: FileText, count: articles.data?.meta.total },
+    { to: '/admin/board', label: 'Board', Icon: Columns3 },
     { to: '/admin/ideas', label: 'Ideas', Icon: Lightbulb },
     { to: '/admin/topics', label: 'Topics', Icon: Tags, count: topics.data?.length },
     { to: '/admin/series', label: 'Series', Icon: ListOrdered },

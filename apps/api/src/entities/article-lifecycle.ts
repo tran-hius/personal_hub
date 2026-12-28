@@ -22,7 +22,7 @@ export function publishArticle(article: Article, now: Date): Article {
   if (article.status === 'published') return article;
   return withChange(
     article,
-    { status: 'published', publishedAt: article.publishedAt ?? now } as const,
+    { status: 'published', isReady: false, publishedAt: article.publishedAt ?? now } as const,
     now,
   );
 }
@@ -32,6 +32,13 @@ export function unpublishArticle(article: Article, now: Date): Article {
   assertNotInTrash(article);
   if (article.status === 'draft') return article;
   return withChange(article, { status: 'draft', pinnedAt: null } as const, now);
+}
+
+/** Chỉ là dấu để theo dõi. Bài đang đăng thì không còn gì để chờ. */
+export function markReady(article: Article, isReady: boolean, now: Date): Article {
+  assertNotInTrash(article);
+  if (article.status === 'published') throw new AppError('ARTICLE_ALREADY_PUBLISHED');
+  return article.isReady === isReady ? article : withChange(article, { isReady }, now);
 }
 
 export function pinArticle(article: Article, now: Date): Article {

@@ -15,6 +15,7 @@ export const articleOf = (change: Partial<AdminArticle> = {}): AdminArticle => (
   topics: [],
   references: [],
   pinned: false,
+  isReady: false,
   publishedAt: null,
   updatedAt: NOW,
   contentUpdatedAt: NOW,

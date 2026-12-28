@@ -23,13 +23,17 @@ const stateOf = (article: AdminArticle): FormState => ({
 /** Đăng, gỡ, ghim không lưu phần đang viết dở, nên phần đó được giữ lại trên bản mới. */
 function afterAction(current: FormState, next: AdminArticle): FormState {
   const saved = toFields(current.article);
-  const isUpToDate = !hasChanges(saved, current.fields) || next.version === current.version + 1;
+  const latest = toFields(next);
+  const isUpToDate =
+    !hasChanges(saved, current.fields) ||
+    next.version === current.version + 1 ||
+    (current.version === current.article.version && !hasChanges(saved, latest));
   return {
     ...current,
     article: next,
-    // Có người sửa bài ở giữa thì giữ phiên bản cũ, để lần lưu sau vẫn được hỏi giữ bản nào.
+    // Có người sửa chữ của bài ở giữa thì giữ phiên bản cũ, để lần lưu sau vẫn được hỏi giữ bản nào.
     version: isUpToDate ? next.version : current.version,
-    fields: mergeAfterSave(saved, current.fields, toFields(next)),
+    fields: mergeAfterSave(saved, current.fields, latest),
   };
 }
 

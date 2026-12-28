@@ -2,6 +2,7 @@ import type { AdminArticle, UpdateArticleInput } from '@personal-hub/shared';
 import { act as inReact, cleanup, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { assistantApi } from '../src/services/assistant-api.ts';
 import { assistant } from '../src/features/assistant/assistant-store.ts';
 import type { MarkdownInput } from '../src/features/editor/markdown-input.tsx';
 import { ArticleEditor } from '../src/features/editor/article-editor.tsx';
@@ -318,6 +319,39 @@ describe('tự lưu bài nháp', () => {
     expect(api.stored()).toMatchObject({ version: 2, excerpt: 'Mô tả a' });
   });
 
+  test('AC-69: đánh dấu sẵn sàng ở cửa sổ khác thì vẫn lưu tiếp, dấu không mất', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    api.editElsewhere({ isReady: true });
+    await user.type(excerpt(), ' a');
+    await user.click(button('Save'));
+    await saved();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.stored()).toMatchObject({ isReady: true, excerpt: 'Mô tả a' });
+  });
+
+  test('BR-49: vừa được đăng ở nơi khác thì phần viết dở không tự ra công khai', async () => {
+    const api = serve(articleOf());
+    openEditor(articleOf());
+    api.editElsewhere({ status: 'published' });
+    await user.type(excerpt(), ' dở');
+    await screen.findByText(/Autosave is paused/, {}, PATIENT);
+    expect(api.stored().excerpt).toBe('Mô tả');
+  });
+
+  test('BR-49: vừa được gỡ ở nơi khác thì vẫn lưu tiếp, vì bản nháp không ai thấy', async () => {
+    const published = articleOf({ status: 'published', slugLocked: true });
+    const api = serve(published);
+    openEditor(published);
+    api.editElsewhere({ status: 'draft' });
+    await user.type(excerpt(), ' a');
+    await user.click(button('Save'));
+    await waitFor(() => {
+      expect(api.stored().excerpt).toBe('Mô tả a');
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   test('bài đã được đăng ở nơi khác thì hộp thoại nói rõ người đọc sẽ thấy ngay', async () => {
     const api = serve(articleOf());
     openEditor(articleOf());
@@ -393,6 +427,19 @@ describe('gỡ và ghim', () => {
     await user.click(button('Save'));
     await saved();
     expect(api.stored().content).toBe('Content viết dở');
+  });
+
+  test('ghim ở cửa sổ khác rồi gỡ ở đây: chữ không ai sửa nên lưu tiếp, không báo xung đột', async () => {
+    const api = serve(published());
+    openEditor(published());
+    await user.type(content(), ' của mình');
+    api.editElsewhere({ pinned: true });
+    await choose('Unpublish');
+    await screen.findByText('Draft, unsaved changes');
+    await user.click(button('Save'));
+    await saved();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.stored()).toMatchObject({ pinned: true, content: 'Content của mình' });
   });
 
   test('bài đã sửa ở nơi khác: vẫn gỡ được, nhưng lưu phần viết dở thì vẫn hỏi', async () => {
@@ -627,4 +674,38 @@ test('rời trang khi chưa lưu thì hỏi lại', async () => {
   expect(unsavedWork.get()).toBe(false);
   // Rời đi ngay sau khi gõ thì chữ vừa gõ vẫn được giữ.
   expect(localBackup.list(ARTICLE_ID)[0]?.changes).toEqual({ content: 'Content!' });
+});
+
+describe('nhờ AI cho cả bài', () => {
+  test('BR-44: tiêu đề cũ hiện cạnh gợi ý, dùng rồi vẫn lấy lại được', async () => {
+    vi.spyOn(assistantApi, 'rewrite').mockImplementation(async function* () {
+      yield* await Promise.resolve([
+        { type: 'text' as const, delta: 'Tên mới' },
+        { type: 'done' as const },
+      ]);
+    });
+    serve(articleOf());
+    openEditor(articleOf());
+    const title = () => screen.getByLabelText<HTMLTextAreaElement>('Title').value;
+    await user.click(button('AI'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Suggest titles' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('Post');
+    await user.click(await screen.findByLabelText('Tên mới'));
+    await user.click(button('Use this title'));
+    expect(title()).toBe('Tên mới');
+    await user.click(await screen.findByRole('button', { name: 'Undo' }));
+    expect(title()).toBe('Post');
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+
+  test('chưa có chữ thì nhắc ngay trong khung soạn, nên toàn màn hình vẫn thấy', async () => {
+    serve(articleOf());
+    openEditor(articleOf({ content: '' }));
+    await user.click(button('Full screen'));
+    await user.click(button('AI'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Suggest titles' }));
+    const reminder = await screen.findByRole('alert');
+    expect(reminder.closest('.fixed')).not.toBeNull();
+  });
 });

@@ -16,6 +16,8 @@ export type Article = {
   references: Reference[];
   status: ArticleStatus;
   pinnedAt: Date | null;
+  /** Bản nháp đã viết xong, chờ đăng. */
+  isReady: boolean;
   /** Lần đăng đầu tiên. Đã có giá trị thì không đổi nữa, và slug cũng cố định từ đó. */
   publishedAt: Date | null;
   deletedAt: Date | null;
@@ -77,6 +79,7 @@ export function createArticle(id: string, type: ArticleType, now: Date): Article
     references: [],
     status: 'draft',
     pinnedAt: null,
+    isReady: false,
     publishedAt: null,
     deletedAt: null,
     purgeAt: null,

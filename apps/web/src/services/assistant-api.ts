@@ -4,18 +4,19 @@ import {
   type AskAssistantInput,
   type AssistantEvent,
   type AssistantStatus,
+  type RewriteInput,
 } from '@personal-hub/shared';
 import { adminData, withSession } from './admin-request.ts';
 import { ConnectionError } from './connection-error.ts';
 import { openStream } from './http.ts';
 
-async function* ask(body: AskAssistantInput, signal: AbortSignal): AsyncGenerator<AssistantEvent> {
-  const stream = await withSession((token) =>
-    openStream('/admin/assistant/messages', { body, token, signal }),
-  );
+type Question = { path: string; body: AskAssistantInput | RewriteInput; signal: AbortSignal };
+
+async function* stream({ path, body, signal }: Question): AsyncGenerator<AssistantEvent> {
+  const answer = await withSession((token) => openStream(path, { body, token, signal }));
   let isComplete = false;
   try {
-    for await (const data of readServerEvents(stream)) {
+    for await (const data of readServerEvents(answer)) {
       const event = assistantEventSchema.parse(JSON.parse(data));
       isComplete = event.type === 'done' || event.type === 'error';
       yield event;
@@ -29,5 +30,8 @@ async function* ask(body: AskAssistantInput, signal: AbortSignal): AsyncGenerato
 
 export const assistantApi = {
   status: () => adminData<AssistantStatus>('GET', '/assistant'),
-  ask,
+  ask: (body: AskAssistantInput, signal: AbortSignal) =>
+    stream({ path: '/admin/assistant/messages', body, signal }),
+  rewrite: (body: RewriteInput, signal: AbortSignal) =>
+    stream({ path: '/admin/assistant/rewrite', body, signal }),
 };

@@ -358,7 +358,7 @@ Theo [SECURITY_PLAN](SECURITY_PLAN.md) và ADR-054.
 | `admins` | Thêm `twoFactor`: `null` hoặc `{ sealedSecret, recoveryHashes, lastStep, enabledAt }` | Đăng nhập 2 lớp (ADR-057). Khóa đã mã hóa, mã dự phòng chỉ có bản băm. Thiếu trường này là đang tắt |
 | `admins` | `twoFactor.sealedSecret` có thể là `null`: 2 lớp chỉ dùng email. Thêm `emailCodes`: `{ known, strangers }`, mỗi chỗ một mã `{ hash, expiresAt }` | Mã đăng nhập qua email (ADR-058). Máy lạ có chỗ riêng nên không làm hỏng mã của chủ trang |
 | `ideas` | Mới: `text`, `createdAt` | Hộp ý tưởng (ADR-059) |
-| `articles` | `type` có thêm giá trị `note`. Thêm `isAutosaved`, thiếu thì coi là `false` | Ghi chú ngắn, và lịch sử không đầy những bản tự lưu cách nhau vài giây |
+| `articles` | `type` có thêm giá trị `note`. Thêm `isAutosaved`, `isReady`, thiếu thì coi là `false` | Ghi chú ngắn, lịch sử không đầy những bản tự lưu cách nhau vài giây, và cột Ready to publish của trang Board |
 | `settings` | Thêm `nowLearning`, `nowLearningAt` | Mục "Now learning" ở trang chủ. Tự bổ sung cho thiết lập cũ lúc khởi động |
 | `security_alerts` | Mới: `kind`, `severity`, `count`, `firstAt`, `lastAt`, `readAt` | Thông báo bất thường (ADR-056) |
 | `security_counts` | Mới: `hour`, `failedLogins`, `blockedCalls`, `serverErrors` | Con số 24 giờ qua, còn nguyên khi API ngủ dậy |

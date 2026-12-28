@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router';
 import { ideasApi } from '../../services/ideas-api.ts';
 import { useRefreshArticles } from '../articles/use-refresh-articles.ts';
 
-const ideasKey = ['ideas'] as const;
+export const ideasKey = ['ideas'] as const;
 
 export const useIdeas = () => useQuery({ queryKey: ideasKey, queryFn: ideasApi.list });
 
