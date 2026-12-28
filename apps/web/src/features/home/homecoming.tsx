@@ -19,7 +19,7 @@ export function Homecoming() {
           <Link to={sitePaths.posts}>Explore posts</Link>
         </Button>
       </div>
-      <Landscape />
+      <Landscape isRepeat />
     </section>
   );
 }

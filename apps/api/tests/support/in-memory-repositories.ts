@@ -29,6 +29,7 @@ import { InMemoryAssistantConfigRepository } from './in-memory-assistant.ts';
 import { InMemoryArticles, pageOf } from './in-memory-articles.ts';
 import { InMemoryRevisionRepository, InMemoryViewRepository } from './in-memory-insights.ts';
 import {
+  InMemoryGlossaryRepository,
   InMemoryIdeaRepository,
   InMemoryMediaRepository,
   InMemorySeriesRepository,
@@ -282,6 +283,7 @@ export function createInMemoryRepositories() {
   const auditLogs = new InMemoryAuditLogRepository();
   const articles = new InMemoryArticles();
   const ideas = new InMemoryIdeaRepository();
+  const glossary = new InMemoryGlossaryRepository();
   const topics = new InMemoryTopicRepository();
   const series = new InMemorySeriesRepository();
   const media = new InMemoryMediaRepository();
@@ -291,7 +293,17 @@ export function createInMemoryRepositories() {
   const authAttempts = new InMemoryAuthAttemptRepository();
   const knownDevices = new InMemoryKnownDeviceRepository();
   const accountStores = [admins, authAttempts, knownDevices, refreshTokens, auditLogs];
-  const contentStores = [articles, ideas, topics, series, media, settings, revisions, views];
+  const contentStores = [
+    articles,
+    ideas,
+    glossary,
+    topics,
+    series,
+    media,
+    settings,
+    revisions,
+    views,
+  ];
   return {
     admins,
     refreshTokens,
@@ -303,6 +315,7 @@ export function createInMemoryRepositories() {
     articles,
     articleQueries: articles,
     ideas,
+    glossary,
     topics,
     series,
     media,

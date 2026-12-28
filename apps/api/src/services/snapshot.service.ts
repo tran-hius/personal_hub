@@ -2,15 +2,18 @@ import {
   SITE_NAME,
   type PublicArticle,
   type PublicSeries,
+  type PublicTerm,
   type PublicTopic,
   type Snapshot,
 } from '@personal-hub/shared';
 import { readingMinutes } from '@personal-hub/shared/markdown';
 import type { Article } from '../entities/article.ts';
+import type { GlossaryTerm } from '../entities/glossary-term.ts';
 import { isActive, type ActiveMedia } from '../entities/media.ts';
 import type { Series } from '../entities/series.ts';
 import type { Topic } from '../entities/topic.ts';
 import type { ArticleQueries } from '../interfaces/article-queries.ts';
+import type { GlossaryRepository } from '../interfaces/glossary-repository.ts';
 import type { MediaRepository } from '../interfaces/media-repository.ts';
 import type { SeriesRepository } from '../interfaces/series-repository.ts';
 import type { SettingsRepository } from '../interfaces/settings-repository.ts';
@@ -24,6 +27,7 @@ type Dependencies = {
   topics: TopicRepository;
   media: MediaRepository;
   series: SeriesRepository;
+  glossary: GlossaryRepository;
   settings: SettingsRepository;
   transactions: TransactionRunner;
   clock: Clock;
@@ -59,6 +63,12 @@ function toPublicArticle(
     readingMinutes: readingMinutes(content),
   };
 }
+
+const toPublicTerm = ({ term, aliases, definition }: GlossaryTerm): PublicTerm => ({
+  term,
+  aliases,
+  definition,
+});
 
 /** Chủ đề chưa có bài đăng nào thì không công khai, vì tên của nó có thể nói trước về bài chưa đăng. */
 const toPublicTopics = (topics: Topic[], articles: Article[]): PublicTopic[] =>
@@ -112,7 +122,8 @@ export class SnapshotService {
 
   /** Đọc hết trong một transaction, để mọi phần cùng thuộc đúng một phiên bản nội dung. */
   #build(): Promise<Snapshot> {
-    const { queries, topics, media, series, settings, transactions, clock } = this.#dependencies;
+    const { queries, topics, media, series, glossary, settings, transactions, clock } =
+      this.#dependencies;
     return transactions.run(async (transaction) => {
       const { contentVersion, ...site } = await settings.find(transaction);
       const articles = await queries.listPublic(site.defaultSort, transaction);
@@ -128,6 +139,7 @@ export class SnapshotService {
         topics: toPublicTopics(allTopics, articles),
         series: toPublicSeries(await series.list(transaction), articles),
         articles: articles.map((article) => toPublicArticle(article, allTopics, covers)),
+        glossary: (await glossary.list(transaction)).map(toPublicTerm),
       };
     });
   }

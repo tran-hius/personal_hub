@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, test } from 'vitest';
 import { tableOfContents } from '../src/features/markdown/headings.ts';
 import { MarkdownView } from '../src/features/markdown/markdown-view.tsx';
-import { relatedTo } from '../src/features/site/site-data.server.ts';
+import { readNextOf } from '../src/features/site/site-data.server.ts';
 import { sampleSnapshot } from './support/snapshot.ts';
 
 const OWN_IMAGE = `https://res.cloudinary.com/hieu/image/upload/v1/personal-hub/${'a'.repeat(24)}.png`;
@@ -69,7 +69,7 @@ test('mục lục khớp với id trong bài, kể cả khi hai tiêu đề trù
 test('bài đọc tiếp có chung chủ đề và không gồm chính nó', () => {
   for (const article of sampleSnapshot.articles) {
     const own = article.topics.map(({ slug }) => slug);
-    const related = relatedTo(sampleSnapshot, article);
+    const { related } = readNextOf(sampleSnapshot, article);
     expect(related.map(({ slug }) => slug)).not.toContain(article.slug);
     for (const { topics } of related)
       expect(topics.some(({ slug }) => own.includes(slug))).toBe(true);

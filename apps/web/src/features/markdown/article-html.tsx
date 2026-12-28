@@ -3,6 +3,7 @@ import '../../styles/article.css';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { copyFromBlock } from './copy-code.ts';
+import { termHover } from './glossary-term.tsx';
 import { MermaidDiagram } from './mermaid-diagram.tsx';
 
 export const DIAGRAM_ATTRIBUTE = 'data-diagram';
@@ -31,7 +32,12 @@ export function ArticleHtml({ html }: { html: string }) {
   return (
     <>
       {/* HTML này do `renderArticle` tạo từ Markdown đã lọc, không phải do người khác gửi tới. */}
-      <div ref={ref} onClick={copyFromBlock} dangerouslySetInnerHTML={{ __html: html }} />
+      <div
+        ref={ref}
+        onClick={copyFromBlock}
+        {...termHover}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
       {diagrams.map(({ container, source }, index) =>
         createPortal(<MermaidDiagram source={source} />, container, String(index)),
       )}

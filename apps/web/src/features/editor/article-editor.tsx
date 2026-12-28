@@ -1,10 +1,12 @@
-import type { AdminArticle } from '@personal-hub/shared';
+import type { AdminArticle, PublicTerm } from '@personal-hub/shared';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Notice } from '../../components/notice.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/tabs.tsx';
 import { titleOf } from '../articles/title-of.ts';
 import { TrashDialog } from '../articles/trash-dialog.tsx';
 import { ReferenceManager } from '../references/reference-manager.tsx';
+import { GlossaryContext } from '../markdown/markdown-view.tsx';
+import { useGlossary } from '../glossary/use-glossary.ts';
 import { ArticleDetails } from './article-details.tsx';
 import { AutosavePaused } from './autosave-paused.tsx';
 import { ContentTab } from './content-tab.tsx';
@@ -39,6 +41,8 @@ function useSaveShortcut(save: () => void) {
   }, [save]);
 }
 
+const NO_TERMS: PublicTerm[] = [];
+
 type EditorTabsProps = {
   form: ArticleForm;
   tab: TabName;
@@ -52,6 +56,7 @@ type EditorTabsProps = {
 function EditorTabs(props: EditorTabsProps) {
   const { form, tab, onTabChange, inputRef, statusBar, onImport, inContent } = props;
   const { fields, setField, replaceText } = form;
+  const { data: terms = NO_TERMS } = useGlossary();
   return (
     <Tabs
       value={tab}
@@ -68,7 +73,9 @@ function EditorTabs(props: EditorTabsProps) {
         <TabsTrigger value="history">History</TabsTrigger>
       </TabsList>
       <TabsContent value="content" forceMount>
-        <ContentTab form={form} inputRef={inputRef} statusBar={statusBar} onImport={onImport} />
+        <GlossaryContext value={terms}>
+          <ContentTab form={form} inputRef={inputRef} statusBar={statusBar} onImport={onImport} />
+        </GlossaryContext>
       </TabsContent>
       <TabsContent value="details">
         <ArticleDetails {...form} />

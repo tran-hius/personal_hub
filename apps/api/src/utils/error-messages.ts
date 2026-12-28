@@ -10,6 +10,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   TWO_FACTOR_INCORRECT:
     'That code is wrong or was already used. Wait for a new one, then try again.',
   TWO_FACTOR_ALREADY_ON: 'Two-step sign-in is already on.',
+  TERM_TAKEN: 'Another entry already uses this word or spelling.',
+  GLOSSARY_FULL: 'The glossary is full. Delete an entry you no longer need first.',
   IDEA_LIMIT_REACHED: 'The idea box is full. Turn some ideas into drafts, or delete a few.',
   EMAIL_NOT_CONFIGURED: "Email isn't set up on the server yet.",
   TWO_FACTOR_NOT_ON: 'Two-step sign-in is off.',

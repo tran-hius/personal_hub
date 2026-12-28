@@ -1,9 +1,11 @@
+import type { GlossaryTerm } from '../../src/entities/glossary-term.ts';
 import type { Idea } from '../../src/entities/idea.ts';
 import { isActive, type Media } from '../../src/entities/media.ts';
 import { defaultSettings, type SiteSettings } from '../../src/entities/site-settings.ts';
 import type { Series } from '../../src/entities/series.ts';
 import type { Topic } from '../../src/entities/topic.ts';
 import { DuplicateKeyError } from '../../src/interfaces/duplicate-key-error.ts';
+import type { GlossaryRepository } from '../../src/interfaces/glossary-repository.ts';
 import type { IdeaRepository } from '../../src/interfaces/idea-repository.ts';
 import type { MediaQueries } from '../../src/interfaces/media-queries.ts';
 import type {
@@ -108,6 +110,31 @@ export class InMemoryIdeaRepository implements IdeaRepository, Restorable {
   };
 
   delete = (id: string) => Promise.resolve(this.#ideas.delete(id));
+}
+
+export class InMemoryGlossaryRepository implements GlossaryRepository, Restorable {
+  #terms = new Map<string, GlossaryTerm>();
+
+  snapshot = () => {
+    const terms = new Map(this.#terms);
+    return () => {
+      this.#terms = terms;
+    };
+  };
+
+  list = () => Promise.resolve([...this.#terms.values()].sort((a, b) => (a.id < b.id ? -1 : 1)));
+
+  insert = (term: GlossaryTerm) => this.save(term);
+
+  save = (term: GlossaryTerm) => {
+    this.#terms.set(term.id, term);
+    return Promise.resolve();
+  };
+
+  delete = (id: string) => {
+    this.#terms.delete(id);
+    return Promise.resolve();
+  };
 }
 
 export class InMemoryMediaRepository implements MediaRepository, MediaQueries, Restorable {

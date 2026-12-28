@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { publicArticleSchema } from './articles.ts';
+import { termInputSchema } from './glossary.ts';
 import { countSchema, timestampSchema } from './primitives.ts';
 import { publicSeriesSchema } from './series.ts';
 import { siteInfoSchema } from './settings.ts';
@@ -15,6 +16,8 @@ export const snapshotSchema = z
     topics: z.array(publicTopicSchema),
     series: z.array(publicSeriesSchema),
     articles: z.array(publicArticleSchema),
+    /** API đời trước chưa có phần này. */
+    glossary: z.array(termInputSchema).default([]),
   })
   .refine(({ articleCount, articles }) => articleCount === articles.length, {
     path: ['articleCount'],

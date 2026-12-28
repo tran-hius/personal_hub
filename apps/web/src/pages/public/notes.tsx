@@ -1,3 +1,4 @@
+import type { Snapshot } from '@personal-hub/shared';
 import { useLoaderData } from 'react-router';
 import { ArticleHtml } from '../../features/markdown/article-html.tsx';
 import { renderArticle, withAnchorPrefix } from '../../features/markdown/render-article.server.tsx';
@@ -10,12 +11,17 @@ import { sitePaths } from '../../features/site/site-paths.ts';
 import { rememberByInput } from '../../services/remember.ts';
 import { loadSnapshot } from '../../services/snapshot.server.ts';
 
-const toNote = rememberByInput((note: ReturnType<typeof notesOf>[number]) => ({
-  ...toCard(note),
-  html: withAnchorPrefix(renderArticle(note.content, note.references), note.slug),
-}));
+const toNotes = rememberByInput((snapshot: Snapshot) =>
+  notesOf(snapshot).map((note) => ({
+    ...toCard(note),
+    html: withAnchorPrefix(
+      renderArticle(note.content, note.references, snapshot.glossary),
+      note.slug,
+    ),
+  })),
+);
 
-export const loader = async () => notesOf(await loadSnapshot()).map(toNote);
+export const loader = async () => toNotes(await loadSnapshot());
 
 export const meta = () =>
   pageMeta({

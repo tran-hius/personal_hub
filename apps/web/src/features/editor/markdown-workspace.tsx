@@ -13,7 +13,7 @@ import { cn } from '../../components/ui/cn.ts';
 import { MarkdownView } from '../markdown/markdown-view.tsx';
 import { MarkdownInput, type MarkdownInputHandle, type PasteText } from './markdown-input.tsx';
 import { FormatBar } from './format-bar.tsx';
-import type { SlashItem } from './slash-menu.ts';
+import type { SlashItem } from './typed-menu.ts';
 import { useInertBackground } from './use-inert-background.ts';
 import { useSettled } from './use-settled.ts';
 
@@ -93,6 +93,7 @@ type MarkdownWorkspaceProps = {
   references?: Reference[];
   tools?: ReactNode;
   slashItems?: SlashItem[];
+  linkItems?: SlashItem[];
   /** Trạng thái lưu và lỗi. Toàn màn hình che mất phần còn lại của trang nên phải hiện lại ở đây. */
   statusBar: ReactNode;
   /** Lời báo của các nút trong `tools`, đứng ngay dưới chúng để toàn màn hình vẫn thấy. */
@@ -178,6 +179,7 @@ export function MarkdownWorkspace(props: MarkdownWorkspaceProps) {
             onChange={onChange}
             {...(props.onPasteText && { onPasteText: props.onPasteText })}
             {...(props.slashItems && { slashItems: props.slashItems })}
+            {...(props.linkItems && { linkItems: props.linkItems })}
             label={label}
             handleRef={input}
           />

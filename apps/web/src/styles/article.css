@@ -256,3 +256,45 @@
 .hljs-symbol {
   color: var(--link);
 }
+
+/* Thuật ngữ có giải thích: gạch chấm, khác với link là gạch liền và có màu. */
+.term-word {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--link);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+  cursor: help;
+}
+.term-note {
+  inset: auto;
+  position-area: top;
+  position-try-fallbacks: flip-block;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2rem));
+  /* Lề hai bên giữ khung không dính vào mép điện thoại. Trên và dưới thì sát chữ, để đưa chuột vào không bị mất. */
+  margin: 0 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--input);
+  border-radius: 0.5rem;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font: 400 0.9375rem / 1.55 var(--font-sans);
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+/* Trình duyệt chưa biết đặt cạnh chữ thì hiện ở đáy màn hình. */
+@supports not (position-area: top) {
+  .term-note {
+    inset: auto 0 1rem;
+    margin: 0 auto;
+  }
+}
+@media print {
+  .term-word {
+    text-decoration: none;
+  }
+}

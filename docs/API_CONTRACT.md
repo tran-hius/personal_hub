@@ -76,6 +76,8 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | 409 | `SKILL_NAME_TAKEN` | Trùng tên kỹ năng, không phân biệt hoa thường | |
 | 409 | `ARTICLE_ALREADY_PUBLISHED` | Đánh dấu sẵn sàng cho bài đang đăng | |
 | 409 | `IDEA_LIMIT_REACHED` | Hộp ý tưởng đã đủ 500 ý | |
+| 409 | `TERM_TAKEN` | Mục khác của từ điển đã dùng chữ hay cách viết này | |
+| 409 | `GLOSSARY_FULL` | Từ điển đã đủ 200 mục | |
 | 409 | `SKILL_LIMIT_REACHED` | Vượt 60 kỹ năng, tính cả trong plugin | |
 | 422 | `ASSISTANT_KEY_MISPLACED` | Khóa là của dịch vụ AI kia. Khóa chưa được gửi đi đâu | |
 | 422 | `ASSISTANT_KEY_REJECTED` | Dịch vụ AI không nhận khóa vừa nhập | |
@@ -117,6 +119,10 @@ Backend làm theo tài liệu này. Giao diện sau này chỉ dựa vào đây,
 | `POST /api/admin/ideas` | `{ text }`, 1 đến 2.000 ký tự | `201`, `Idea`. Đủ 500 ý thì nhận `409 IDEA_LIMIT_REACHED` |
 | `DELETE /api/admin/ideas/:id` | | `204`. Xóa hẳn, không vào thùng rác |
 | `POST /api/admin/ideas/:id/draft` | | `201`, `AdminArticle`. Bài hiện ra và ý biến mất trong cùng một transaction |
+| `GET /api/admin/glossary` | | Mảng `GlossaryTerm`: `id`, `term`, `aliases`, `definition`. Xếp theo chữ |
+| `POST /api/admin/glossary` | `{ term, aliases, definition }`. Chữ tối đa 60 ký tự, tối đa 8 cách viết khác, giải thích tối đa 300 ký tự | `201`, `GlossaryTerm`. Trùng chữ hay cách viết thì `409 TERM_TAKEN`, đủ 200 mục thì `409 GLOSSARY_FULL` |
+| `PUT /api/admin/glossary/:id` | Như trên | `GlossaryTerm` |
+| `DELETE /api/admin/glossary/:id` | | `204` |
 | `GET /api/admin/articles/:id` | | `AdminArticle` |
 | `PATCH /api/admin/articles/:id` | `version` và các trường của `ArticleInput`, thêm `isAutosave: true` khi trình soạn tự lưu. Đổi phần chữ của bài thì bản đang lưu được cất vào lịch sử | `AdminArticle` |
 | `GET /api/admin/articles/:id/revisions` | | Mảng `RevisionItem`, mới nhất trước, tối đa 30 |
@@ -291,7 +297,7 @@ Nháp lưu được khi còn trống các trường. Gửi `references` hoặc `
 | `Idea` | `id`, `text`, `createdAt` |
 | `Settings` | `defaultSort`, `aboutContent`, `slogan`, `intro`, `nowLearning`, `nowLearningAt` (`null` khi ô trống), `version`, `updatedAt` |
 | `SiteInfo` | `name`, `slogan`, `intro`, `nowLearning`, `nowLearningAt`, `aboutContent`, `defaultSort` |
-| `Snapshot` | `contentVersion`, `generatedAt`, `articleCount`, `site` (`SiteInfo`), `topics` (mảng `PublicTopic`), `series` (mảng `PublicSeries`), `articles` (mảng `PublicArticle` đã sắp đúng thứ tự) |
+| `Snapshot` | `glossary` (mảng `{ term, aliases, definition }`, thiếu thì coi là trống), `contentVersion`, `generatedAt`, `articleCount`, `site` (`SiteInfo`), `topics` (mảng `PublicTopic`), `series` (mảng `PublicSeries`), `articles` (mảng `PublicArticle` đã sắp đúng thứ tự) |
 | `AssistantSettings` | `service`, `accounts` (`gemini` và `claude`, mỗi bên là một `AiAccount`), `plugins` (mảng `WriterPlugin`), `skills` (mảng `WriterSkill`) |
 | `AiAccount` | `keySource` (`saved`, `env` hoặc `null`), `keyHint` (bốn ký tự cuối hoặc `null`), `model` |
 | `WriterPlugin` | `name`, `version` (có thể `null`), `description`, `installedAt` |

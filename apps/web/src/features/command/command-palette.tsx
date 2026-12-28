@@ -22,6 +22,7 @@ const PAGES = [
   { to: '/admin/ideas', label: 'Ideas' },
   { to: '/admin/topics', label: 'Topics' },
   { to: '/admin/series', label: 'Series' },
+  { to: '/admin/glossary', label: 'Glossary' },
   { to: '/admin/media', label: 'Images' },
   { to: '/admin/activity', label: 'Activity' },
   { to: '/admin/security', label: 'Security' },

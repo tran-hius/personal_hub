@@ -7,6 +7,7 @@ import { MongoAssistantConfigRepository } from './mongo-assistant-config-reposit
 import { MongoAuditLogRepository } from './mongo-audit-log-repository.ts';
 import { MongoAuthAttemptRepository } from './mongo-auth-attempt-repository.ts';
 import { MongoEmailCodeRepository } from './mongo-email-code-repository.ts';
+import { MongoGlossaryRepository } from './mongo-glossary-repository.ts';
 import { MongoIdeaRepository } from './mongo-idea-repository.ts';
 import { MongoKnownDeviceRepository } from './mongo-known-device-repository.ts';
 import { MongoMediaQueries } from './mongo-media-queries.ts';
@@ -30,6 +31,7 @@ export function createMongoRepositories(client: MongoClient, db: Db): Repositori
     auditLogs: new MongoAuditLogRepository(db),
     authAttempts: new MongoAuthAttemptRepository(db),
     emailCodes: new MongoEmailCodeRepository(db),
+    glossary: new MongoGlossaryRepository(db),
     ideas: new MongoIdeaRepository(db),
     knownDevices: new MongoKnownDeviceRepository(db),
     media: new MongoMediaRepository(db),

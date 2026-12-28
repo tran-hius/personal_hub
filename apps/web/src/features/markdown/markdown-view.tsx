@@ -1,6 +1,6 @@
 import 'katex/dist/katex.min.css';
 import '../../styles/article.css';
-import type { Reference } from '@personal-hub/shared';
+import type { PublicTerm, Reference } from '@personal-hub/shared';
 import { MARKDOWN_SYNTAX } from '@personal-hub/shared/markdown';
 import {
   createContext,
@@ -25,6 +25,7 @@ import {
   YoutubePlayer,
 } from './article-elements.tsx';
 import { copyFromBlock } from './copy-code.ts';
+import { GlossaryTerm, termHover } from './glossary-term.tsx';
 import { remarkHeadingIds } from './headings.ts';
 import { MermaidDiagram } from './mermaid-diagram.tsx';
 import { ReferenceList } from './reference-list.tsx';
@@ -35,6 +36,7 @@ import { remarkCaptions } from './remark-captions.ts';
 import { remarkCitations } from './remark-citations.ts';
 import { remarkCodeTitles } from './remark-code-titles.ts';
 import { remarkDisplayMath } from './remark-display-math.ts';
+import { remarkGlossary } from './remark-glossary.ts';
 import { remarkYoutube } from './remark-youtube.ts';
 import { SANITIZE_SCHEMA } from './sanitize-schema.ts';
 
@@ -76,6 +78,10 @@ export const LinkContext = createContext<ComponentType<ComponentProps<'a'>>>(Art
 /** Cách hiện ảnh. Khung chat của trợ lý không tải ảnh nào, vì địa chỉ ảnh mang được dữ liệu ra ngoài. */
 export const ImageContext = createContext<ComponentType<ComponentProps<'img'>>>(ArticleImage);
 
+const NO_TERMS: PublicTerm[] = [];
+/** Thuật ngữ được đánh dấu trong bài. Khung chat của trợ lý không có phần này. */
+export const GlossaryContext = createContext(NO_TERMS);
+
 function MarkdownImage({ src, alt }: ComponentProps<'img'>) {
   const Image = use(ImageContext);
   return <Image src={src} alt={alt} />;
@@ -116,6 +122,9 @@ const createComponents = (numbers: Map<string, number>): Components => ({
       {children}
     </Callout>
   ),
+  dfn: ({ node, children }) => (
+    <GlossaryTerm definition={dataOf(node, 'dataDefinition') ?? ''}>{children}</GlossaryTerm>
+  ),
   cite: ({ node }) => {
     const key = dataOf(node, 'dataCitation') ?? '';
     return <CitationMark citationKey={key} number={numbers.get(key)} />;
@@ -130,6 +139,7 @@ export const MarkdownView = memo(function MarkdownView({
   content,
   references = NO_REFERENCES,
 }: MarkdownViewProps) {
+  const terms = use(GlossaryContext);
   const { citations, videos } = useMemo(() => analyzeSafely(content), [content]);
   const ordered = useMemo(() => orderReferences(references, citations), [references, citations]);
   const components = useMemo(
@@ -137,7 +147,7 @@ export const MarkdownView = memo(function MarkdownView({
     [ordered],
   );
   return (
-    <div className="article-body" onClick={copyFromBlock}>
+    <div className="article-body" onClick={copyFromBlock} {...termHover}>
       <RenderBoundary content={content}>
         <Markdown
           remarkPlugins={[
@@ -146,6 +156,7 @@ export const MarkdownView = memo(function MarkdownView({
             ...BLOCK_PLUGINS,
             [remarkCitations, { citations }],
             [remarkYoutube, { videos }],
+            [remarkGlossary, { terms }],
           ]}
           rehypePlugins={REHYPE_PLUGINS}
           components={components}

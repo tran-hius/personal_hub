@@ -184,7 +184,7 @@ apps/web/src/
 ├─ routes.ts     khai báo đường dẫn trang
 ├─ entry.server.tsx  dựng HTML lúc tạo sẵn
 ├─ pages/        public/, admin/ và files/ (sitemap, robots, danh sách để tìm kiếm, số phiên bản)
-├─ features/     site, reading, ideas, board, search, series, dashboard, stats, activity, command, articles, editor, markdown, references, media, topics, trash, settings, auth
+├─ features/     site, reading, ideas, board, glossary, search, series, dashboard, stats, activity, command, articles, editor, markdown, references, media, topics, trash, settings, auth
 ├─ components/   thành phần dùng lại; `ui/` là mã gốc của shadcn
 ├─ services/     gọi API, giữ access token
 └─ styles/       Tailwind, màu, cỡ chữ; `article.css` là kiểu chữ của thân bài

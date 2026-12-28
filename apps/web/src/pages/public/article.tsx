@@ -13,26 +13,28 @@ import { loadPage } from '../../features/site/load-page.server.ts';
 import { NOT_FOUND_META, pageMeta } from '../../features/site/page-meta.ts';
 import { SeriesLabel, SeriesNavigation } from '../../features/site/series-navigation.tsx';
 import { TableOfContents } from '../../features/site/table-of-contents.tsx';
-import { relatedTo, seriesPlaceOf, toCard } from '../../features/site/site-data.server.ts';
+import { readNextOf, seriesPlaceOf, toCard } from '../../features/site/site-data.server.ts';
 import { formatDay } from '../../features/site/site-date.ts';
 import { sitePaths } from '../../features/site/site-paths.ts';
 import { rememberByInput } from '../../services/remember.ts';
 import { recordView } from '../../features/stats/record-view.ts';
 
 /** Không gửi cả nội dung gốc cho người đọc, chỉ gửi HTML đã dựng. */
-const bodyOf = rememberByInput(({ content, references }: PublicArticle) => ({
-  html: renderArticle(content, references),
-  contents: tableOfContents(content),
-}));
+const renderersOf = rememberByInput(({ glossary }: Snapshot) =>
+  rememberByInput(({ content, references }: PublicArticle) => ({
+    html: renderArticle(content, references, glossary),
+    contents: tableOfContents(content),
+  })),
+);
 /** Bài ngắn thì mục lục chỉ thêm rối. */
 const MIN_HEADINGS = 3;
 
 const toPage = (snapshot: Snapshot, article: PublicArticle) => ({
   article: { ...toCard(article), contentUpdatedAt: article.contentUpdatedAt },
-  ...bodyOf(article),
+  ...renderersOf(snapshot)(article),
   intro: snapshot.site.intro,
   hasAbout: snapshot.site.aboutContent.trim() !== '',
-  related: relatedTo(snapshot, article),
+  readNext: readNextOf(snapshot, article),
   series: seriesPlaceOf(snapshot, article.slug),
 });
 
@@ -58,7 +60,7 @@ function ArticleHeader({ article, series }: ArticleHeaderProps) {
   const updatedDay = formatDay(contentUpdatedAt);
   return (
     <header className="mb-10 grid grid-cols-1 gap-5">
-      {series && <SeriesLabel place={series} />}
+      {series && <SeriesLabel place={series} article={article.slug} />}
       {/* Tên và mô tả của ghi chú lấy từ chính nội dung, nên hiện ra là lặp lại. */}
       <h1
         className={cn(
@@ -115,7 +117,7 @@ export default function ArticlePage() {
           <ArticleHtml key={slug} html={html} />
         </div>
         {series && <SeriesNavigation place={series} />}
-        <ArticleEnd intro={page.intro} hasAbout={page.hasAbout} related={page.related} />
+        <ArticleEnd intro={page.intro} hasAbout={page.hasAbout} {...page.readNext} />
       </article>
     </div>
   );

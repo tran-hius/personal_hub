@@ -69,7 +69,7 @@
   bottom: 22%;
   fill: #0d2947;
 }
-.ridge-pine {
+.ridge-meadow {
   bottom: 6%;
   fill: #061b34;
 }
@@ -290,7 +290,7 @@
   .ascent .ridge-far {
     transform: translateY(calc(var(--rise) * 150svh));
   }
-  .ascent .ridge-pine {
+  .ascent .ridge-meadow {
     transform: translateY(calc(var(--rise) * 230svh));
   }
   .ascent .ridge-near {
@@ -312,7 +312,7 @@
   .homecoming .ridge-far {
     transform: translateY(calc((1 - var(--p)) * 14svh));
   }
-  .homecoming .ridge-pine {
+  .homecoming .ridge-meadow {
     transform: translateY(calc((1 - var(--p)) * 30svh));
   }
   .homecoming .ridge-near {

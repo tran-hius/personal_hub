@@ -1,5 +1,5 @@
 import * as commands from './markdown-commands.ts';
-import type { SlashItem } from './slash-menu.ts';
+import type { SlashItem } from './typed-menu.ts';
 
 /** Các khối của nút Insert. Menu `/` cũng dùng danh sách này. */
 export const INSERT_BLOCKS: SlashItem[] = [

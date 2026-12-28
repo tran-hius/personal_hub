@@ -11,9 +11,9 @@ export const CONTENT_COLLECTIONS = [
 ] as const;
 /**
  * Khôi phục chỉ thêm những dòng còn thiếu, không thay cả bảng: nhật ký để không mất dấu những gì đã làm,
- * ý tưởng vì file sao lưu cũ không có, mà thay bằng danh sách trống là mất hết.
+ * ý tưởng và từ điển vì file sao lưu cũ không có, mà thay bằng danh sách trống là mất hết.
  */
-export const MERGED_COLLECTIONS = ['audit_logs', 'ideas'] as const;
+export const MERGED_COLLECTIONS = ['audit_logs', 'ideas', 'glossary'] as const;
 export const BACKUP_COLLECTIONS = [...CONTENT_COLLECTIONS, ...MERGED_COLLECTIONS] as const;
 
 export type BackupCollection = (typeof BACKUP_COLLECTIONS)[number];

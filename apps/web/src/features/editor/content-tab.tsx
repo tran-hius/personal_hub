@@ -1,16 +1,18 @@
-import type { Media, Reference } from '@personal-hub/shared';
+import type { ArticleListItem, Media, Reference } from '@personal-hub/shared';
 import { FileUp, ImagePlus } from 'lucide-react';
 import { useState, type ReactNode, type RefObject } from 'react';
 import { Button } from '../../components/ui/button.tsx';
 import { plural } from '../../components/plural.ts';
 import { Notice } from '../../components/notice.tsx';
+import { usePublishedArticles } from '../articles/article-lists.ts';
 import { ImageDialog } from '../media/image-dialog.tsx';
 import { AiMenu } from './ai-menu.tsx';
 import { AiNotice, type AiNote } from './ai-notice.tsx';
 import { isWholeFile, parseMarkdownFile } from './markdown-file.ts';
 import type { MarkdownInputHandle } from './markdown-input.tsx';
 import { MarkdownWorkspace } from './markdown-workspace.tsx';
-import type { SlashItem } from './slash-menu.ts';
+import { LINK_TO_POST, postLinkItems } from './post-link-items.ts';
+import type { SlashItem } from './typed-menu.ts';
 import type { ArticleForm } from './use-article-form.ts';
 
 /** Dấu ngoặc trong mô tả sẽ làm hỏng cú pháp ảnh của Markdown. */
@@ -30,6 +32,8 @@ const toCitation = ({ key, title }: Reference): SlashItem => ({
     return true;
   },
 });
+
+const NO_ARTICLES: ArticleListItem[] = [];
 
 type ContentTabProps = {
   form: ArticleForm;
@@ -94,7 +98,10 @@ export function ContentTab({ form, inputRef, statusBar, onImport }: ContentTabPr
   const [isUploading, setIsUploading] = useState(false);
   const [pasted, setPasted] = useState<string | null>(null);
   const [aiNote, setAiNote] = useState<AiNote | null>(null);
+  const { data: published = NO_ARTICLES } = usePublishedArticles();
+  const linkItems = postLinkItems(published, form.article.id);
   const slashItems = [
+    ...(linkItems.length > 0 ? [LINK_TO_POST] : []),
     ...fields.references.map(toCitation),
     {
       label: 'Image',
@@ -117,6 +124,7 @@ export function ContentTab({ form, inputRef, statusBar, onImport }: ContentTabPr
         statusBar={statusBar}
         notice={aiNote && <AiNotice note={aiNote} form={form} />}
         slashItems={slashItems}
+        linkItems={linkItems}
         onChange={(content) => {
           setPasted(null);
           setAiNote(null);

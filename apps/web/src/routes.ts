@@ -34,6 +34,7 @@ export default [
     route('ideas', 'pages/admin/ideas.tsx'),
     route('topics', 'pages/admin/topics.tsx'),
     route('series', 'pages/admin/series.tsx'),
+    route('glossary', 'pages/admin/glossary.tsx'),
     route('media', 'pages/admin/media.tsx'),
     route('activity', 'pages/admin/activity.tsx'),
     route('security', 'pages/admin/security.tsx'),

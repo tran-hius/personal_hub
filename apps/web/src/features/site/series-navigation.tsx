@@ -1,17 +1,23 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { cn } from '../../components/ui/cn.ts';
+import { SeriesBar } from './series-progress.tsx';
 import type { SeriesPlace } from './site-data.server.ts';
 import { sitePaths } from './site-paths.ts';
 
-/** Dòng ở đầu bài, cho biết bài là phần nào của chuỗi nào. */
-export const SeriesLabel = ({ place: { slug, name, part, total } }: { place: SeriesPlace }) => (
-  <p className="text-sm wrap-anywhere text-muted-foreground">
-    Part {part} of {total} in{' '}
-    <Link to={sitePaths.oneSeries(slug)} className="text-link hover:underline">
-      {name}
-    </Link>
-  </p>
+type SeriesLabelProps = { place: SeriesPlace; article: string };
+
+/** Ở đầu bài: bài là phần nào của chuỗi nào, và những phần người đọc đã đọc. */
+export const SeriesLabel = ({ place: { slug, name, part, steps }, article }: SeriesLabelProps) => (
+  <nav aria-label="Series parts" className="grid gap-1">
+    <p className="text-sm wrap-anywhere text-muted-foreground">
+      Part {part} of {steps.length} in{' '}
+      <Link to={sitePaths.oneSeries(slug)} className="text-link hover:underline">
+        {name}
+      </Link>
+    </p>
+    <SeriesBar steps={steps} slug={article} />
+  </nav>
 );
 
 type StepProps = { step: NonNullable<SeriesPlace['next']>; isNext: boolean };

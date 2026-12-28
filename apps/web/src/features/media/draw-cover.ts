@@ -1,5 +1,5 @@
 import { SITE_NAME } from '@personal-hub/shared';
-import { FAR_RIDGE, NEAR_HILL, PINE_RIDGE } from '../home/landscape-paths.ts';
+import { FAR_RIDGE, NEAR_HILL, MEADOW_RIDGE } from '../home/landscape-paths.ts';
 import { SIDE_PEAKS, TALL_PEAK } from '../home/mountain-paths.ts';
 import { fitTitle } from './fit-title.ts';
 
@@ -46,7 +46,7 @@ function paintForest(context: CanvasRenderingContext2D): void {
     [TALL_PEAK, '#134064', 55],
     [SIDE_PEAKS, '#0f3251', 55],
     [FAR_RIDGE, '#0d2947', 55],
-    [PINE_RIDGE, '#061b34', 15],
+    [MEADOW_RIDGE, '#061b34', 15],
     [NEAR_HILL, '#010b1a', 0],
   ];
   for (const [path, color, lift] of layers) {

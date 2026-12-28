@@ -69,4 +69,4 @@ Bình luận, tài khoản người đọc, bản tin email: phải trông nom m
 
 - Bỏ **Start here**, theo yêu cầu của bạn.
 - Bạn bảo làm luôn, nên thứ tự các đợt và Notes giữ như đề xuất. **(mình chọn)**
-- Chi tiết: [spec đợt 1, 2, 3](../specs/2026-12-29-viet-nhanh-va-trang-chu.md), [spec đợt 4](../specs/2026-12-29-tro-thu-khi-viet.md).
+- Chi tiết: [spec đợt 1, 2, 3](../specs/2026-12-29-viet-nhanh-va-trang-chu.md), [spec đợt 4](../specs/2026-12-29-tro-thu-khi-viet.md), [spec đợt 5](../specs/2026-12-29-noi-kien-thuc.md). Cả năm đợt đã code xong ngày 29/12/2026.

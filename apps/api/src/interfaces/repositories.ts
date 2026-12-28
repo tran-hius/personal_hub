@@ -5,6 +5,7 @@ import type { AssistantConfigRepository } from './assistant-config-repository.ts
 import type { AuditLogRepository } from './audit-log-repository.ts';
 import type { AuthAttemptRepository } from './auth-attempt-repository.ts';
 import type { EmailCodeRepository } from './email-code-repository.ts';
+import type { GlossaryRepository } from './glossary-repository.ts';
 import type { IdeaRepository } from './idea-repository.ts';
 import type { KnownDeviceRepository } from './known-device-repository.ts';
 import type { MediaQueries } from './media-queries.ts';
@@ -28,6 +29,7 @@ export type Repositories = {
   auditLogs: AuditLogRepository;
   authAttempts: AuthAttemptRepository;
   emailCodes: EmailCodeRepository;
+  glossary: GlossaryRepository;
   ideas: IdeaRepository;
   knownDevices: KnownDeviceRepository;
   media: MediaRepository;

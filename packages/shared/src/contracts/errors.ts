@@ -37,6 +37,8 @@ export const ERRORS = {
   },
   TWO_FACTOR_INCORRECT: { status: 403, details: z.strictObject({ attemptsLeft: countSchema }) },
   TWO_FACTOR_ALREADY_ON: { status: 409, details: noDetails },
+  TERM_TAKEN: { status: 409, details: noDetails },
+  GLOSSARY_FULL: { status: 409, details: noDetails },
   IDEA_LIMIT_REACHED: { status: 409, details: noDetails },
   EMAIL_NOT_CONFIGURED: { status: 409, details: noDetails },
   TWO_FACTOR_NOT_ON: { status: 409, details: noDetails },

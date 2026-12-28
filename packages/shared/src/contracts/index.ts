@@ -5,6 +5,7 @@ export * from './assistant.ts';
 export * from './assistant-settings.ts';
 export * from './auth.ts';
 export * from './errors.ts';
+export * from './glossary.ts';
 export * from './ideas.ts';
 export * from './media.ts';
 export * from './operations.ts';

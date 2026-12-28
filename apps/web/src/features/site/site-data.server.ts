@@ -1,4 +1,5 @@
 import type { PublicArticle, PublicSeries, Snapshot } from '@personal-hub/shared';
+import { mentionsOf } from './mentions.server.ts';
 
 const HOME_POSTS = 5;
 const HOME_NOTES = 4;
@@ -107,16 +108,30 @@ export function seriesPageOf(snapshot: Snapshot, slug: string | undefined) {
 const RELATED = 3;
 
 /** Bài nên đọc tiếp: chung nhiều chủ đề nhất trước, rồi tới bài mới. Bài không chung chủ đề nào thì bỏ qua. */
-export function relatedTo({ articles }: Snapshot, article: PublicArticle): ArticleCardData[] {
+function relatedTo(
+  { articles }: Snapshot,
+  article: PublicArticle,
+  shown: PublicArticle[],
+): ArticleCardData[] {
   const own = new Set(article.topics.map(({ slug }) => slug));
   return articles
-    .filter(({ slug }) => slug !== article.slug)
+    .filter((other) => other.slug !== article.slug && !shown.includes(other))
     .map((other) => ({ other, shared: other.topics.filter(({ slug }) => own.has(slug)).length }))
     .filter(({ shared }) => shared > 0)
     .sort((a, b) => b.shared - a.shared || b.other.publishedAt.localeCompare(a.other.publishedAt))
     .slice(0, RELATED)
     .map(({ other }) => toCard(other));
 }
+
+/** Đường đi tiếp ở cuối bài. Bài đã có ở phần trên thì không lặp lại ở phần dưới. */
+export function readNextOf(snapshot: Snapshot, article: PublicArticle) {
+  const mentions = mentionsOf(snapshot, article);
+  return {
+    mentions: mentions.map(({ slug, title }) => ({ slug, title })),
+    related: relatedTo(snapshot, article, mentions),
+  };
+}
+export type ReadNext = ReturnType<typeof readNextOf>;
 
 type SeriesStep = Pick<PublicArticle, 'slug' | 'title'>;
 
@@ -125,17 +140,18 @@ export function seriesPlaceOf({ series, articles }: Snapshot, slug: string) {
   const owner = series.find((candidate) => candidate.articles.includes(slug));
   if (!owner) return null;
   const index = owner.articles.indexOf(slug);
-  const stepAt = (position: number): SeriesStep | null => {
-    const found = articles.find((article) => article.slug === owner.articles[position]);
-    return found ? { slug: found.slug, title: found.title } : null;
-  };
+  const titles = new Map(articles.map((article) => [article.slug, article.title]));
+  const steps = owner.articles.map((partSlug): SeriesStep => ({
+    slug: partSlug,
+    title: titles.get(partSlug) ?? '',
+  }));
   return {
     slug: owner.slug,
     name: owner.name,
     part: index + 1,
-    total: owner.articles.length,
-    previous: index > 0 ? stepAt(index - 1) : null,
-    next: stepAt(index + 1),
+    steps,
+    previous: steps[index - 1] ?? null,
+    next: steps[index + 1] ?? null,
   };
 }
 export type SeriesPlace = NonNullable<ReturnType<typeof seriesPlaceOf>>;

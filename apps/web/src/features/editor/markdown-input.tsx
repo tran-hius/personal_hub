@@ -11,7 +11,8 @@ import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { useEffect, useId, useImperativeHandle, useRef, type Ref } from 'react';
 import { BLOCK_ITEMS } from './insert-items.ts';
 import { BOLD, ITALIC, type EditorCommand } from './markdown-commands.ts';
-import { slashMenu, type SlashItem } from './slash-menu.ts';
+import { postLinkMenu, slashMenu } from './slash-menu.ts';
+import type { SlashItem } from './typed-menu.ts';
 
 export type MarkdownInputHandle = {
   /** Chạy một lệnh định dạng trên phần đang chọn. */
@@ -34,6 +35,8 @@ type MarkdownInputProps = {
   label: string;
   /** Các mục riêng của ô này trong menu `/`, đứng sau các mục chung. */
   slashItems?: SlashItem[];
+  /** Các bài hiện ra khi gõ `[[`. */
+  linkItems?: SlashItem[];
   handleRef?: Ref<MarkdownInputHandle>;
 };
 
@@ -143,17 +146,18 @@ const createHandle = (view: EditorView): MarkdownInputHandle => ({
 
 /** Ô soạn Markdown bằng CodeMirror. */
 export function MarkdownInput(props: MarkdownInputProps) {
-  const { value, onChange, onPasteText, label, slashItems = [], handleRef } = props;
+  const { value, onChange, onPasteText, label, handleRef } = props;
+  const { slashItems = [], linkItems = [] } = props;
   const hintId = useId();
   const container = useRef<HTMLDivElement>(null);
   const viewRef = useRef<{ view: EditorView; createState: (doc: string) => EditorState } | null>(
     null,
   );
-  const latest = useRef({ value, onChange, onPasteText, slashItems });
+  const latest = useRef({ value, onChange, onPasteText, slashItems, linkItems });
 
   useEffect(() => {
-    latest.current = { value, onChange, onPasteText, slashItems };
-  }, [value, onChange, onPasteText, slashItems]);
+    latest.current = { value, onChange, onPasteText, slashItems, linkItems };
+  }, [value, onChange, onPasteText, slashItems, linkItems]);
 
   useEffect(() => {
     if (!container.current) return;
@@ -162,7 +166,8 @@ export function MarkdownInput(props: MarkdownInputProps) {
     });
     const paste = readWholeText((text) => latest.current.onPasteText?.(text) ?? false);
     const slash = slashMenu(() => [...BLOCK_ITEMS, ...latest.current.slashItems]);
-    const extensions = [...createExtensions({ label, hintId }), report, paste, slash];
+    const links = postLinkMenu(() => latest.current.linkItems);
+    const extensions = [...createExtensions({ label, hintId }), report, paste, slash, links];
     const createState = (doc: string) => EditorState.create({ doc, extensions });
     const state = createState(latest.current.value);
     const view = new EditorView({ state, parent: container.current });
@@ -200,7 +205,7 @@ export function MarkdownInput(props: MarkdownInputProps) {
         className="min-h-0 flex-1 -outline-offset-1 outline-ring focus-within:outline-1"
       />
       <p id={hintId} className="px-4 py-1 text-xs text-muted-foreground pointer-coarse:sr-only">
-        Type / to insert. Tab indents. Press Esc, then Tab, to leave the editor.
+        Type / to insert, [[ to link a post. Tab indents. Press Esc, then Tab, to leave the editor.
       </p>
     </div>
   );

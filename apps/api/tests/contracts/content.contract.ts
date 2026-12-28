@@ -18,6 +18,7 @@ type Subject = Pick<
   | 'articles'
   | 'articleQueries'
   | 'ideas'
+  | 'glossary'
   | 'topics'
   | 'series'
   | 'media'
@@ -374,6 +375,32 @@ export function describeContent(subject: () => Subject, reset: () => Promise<voi
     expect(await ideas.delete(old.id)).toBe(true);
     expect(await ideas.delete(old.id)).toBe(false);
     expect(await ideas.find(old.id)).toBeNull();
+  });
+
+  test('từ điển: theo thứ tự tạo, sửa đè lên mục cũ, hủy transaction thì mục trở lại', async () => {
+    const { glossary, transactions } = subject();
+    const make = (term: string, hours: number) => ({
+      id: createId(at(hours)),
+      term,
+      aliases: ['cách khác'],
+      definition: 'Giải thích',
+      createdAt: at(hours),
+      updatedAt: at(hours),
+    });
+    const [first, second] = [make('RAG', 0), make('LLM', 1)];
+    await transactions.run(async (tx) => {
+      await glossary.insert(second, tx);
+      await glossary.insert(first, tx);
+      await glossary.save({ ...first, definition: 'Mới' }, tx);
+    });
+    expect(await glossary.list()).toEqual([{ ...first, definition: 'Mới' }, second]);
+    const cancelled = transactions.run(async (tx) => {
+      await glossary.delete(first.id, tx);
+      expect(await glossary.list(tx)).toEqual([second]);
+      throw new Error('hủy');
+    });
+    await expect(cancelled).rejects.toThrow('hủy');
+    expect(await glossary.list()).toHaveLength(2);
   });
 
   test('transaction bị hủy thì không phần nào được giữ lại', async () => {

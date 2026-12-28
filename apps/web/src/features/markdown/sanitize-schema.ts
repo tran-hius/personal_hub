@@ -10,11 +10,12 @@ export const SANITIZE_SCHEMA: Options = {
   ...defaultSchema,
   // `remark-rehype` đã thêm tiền tố cho chân trang, thêm lần nữa thì link tới chân trang bị hỏng.
   clobberPrefix: '',
-  tagNames: [...(tagNames ?? []), 'cite', 'figure', 'aside'],
+  tagNames: [...(tagNames ?? []), 'cite', 'dfn', 'figure', 'aside'],
   protocols: { ...defaultSchema.protocols, href: ['http', 'https', 'mailto'], src: ['https'] },
   attributes: {
     ...attributes,
     cite: ['dataCitation'],
+    dfn: ['dataDefinition'],
     figure: ['dataVideoId', 'dataCaption'],
     aside: ['dataCallout', 'dataTitle'],
     code: ['dataTitle', ['className', /^language-./, 'math-inline', 'math-display']],

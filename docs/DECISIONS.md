@@ -69,6 +69,7 @@
 | ADR-058 | Mã đăng nhập qua email là lớp thứ hai, không thay mật khẩu | FINAL, phần kỹ thuật PROPOSED |
 | ADR-059 | Ghi chú là một loại bài, ảnh bìa vẽ trong trình duyệt | PROPOSED |
 | ADR-060 | Menu `/` và kéo thả tự viết, AI sửa chữ đi đường riêng không có công cụ | PROPOSED |
+| ADR-061 | Nối bài bằng link Markdown thường, thuật ngữ hiện bằng Popover có sẵn của trình duyệt | PROPOSED |
 
 ---
 
@@ -650,3 +651,18 @@
 - **Final Decision:** tự viết menu `/`, kéo thả có sẵn của trình duyệt cùng menu, và API `/assistant/rewrite` không có công cụ. AI không bao giờ tự thay chữ.
 - **Reasoning:** không thêm thư viện, và giữ nguyên tắc AI không được tự sửa hay đăng bài.
 - **Approval Status:** PROPOSED, 29/12/2026, bạn bảo làm luôn, chờ bạn dùng thử
+
+### ADR-061: Nối bài bằng link Markdown thường, thuật ngữ hiện bằng Popover có sẵn của trình duyệt
+- **Context:** đợt 5 cần nối các bài với nhau, giải thích chữ khó, và cho biết đã đọc tới phần nào của chuỗi.
+- **Available Options:**
+  - Nối bài: lưu cú pháp `[[tên bài]]` rồi dịch lúc hiện; hoặc `[[` chỉ là cách gõ, còn trong bài là link Markdown thường.
+  - Thuật ngữ: tự đánh dấu trong từng bài; hoặc máy tìm chữ trong bài lúc tạo trang.
+  - Khung giải thích: viết bằng React; hoặc Popover có sẵn của trình duyệt.
+  - Đã đọc tới đâu: lưu ở máy chủ; hoặc trong trình duyệt của người đọc.
+- **Pros and Cons:**
+  - Link thường thì đổi tên bài không tự đổi chữ của link, bù lại bài chép đi đâu cũng đọc được, và link gõ tay cũng được tính là nhắc tới.
+  - Máy tự tìm chữ thì có lúc gạch chân chỗ không cần, bù lại viết một lần mà bài cũ cũng có giải thích.
+  - Popover chạy cả khi chưa có JavaScript và không thêm mã. Trình duyệt cũ chưa biết đặt khung cạnh chữ thì khung hiện ở đáy màn hình.
+- **Final Decision:** link Markdown thường, máy tự tìm chữ, Popover có sẵn, tiến độ nằm trong trình duyệt.
+- **Reasoning:** không thêm thư viện, không giữ thông tin của người đọc.
+- **Approval Status:** PROPOSED, 29/12/2026, bạn bảo làm nốt, chờ bạn dùng thử

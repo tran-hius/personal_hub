@@ -14,6 +14,7 @@ import { AssistantKeyService } from './services/assistant-key.service.ts';
 import { AssistantService } from './services/assistant.service.ts';
 import { CleanupService } from './services/cleanup.service.ts';
 import { ContentChangeService } from './services/content-change.service.ts';
+import { GlossaryService } from './services/glossary.service.ts';
 import { HealthService } from './services/health.service.ts';
 import { MediaLibraryService } from './services/media-library.service.ts';
 import { MediaLinkService } from './services/media-link.service.ts';
@@ -125,11 +126,12 @@ function createLayoutServices(
   { repositories, clock }: ContainerOptions,
   { audit, contentChange, mediaLinks }: LayoutRules,
 ) {
-  const { articles, articleQueries: queries, series, settings, topics } = repositories;
+  const { articles, articleQueries: queries, glossary, series, settings, topics } = repositories;
   const grouping = { articles, contentChange, audit, clock };
   return {
     topics: new TopicService({ ...grouping, topics, queries }),
     series: new SeriesService({ ...grouping, series }),
+    glossary: new GlossaryService({ glossary, contentChange, clock }),
     settings: new SettingsService({ settings, mediaLinks, contentChange, clock }),
   };
 }
@@ -165,16 +167,7 @@ function createAssistant(
 /** Nơi duy nhất tạo service. Dùng chung cho máy chủ và test. */
 export function createContainer(options: ContainerOptions) {
   const { repositories, clock } = options;
-  const {
-    articles,
-    articleQueries: queries,
-    topics,
-    media,
-    series,
-    settings,
-    transactions,
-    views,
-  } = repositories;
+  const { articles, articleQueries: queries, views } = repositories;
   const securityServices = createSecurityServices(options);
   const events = securityServices.monitor;
   const accountServices = createAccountServices({
@@ -184,7 +177,7 @@ export function createContainer(options: ContainerOptions) {
   });
   const contentServices = createContentServices({ ...options, events }, accountServices);
   const publicContent = new PublicContentService(
-    new SnapshotService({ queries, topics, media, series, settings, transactions, clock }),
+    new SnapshotService({ ...repositories, queries, clock }),
   );
   return {
     ...securityServices,
