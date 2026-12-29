@@ -69,6 +69,7 @@
 | ADR-058 | Mã đăng nhập qua email là lớp thứ hai, không thay mật khẩu | FINAL, phần kỹ thuật PROPOSED |
 | ADR-059 | Ghi chú là một loại bài, ảnh bìa vẽ trong trình duyệt | PROPOSED |
 | ADR-060 | Menu `/` và kéo thả tự viết, AI sửa chữ đi đường riêng không có công cụ | PROPOSED |
+| ADR-062 | Trời đêm sống ở trang chủ: parallax chuột trên `translate`, sao băng trong canvas sao có sẵn, sương bằng gradient | PROPOSED |
 | ADR-061 | Nối bài bằng link Markdown thường, thuật ngữ hiện bằng Popover có sẵn của trình duyệt | PROPOSED |
 
 ---
@@ -666,3 +667,17 @@
 - **Final Decision:** link Markdown thường, máy tự tìm chữ, Popover có sẵn, tiến độ nằm trong trình duyệt.
 - **Reasoning:** không thêm thư viện, không giữ thông tin của người đọc.
 - **Approval Status:** PROPOSED, 29/12/2026, bạn bảo làm nốt, chờ bạn dùng thử
+
+### ADR-062: Trời đêm sống ở trang chủ bằng chính các lớp cảnh có sẵn
+- **Context:** bạn muốn cảnh nền trang chủ sâu và sống hơn: parallax theo chuột, sao băng, sương, mà giữ nguyên mọi thứ đang có.
+- **Available Options:**
+  - Parallax chuột: dịch lớp bằng `transform` (đang giữ parallax cuộn) hay bằng thuộc tính `translate` riêng.
+  - Sao băng: hệ canvas mới hay thêm vào canvas sao đang chạy.
+  - Sương: ảnh, bộ lọc blur, hay gradient mềm.
+- **Pros and Cons:**
+  - Dùng `transform` cho chuột thì phải trộn với parallax cuộn ở từng dòng, dễ gãy. Thuộc tính `translate` tách hẳn, hai thứ cộng vào nhau mà không đè.
+  - Canvas sao mới tốn thêm một vòng vẽ. Thêm vào canvas sẵn có thì sao băng đi chung vòng vẽ, không tốn thêm.
+  - Blur nặng máy; gradient mềm nhẹ hơn và vẫn ra hơi sương.
+- **Final Decision:** parallax chuột trên `translate` với độ sâu riêng từng lớp; sao băng trong canvas sao, chỉ ở trang chủ; sương bằng gradient trộn sáng, không blur.
+- **Reasoning:** không thêm thư viện, không mở vòng vẽ mới, không đụng tới parallax cuộn và các hiệu ứng cũ.
+- **Approval Status:** PROPOSED, 29/12/2026, bạn gửi bản yêu cầu, chờ bạn dùng thử

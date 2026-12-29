@@ -49,6 +49,32 @@
     translate: none;
   }
 }
+/*
+ * `--depth` và `--depth-y`: mỗi lớp nhích theo chuột một quãng khác nhau tùy độ xa (BR-56).
+ * Lớp càng gần số càng lớn. Lớp dưới cùng để `--depth-y: 0` nên chỉ trượt ngang, không hở mép dưới.
+ */
+.ridge-mountain,
+.ridge-far {
+  --depth: 0.14;
+  --depth-y: 0.14;
+}
+.ridge-fog {
+  --depth: 0.32;
+  --depth-y: 0.32;
+}
+.ridge-meadow {
+  --depth: 0.62;
+  --depth-y: 0;
+}
+.ridge-near {
+  --depth: 1;
+  --depth-y: 0;
+}
+.stargazer {
+  /* Cây và cậu bé nhích nhẹ nhất, ngang mức núi xa (BR-56). */
+  --depth: 0.1;
+}
+
 /* Núi xa pha giữa màu trời đêm và màu quầng sáng, chân núi sáng hơn đỉnh. */
 .ridge-mountain {
   bottom: 22%;
@@ -75,6 +101,63 @@
 }
 .ridge-near {
   fill: #010b1a;
+}
+
+/* Sương: vài dải xanh lạnh ở vùng chân núi, trôi ngang thật chậm (BR-60). Không dùng blur, chỉ gradient mềm. */
+.ridge-fog {
+  bottom: 7%;
+  height: 46%;
+}
+.fog span {
+  position: absolute;
+  height: 42%;
+  border-radius: 50%;
+  background: radial-gradient(60% 50% at 50% 50%, #2a4d70, transparent 70%);
+  /* Trộn sáng dịu với núi phía sau, nên trông như hơi sương chứ không phải mảng màu đắp lên. */
+  mix-blend-mode: screen;
+  opacity: 0.14;
+}
+[data-moving] .fog span {
+  opacity: 0;
+  animation:
+    fog-drift var(--span) ease-in-out var(--fade) infinite alternate,
+    fog-breathe var(--breathe) ease-in-out var(--fade) infinite;
+}
+@keyframes fog-drift {
+  to {
+    transform: translateX(var(--drift));
+  }
+}
+@keyframes fog-breathe {
+  0%,
+  100% {
+    opacity: 0.06;
+  }
+  50% {
+    opacity: 0.24;
+  }
+}
+
+/*
+ * Parallax theo chuột: chạy trên thuộc tính `translate`, tách khỏi parallax cuộn ở `transform` (BR-57).
+ * Chỉ trên máy có chuột thật và màn rộng; điện thoại, cảm ứng và giảm chuyển động thì không (BR-58).
+ * `--par-x`, `--par-y` do `pointer-parallax.ts` ghi vào, mặc định 0.
+ */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (width >= 60rem) {
+  .landscape .ridge {
+    translate: calc(-50% + var(--par-x, 0px) * var(--depth, 0))
+      calc(var(--par-y, 0px) * var(--depth-y, 0));
+    transition: translate 500ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  /* Chỉ các silhouette đồi (thẻ svg) tràn mỗi bên 16px, rộng hơn tầm dịch 13px, để nhích ngang
+     không hở mép (AC-74). Cậu bé và đom đóm là div định vị theo %, không đụng tới. */
+  .landscape svg.ridge {
+    width: calc(max(100%, 60rem) + 2rem);
+  }
+  .landscape .horizon-glow {
+    translate: calc(var(--par-x, 0px) * 0.1) calc(var(--par-y, 0px) * 0.08);
+    transition: translate 500ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
 }
 /* Đom đóm: một đốm vàng và quầng sáng quanh nó. */
 .fireflies {
@@ -290,6 +373,9 @@
   .ascent .ridge-far {
     transform: translateY(calc(var(--rise) * 150svh));
   }
+  .ascent .ridge-fog {
+    transform: translateY(calc(var(--rise) * 175svh));
+  }
   .ascent .ridge-meadow {
     transform: translateY(calc(var(--rise) * 230svh));
   }
@@ -311,6 +397,9 @@
   }
   .homecoming .ridge-far {
     transform: translateY(calc((1 - var(--p)) * 14svh));
+  }
+  .homecoming .ridge-fog {
+    transform: translateY(calc((1 - var(--p)) * 18svh));
   }
   .homecoming .ridge-meadow {
     transform: translateY(calc((1 - var(--p)) * 30svh));

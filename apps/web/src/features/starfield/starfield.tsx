@@ -33,11 +33,12 @@ export function Starfield({ isMoving, isImmersive, isTurning }: StarfieldProps) 
   }, []);
 
   useEffect(() => {
-    const camera = skyRef.current?.camera;
-    if (!camera) return;
-    camera.followsScroll = isImmersive;
+    const sky = skyRef.current;
+    if (!sky) return;
+    sky.camera.followsScroll = isImmersive;
+    sky.renderer.isImmersive = isImmersive;
     // Sang trang khác thì chỗ cuộn nhảy tới chỗ mới, trời không bay theo cú nhảy đó.
-    camera.startAt(window.scrollY);
+    sky.camera.startAt(window.scrollY);
   }, [isImmersive]);
 
   useEffect(() => {

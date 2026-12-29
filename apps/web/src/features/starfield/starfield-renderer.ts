@@ -1,3 +1,4 @@
+import { ShootingStars, type StreakLine } from './shooting-stars.ts';
 import type { SkyCamera } from './sky-camera.ts';
 import { createStars, depthOf, projectStar, type Star, type StarPoint, type View } from './star.ts';
 
@@ -21,11 +22,29 @@ function strokeStar(context: CanvasRenderingContext2D, { head, tail, color, alph
   context.stroke();
 }
 
+/** Vệt sao băng: đầu sáng, đuôi tan dần nhờ gradient dọc theo đường bay. */
+function strokeStreak(context: CanvasRenderingContext2D, line: StreakLine, color: string): void {
+  const { head, tail, alpha } = line;
+  const fade = context.createLinearGradient(head.x, head.y, tail.x, tail.y);
+  fade.addColorStop(0, color);
+  fade.addColorStop(1, 'transparent');
+  context.globalAlpha = alpha;
+  context.strokeStyle = fade;
+  context.lineWidth = 1.6;
+  context.beginPath();
+  context.moveTo(head.x, head.y);
+  context.lineTo(tail.x, tail.y);
+  context.stroke();
+}
+
 /** Vẽ bầu trời sao nhìn từ `camera` lên một canvas. Bay nhanh thì sao kéo thành vệt. */
 export class StarfieldRenderer {
   readonly #context: CanvasRenderingContext2D;
   readonly #camera: SkyCamera;
   readonly #colors: string[];
+  readonly #shooting = new ShootingStars();
+  /** Chỉ trang chủ có sao băng, để trang đọc không rối mắt. */
+  isImmersive = false;
   #view: View = { width: 0, height: 0 };
   #stars: Star[] = [];
   #seconds = 0;
@@ -55,6 +74,19 @@ export class StarfieldRenderer {
   advance(seconds: number): void {
     this.#seconds += seconds;
     this.#draw(this.#camera.advance(seconds, window.scrollY, this.#view.height));
+    this.#drawShooting(seconds);
+  }
+
+  /** Sao băng nằm trên các ngôi sao, chỉ ở trang chủ. */
+  #drawShooting(seconds: number): void {
+    if (!this.isImmersive) {
+      this.#shooting.clear();
+      return;
+    }
+    this.#shooting.advance(seconds, this.#view);
+    for (const line of this.#shooting.lines) {
+      strokeStreak(this.#context, line, this.#colors[0] ?? '');
+    }
   }
 
   #draw(flown: number): void {
